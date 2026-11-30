@@ -171,16 +171,15 @@
   }) %}
 {% endif %}
 
-{# Authorised mammographer - whoever was nominated to take the images, falling
-   back to whoever ran the appointment #}
-{% set authorisedMammographerName = (appointment | getAuthorisedMammographerName) or (appointment | getScreenedByName) %}
+{# Operator - whoever took the images, recorded when imaging started #}
+{% set operatorName = appointment | getOperatorName %}
 
-{% if authorisedMammographerName %}
-  {% set authorisedMammographerActions = [] %}
-  {% if allowEdits and authorisedMammographerChangeHref %}
-    {% set authorisedMammographerActions = [
+{% if operatorName %}
+  {% set operatorActions = [] %}
+  {% if allowEdits and operatorChangeHref and (appointment | canChangeOperator) %}
+    {% set operatorActions = [
       ({
-        href: authorisedMammographerChangeHref,
+        href: operatorChangeHref,
         text: "Change",
         visuallyHiddenText: "operator"
       } | openInModal)
@@ -192,10 +191,10 @@
       text: "Operator"
     },
     value: {
-      text: authorisedMammographerName
+      text: operatorName
     },
     actions: {
-      items: authorisedMammographerActions
+      items: operatorActions
     }
   }) %}
 {% endif %}

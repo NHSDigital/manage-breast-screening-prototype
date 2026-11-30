@@ -16,6 +16,9 @@ const {
   generateMammogramImages
 } = require('../../lib/generators/mammogram-generator')
 const { getAppointmentData } = require('../../lib/utils/appointment-data')
+const {
+  recordImagingStarted
+} = require('../../lib/utils/appointment-attribution')
 const { getReturnUrl, urlWithReferrer } = require('../../lib/utils/referrers')
 const {
   getImageSetForAppointment,
@@ -127,6 +130,8 @@ module.exports = (router) => {
         }
 
         data.appointment.mammogramData = mammogramData
+        // Images have arrived, so imaging has started
+        recordImagingStarted(data, appointmentId)
         res.locals.appointment = data.appointment
       }
 

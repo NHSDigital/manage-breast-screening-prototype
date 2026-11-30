@@ -40,8 +40,8 @@
     </td>
     <td class="nhsuk-table__cell">
       {{ appointment.status | toTag({ vocabulary: "appointment" }) }}
-      {% if appointment | isInProgress and appointment.sessionDetails.startedBy %}
-        <span class="nhsuk-u-secondary-text-colour nhsuk-body-s nhsuk-u-margin-bottom-0">with {{ appointment | getAppointmentRunnerId | getUsername({ identifyCurrentUser: true }) }}</span>
+      {% if appointment | isInProgress and appointment.attribution.startedBy %}
+        <span class="nhsuk-u-secondary-text-colour nhsuk-body-s nhsuk-u-margin-bottom-0">with {{ appointment | getAppointmentOwnerId | getUsername({ identifyCurrentUser: true }) }}</span>
       {% endif %}
       {% if appointment.status == "rescheduled" and appointment | hasStoppedDetails %}
         {{ "attended_not_screened" | toTag({ vocabulary: "appointment" }) }}

@@ -138,38 +138,6 @@ const getImplantImagingReason = (appointment) => {
 }
 
 /**
- * Check whether an authorised mammographer other than the current user has
- * been nominated to take the images for an appointment
- *
- * @param {object} appointment - Appointment object
- * @returns {boolean} Whether an authorised mammographer has been nominated
- */
-const hasNominatedAuthorisedMammographer = (appointment) => {
-  return Boolean(
-    appointment?.authorisedMammographerId ||
-    appointment?.authorisedMammographerOtherName
-  )
-}
-
-/**
- * Get the display name of the authorised mammographer nominated for an
- * appointment
- *
- * Returns '' when nobody has been nominated, so callers can decide their own
- * fallback.
- *
- * @param {object} appointment - Appointment object
- * @param {object} [options] - Display options, as accepted by getUsername
- * @returns {string} Nominated authorised mammographer's name, or ''
- */
-const getAuthorisedMammographerName = function (appointment, options = {}) {
-  if (appointment?.authorisedMammographerId) {
-    return getUsername.call(this, appointment.authorisedMammographerId, options)
-  }
-  return appointment?.authorisedMammographerOtherName || ''
-}
-
-/**
  * Check whether a user is able to screen a given appointment
  *
  * Keeps the mapping from appointment needs to permissions in one place, so
@@ -245,86 +213,126 @@ const isCurrentUser = function (user) {
   } else return user.id === data.currentUser.id
 }
 
-// Actions in an appointment's authors that mean someone took over running it
-const RUNNING_ACTIONS = ['started', 'resumed']
+// Log entries that make their user the appointment's owner
+const OWNERSHIP_ENTRY_TYPES = ['started', 'resumed', 'paused']
 
 /**
- * Get the id of the user running an appointment now: whoever last started or
- * resumed it. startedBy keeps whoever first started it.
- *
- * Falls back to startedBy for records with no started or resumed authors,
- * such as some seed data.
+ * Get an appointment's activity log entries since it was last started, so
+ * anything done before a discard doesn't count for the restart
  *
  * @param {object} appointment - Appointment object
- * @returns {string | null} User id, or null if it hasn't been started
- * @example
- * {{ appointment | getAppointmentRunnerId | getUsername }}
+ * @returns {Array<object>} Log entries, from the last start onwards
  */
-const getAppointmentRunnerId = (appointment) => {
-  const sessionDetails = appointment?.sessionDetails
-  const lastRun = [...(sessionDetails?.authors || [])]
-    .reverse()
-    .find((author) => RUNNING_ACTIONS.includes(author.action))
-  return lastRun?.userId || sessionDetails?.startedBy || null
+const getEntriesSinceStart = (appointment) => {
+  const activityLog = appointment?.activityLog || []
+  const lastStartIndex = activityLog.findLastIndex(
+    (entry) => entry.type === 'started'
+  )
+  return lastStartIndex === -1 ? [] : activityLog.slice(lastStartIndex)
+}
+
+const getCurrentUserId = (context) => {
+  const currentUser = context?.ctx?.data?.currentUser
+  return typeof currentUser === 'string' ? currentUser : currentUser?.id
 }
 
 /**
- * Check if an appointment is being run by the current user, meaning they
- * last started or resumed it
+ * Get the id of the user who owns an appointment now: whoever last started,
+ * resumed or paused it. Nobody owns it before it starts or once it ends.
+ *
+ * @param {object} appointment - Appointment object
+ * @returns {string | null} User id, or null if nobody owns it
+ * @example
+ * {{ appointment | getAppointmentOwnerId | getUsername }}
+ */
+const getAppointmentOwnerId = (appointment) => {
+  return appointment?.attribution?.ownerId || null
+}
+
+/**
+ * Check if the current user owns an appointment
  *
  * @param {object} appointment - Appointment object to check
- * @returns {boolean} Whether the current user is running the appointment
+ * @returns {boolean} Whether the current user owns the appointment
  */
-const isRunByCurrentUser = function (appointment) {
-  const currentUser = this?.ctx?.data?.currentUser
-  const currentUserId =
-    typeof currentUser === 'string' ? currentUser : currentUser?.id
-  const runnerId = getAppointmentRunnerId(appointment)
-  return Boolean(currentUserId && runnerId === currentUserId)
-}
-
-/**
- * Get the ids of everyone who ran an appointment, in the order they joined
- * it: whoever started it, everyone in its authors, and whoever ended it
- *
- * @param {object} appointment - Appointment object
- * @returns {Array<string>} User ids, without repeats
- */
-const getAppointmentRunByIds = (appointment) => {
-  const sessionDetails = appointment?.sessionDetails || {}
-  return [
-    ...new Set(
-      [
-        sessionDetails.startedBy,
-        ...(sessionDetails.authors || []).map((author) => author.userId),
-        sessionDetails.endedBy
-      ].filter(Boolean)
-    )
-  ]
-}
-
-/**
- * Get the names of everyone who ran an appointment, for showing everyone
- * involved where there is space
- *
- * @param {object} appointment - Appointment object
- * @param {object} [options] - Display options, as accepted by getUsername
- * @returns {Array<string>} Names, in the order they joined the appointment
- * @example
- * {{ appointment | getAppointmentRunByNames | formatList }}
- */
-const getAppointmentRunByNames = function (appointment, options = {}) {
-  return getAppointmentRunByIds(appointment).map((userId) =>
-    getUsername.call(this, userId, options)
+const isOwnedByCurrentUser = function (appointment) {
+  const currentUserId = getCurrentUserId(this)
+  return Boolean(
+    currentUserId && getAppointmentOwnerId(appointment) === currentUserId
   )
 }
 
 /**
- * Get the people and roles to show for a completed appointment
+ * Get the display name of an appointment's operator, the person taking the
+ * images: a user, or someone who isn't one. The operator is recorded when
+ * imaging starts, or earlier if someone is chosen.
  *
- * A nominated mammographer is the operator. If nobody was nominated, the
- * person who ended the appointment is the operator. Everyone recorded as
- * having run the appointment is a practitioner.
+ * @param {object} appointment - Appointment object
+ * @param {object} [options] - Display options, as accepted by getUsername
+ * @returns {string} Operator's name, or '' if none is recorded yet
+ * @example
+ * {{ (appointment | getOperatorName) or (currentUser.id | getUsername) }}
+ */
+const getOperatorName = function (appointment, options = {}) {
+  const { operatorId, operatorOtherName } = appointment?.attribution || {}
+  if (operatorId) {
+    return getUsername.call(this, operatorId, options)
+  }
+  return operatorOtherName || ''
+}
+
+/**
+ * Get the ids of every user involved in an appointment: the practitioner
+ * (who authorised imaging), the operator (who took the images), then anyone
+ * else who owned it since it was last started, in the order they took it on
+ *
+ * @param {object} appointment - Appointment object
+ * @returns {Array<string>} User ids, without repeats
+ */
+const getAppointmentMammographerIds = (appointment) => {
+  const attribution = appointment?.attribution || {}
+  const ownerIds = getEntriesSinceStart(appointment)
+    .filter((entry) => OWNERSHIP_ENTRY_TYPES.includes(entry.type))
+    .map((entry) => entry.userId)
+  return [
+    ...new Set(
+      [attribution.practitionerId, attribution.operatorId, ...ownerIds].filter(
+        Boolean
+      )
+    )
+  ]
+}
+
+// Everyone involved in an appointment with their IR(ME)R roles, in the order
+// of getAppointmentMammographerIds. An operator who isn't a user has a name
+// and no id, and comes after the practitioner.
+const getAppointmentPeople = function (appointment, options = {}) {
+  const attribution = appointment?.attribution || {}
+  const people = getAppointmentMammographerIds(appointment).map((id) => ({
+    id,
+    name: getUsername.call(this, id, options),
+    roles: [
+      ...(id === attribution.practitionerId ? ['Practitioner'] : []),
+      ...(id === attribution.operatorId ? ['Operator'] : [])
+    ]
+  }))
+
+  if (!attribution.operatorId && attribution.operatorOtherName) {
+    const otherOperator = {
+      id: null,
+      name: attribution.operatorOtherName,
+      roles: ['Operator']
+    }
+    people.splice(attribution.practitionerId ? 1 : 0, 0, otherOperator)
+  }
+
+  return people
+}
+
+/**
+ * Get everyone involved in an appointment, with their roles, for showing in
+ * full: the practitioner, the operator, then anyone else who owned it.
+ * Someone with both roles is listed once.
  *
  * @param {object} appointment - Appointment object
  * @param {object} [options] - Display options, as accepted by getUsername
@@ -333,34 +341,7 @@ const getAppointmentRunByNames = function (appointment, options = {}) {
  * {{ appointment | getAppointmentMammographerSummary({ identifyCurrentUser: true }) }}
  */
 const getAppointmentMammographerSummary = function (appointment, options = {}) {
-  const people = getAppointmentRunByIds(appointment).map((userId) => ({
-    id: userId,
-    name: getUsername.call(this, userId, options),
-    roles: ['Practitioner']
-  }))
-
-  const hasOtherNameOperator = Boolean(
-    appointment?.authorisedMammographerOtherName
-  )
-  const operatorId =
-    appointment?.authorisedMammographerId ||
-    (hasOtherNameOperator ? null : appointment?.sessionDetails?.endedBy) ||
-    null
-  const operatorName =
-    getAuthorisedMammographerName.call(this, appointment, options) ||
-    getScreenedByName.call(this, appointment, options)
-  const operator = people.find((person) => person.id === operatorId)
-
-  if (operator) {
-    operator.roles.push('Operator')
-  } else if (operatorName) {
-    people.push({
-      id: operatorId,
-      name: operatorName,
-      roles: ['Operator']
-    })
-  }
-
+  const people = getAppointmentPeople.call(this, appointment, options)
   return {
     label: people.length === 1 ? 'Mammographer' : 'Mammographers',
     people
@@ -368,71 +349,32 @@ const getAppointmentMammographerSummary = function (appointment, options = {}) {
 }
 
 /**
- * Get the name of whoever screened an appointment, for showing one name in a
- * tight space. While it is running, that is whoever is running it. Once it
- * has ended, who took the images matters most: the nominated authorised
- * mammographer if there is one, otherwise whoever ended it.
+ * Get the names of everyone involved in an appointment, most relevant first,
+ * for tight spaces: the operator, the practitioner, then anyone else who
+ * owned it. Take the first for a single name.
  *
  * @param {object} appointment - Appointment object
  * @param {object} [options] - Display options, as accepted by getUsername
- * @returns {string} Name, or '' if the appointment hasn't been started
- * @example
- * {{ appointment | getScreenedByName({ identifyCurrentUser: true }) }}
- */
-const getScreenedByName = function (appointment, options = {}) {
-  const endedBy = appointment?.sessionDetails?.endedBy
-  if (!endedBy) {
-    return getUsername.call(this, getAppointmentRunnerId(appointment), options)
-  }
-  return (
-    getAuthorisedMammographerName.call(this, appointment, options) ||
-    getUsername.call(this, endedBy, options)
-  )
-}
-
-/**
- * Get the names of everyone who screened an appointment, for a list where
- * the most relevant person should come first. The current user comes first
- * if they were involved, then whoever screened it (see getScreenedByName),
- * then everyone else who ran it. People are matched by id, so nobody is
- * listed twice.
- *
- * @param {object} appointment - Appointment object
- * @param {object} [options] - Display options, as accepted by getUsername
+ * @param {boolean} [options.currentUserFirst=false] - Put the current user first if they were involved
  * @returns {Array<string>} Names in display order
  * @example
- * {{ appointment | getAppointmentScreenedByNames({ identifyCurrentUser: true }) | join(", ") }}
+ * {{ appointment | getAppointmentMammographerNames({ identifyCurrentUser: true, currentUserFirst: true }) | join(", ") }}
  */
-const getAppointmentScreenedByNames = function (appointment, options = {}) {
-  const runByIds = getAppointmentRunByIds(appointment)
-  const currentUser = this?.ctx?.data?.currentUser
-  const currentUserId =
-    typeof currentUser === 'string' ? currentUser : currentUser?.id
-  const hasEnded = Boolean(appointment?.sessionDetails?.endedBy)
-
-  // A nominated mammographer who isn't a user only has a name, no id
-  const otherName = hasEnded
-    ? !appointment?.authorisedMammographerId &&
-      appointment?.authorisedMammographerOtherName
-    : null
-  const screenedById = hasEnded
-    ? appointment?.authorisedMammographerId ||
-      (otherName ? null : appointment.sessionDetails.endedBy)
-    : getAppointmentRunnerId(appointment)
-
-  const leadingIds = runByIds.includes(currentUserId) ? [currentUserId] : []
-  const orderedIds = [
-    ...new Set([...leadingIds, screenedById, ...runByIds].filter(Boolean))
-  ]
-  const names = orderedIds.map((userId) =>
-    getUsername.call(this, userId, options)
-  )
-
-  if (otherName) {
-    names.splice(leadingIds.length, 0, otherName)
+const getAppointmentMammographerNames = function (appointment, options = {}) {
+  const people = getAppointmentPeople.call(this, appointment, options)
+  const currentUserId = getCurrentUserId(this)
+  const rank = (person) => {
+    if (options.currentUserFirst && person.id && person.id === currentUserId) {
+      return 0
+    }
+    if (person.roles.includes('Operator')) return 1
+    if (person.roles.includes('Practitioner')) return 2
+    return 3
   }
-
-  return names
+  // Array sort is stable, so people of the same rank keep their order
+  return [...people]
+    .sort((a, b) => rank(a) - rank(b))
+    .map((person) => person.name)
 }
 
 module.exports = {
@@ -443,19 +385,18 @@ module.exports = {
   hasAnyPermission,
   requiresImplantImaging,
   getImplantImagingReason,
-  hasNominatedAuthorisedMammographer,
-  getAuthorisedMammographerName,
   canUserScreenAppointment,
-  getAppointmentMammographerSummary,
-  getAppointmentScreenedByNames,
   isClinician,
   isAdministrative,
   isHybridUser,
   getRolesText,
   isCurrentUser,
-  getAppointmentRunnerId,
-  isRunByCurrentUser,
-  getAppointmentRunByIds,
-  getAppointmentRunByNames,
-  getScreenedByName
+  getAppointmentOwnerId,
+  isOwnedByCurrentUser,
+  getOperatorName,
+  getAppointmentMammographerIds,
+  getAppointmentMammographerSummary,
+  getAppointmentMammographerNames,
+  getEntriesSinceStart,
+  OWNERSHIP_ENTRY_TYPES
 }

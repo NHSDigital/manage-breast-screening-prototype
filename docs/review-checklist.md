@@ -60,7 +60,7 @@ Spot it: `grep -nE 'returnTo|returnPath|context=|referrerChain=|returnUrl'` on a
 
 Read [data-conventions.md](data-conventions.md).
 
-- **New top-level keys on `data`** such as `data.someFlag` or a field `name="someAnswer"`. Name fields for where the data belongs: `appointment[...]`, `participant[...]`. Form state that should not touch the record until saved goes in a namespaced temp store, named `<thing>Temp`: on the working copy (`appointment[authorisedMammographerTemp][userId]`) or, for a whole workflow, one object on `data` (`data.imageReadingTemp`). A feature's session state lives in one named object, never a scatter of flat keys.
+- **New top-level keys on `data`** such as `data.someFlag` or a field `name="someAnswer"`. Name fields for where the data belongs: `appointment[...]`, `participant[...]`. Form state that should not touch the record until saved goes in a namespaced temp store, named `<thing>Temp`: on the working copy (`appointment[operatorTemp][userId]`) or, for a whole workflow, one object on `data` (`data.imageReadingTemp`). A feature's session state lives in one named object, never a scatter of flat keys.
 - **Writing to `req.session.<anything>` other than `req.session.data`.** Everything lives under `data`.
 - **Mutating a shared record** from `data.appointments`, `data.participants`, `data.clinics` or `data.episodes`. It is silently ignored in development. Use the update helpers or the working copy.
 - **Storing a display string where an id belongs.** Store a user id, and turn it into a name at display time with a helper or filter.
@@ -68,7 +68,7 @@ Read [data-conventions.md](data-conventions.md).
 
 Spot it: `grep -nE 'data\.[a-zA-Z]+ *=|req\.session\[|req\.session\.[a-zA-Z]+ *=|appHiddenInput|type="hidden"'` on added lines, and every new `name="..."` attribute.
 
-> **Past example.** The chosen mammographer was saved as `data.irmerAuthoriser` and `data.irmerAuthoriserOther`, deleted by hand at the end of the route, and the result stored as a formatted name (`appointment.operator = "S. Patel"`), so other pages had to compare name strings to work out who it was. It became `appointment[authorisedMammographerTemp][userId|otherName]` while editing and a user id on the appointment once saved.
+> **Past example.** The chosen mammographer was saved as `data.irmerAuthoriser` and `data.irmerAuthoriserOther`, deleted by hand at the end of the route, and the result stored as a formatted name (`appointment.operator = "S. Patel"`), so other pages had to compare name strings to work out who it was. It became `appointment[operatorTemp][userId|otherName]` while editing and a user id on the appointment once saved.
 >
 > **Past example.** Close-clinic progress was stored as `req.session['closeClinicResolved_' + clinicId]`, outside `data`. It became `data.closeClinicResolvedIds[clinicId]` behind two small helpers.
 
@@ -95,7 +95,7 @@ Check [utils-filter-reference.md](utils-filter-reference.md) (table of contents 
 - **Duplicated logic.** The same condition or block of markup written on more than one page belongs in one helper (`app/lib/utils/`, with a JSDoc comment) or one include, used everywhere. Watch especially for the same decision being made differently on different pages.
 - **Helpers that already exist.** Dates, names, statuses, pluralisation, summary list rows and tags all have filters. A new helper duplicating one is a finding.
 
-> **Past example.** Whether an appointment needed an implant-trained mammographer was worked out in about 80 lines inline on one page, while three other pages needed the same answer. It became `getImplantImagingReason` in `roles-and-permissions.js` and one include, `_includes/authorised-mammographer.njk`, used on all four.
+> **Past example.** Whether an appointment needed an implant-trained mammographer was worked out in about 80 lines inline on one page, while three other pages needed the same answer. It became `getImplantImagingReason` in `roles-and-permissions.js` and one include, now `_includes/continue-with-operator.njk`, used on all four.
 
 ## 6. Building HTML
 
@@ -130,7 +130,7 @@ Spot it: `grep -nE 'style="|#[0-9a-fA-F]{3,6}\b|&(__|--|-)'` on added lines.
 - Names that do not match the domain vocabulary in [domain.md](domain.md).
 - Route parameters that differ for the same thing (`:id` in one route, `:clinicId` in the next).
 
-> **Past example.** One feature used `operator`, `irmerAuthoriser`, `mammographer` and `authorisedMammographer` for the same person, and `/change-mammographer` for its route. Everything became `authorisedMammographer*`, including data keys and the URL.
+> **Past example.** One feature used `operator`, `irmerAuthoriser`, `mammographer` and `authorisedMammographer` for the same person, and `/change-mammographer` for its route. Everything became `operator*`, including data keys and the URL (`/change-operator`).
 
 ## 9. Knock-on effects of data changes
 

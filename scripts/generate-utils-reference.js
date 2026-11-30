@@ -48,6 +48,11 @@ const FILE_META = {
     description:
       'The appointment status-change funnel. Changing a status also moves the appointment’s episode along, so the two updates live together here.'
   },
+  'app/lib/utils/appointment-attribution.js': {
+    label: 'appointment-attribution.js',
+    description:
+      'Who did what on an appointment: the only writers of `attribution` (owner, practitioner, operator, start and end) and `activityLog`. Writes build on the saved record, so they never save unsaved edits.'
+  },
   'app/lib/utils/episodes.js': {
     label: 'episodes.js',
     description:
@@ -191,6 +196,7 @@ const UTILS_FILES = [
   'app/lib/utils/participants.js',
   'app/lib/utils/users.js',
   'app/lib/utils/appointment-data.js',
+  'app/lib/utils/appointment-attribution.js',
   'app/lib/utils/episodes.js',
   'app/lib/utils/clinics.js',
   'app/lib/utils/reading-cases.js',

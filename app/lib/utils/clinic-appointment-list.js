@@ -8,21 +8,8 @@
 
 const { isSpecialAppointment } = require('./status')
 const { isFirstScreening, isLastScreening } = require('./episodes')
-const { getAppointmentRunByIds } = require('./roles-and-permissions')
+const { getAppointmentMammographerIds } = require('./roles-and-permissions')
 const { formatUserName, sortUsersByName } = require('./users')
-
-/**
- * The mammographers an appointment counts for when filtering: everyone who ran
- * it and whoever was nominated to take its images
- *
- * @param {object} appointment - Appointment object
- * @returns {Array<string>} User ids
- */
-const getAppointmentMammographerIds = (appointment) =>
-  [
-    ...getAppointmentRunByIds(appointment),
-    appointment?.authorisedMammographerId
-  ].filter(Boolean)
 
 /**
  * The filters offered on a clinic's appointment list.

@@ -47,27 +47,110 @@ const CANCELLATION_REASONS = [
   'Has a symptomatic appointment'
 ]
 
-// Session details in the shape the appointment workflow records them (see
-// app/routes/appointments/lifecycle.js): the start, also recorded in authors,
-// and for an appointment that has ended, when and by whom. The same
-// mammographer runs it throughout.
-const buildSessionDetails = ({ startedAt, startedBy, endedAt = null }) => ({
-  startedAt: startedAt.toISOString(),
-  startedBy,
-  pausedAt: null,
-  pausedBy: null,
-  authors: [
-    {
-      userId: startedBy,
-      action: 'started',
-      timestamp: startedAt.toISOString()
-    }
-  ],
-  ...(endedAt && {
-    endedAt: endedAt.toISOString(),
-    endedBy: startedBy
+// The workflow steps an appointment goes through before it ends, in order,
+// each as its activity log entry type, with how far through the appointment
+// it happens
+const WORKFLOW_STEPS = [
+  { type: 'identity_confirmed', workflowStep: 'confirm-identity', at: 0.1 },
+  {
+    type: 'imaging_authorised',
+    workflowStep: 'review-medical-information',
+    at: 0.4
+  },
+  { type: 'imaging_started', workflowStep: 'take-images', at: 0.5 }
+]
+
+// The workflow steps an in-progress appointment has done, from its workflow
+// status
+const getCompletedWorkflowSteps = (workflowStatus = {}) =>
+  WORKFLOW_STEPS.filter(
+    (step) => workflowStatus[step.workflowStep] === 'completed'
+  ).map((step) => step.type)
+
+// Attribution and activity log in the shape the appointment workflow records
+// them (see app/lib/utils/appointment-attribution.js). One mammographer does
+// everything: starts it, does each step given (spread between the start and
+// the end, pause or `untilAt`), and pauses or ends it. Starting makes them
+// the practitioner, and they are the operator when it gets that far.
+const buildAttribution = ({
+  mammographerId,
+  startedAt,
+  untilAt = null,
+  steps = [],
+  pausedAt = null,
+  endedAt = null,
+  endedStatus = null
+}) => {
+  const entry = (type, timestamp, details = {}) => ({
+    type,
+    userId: mammographerId,
+    timestamp: timestamp.toISOString(),
+    details
   })
-})
+  const attribution = {
+    startedAt: startedAt.toISOString(),
+    startedBy: mammographerId,
+    ownerId: endedAt ? null : mammographerId,
+    practitionerId: mammographerId
+  }
+  const activityLog = [entry('started', startedAt)]
+
+  const lastAt = endedAt || pausedAt || untilAt || startedAt
+  const durationSeconds = Math.max(lastAt.diff(startedAt, 'second'), 0)
+  WORKFLOW_STEPS.filter((step) => steps.includes(step.type)).forEach(
+    (step) => {
+      const stepAt = startedAt.add(
+        Math.round(durationSeconds * step.at),
+        'second'
+      )
+      if (step.type === 'imaging_authorised') {
+        attribution.authorisedAt = stepAt.toISOString()
+        activityLog.push(entry(step.type, stepAt))
+      } else if (step.type === 'imaging_started') {
+        const operator = { operatorId: mammographerId, operatorOtherName: null }
+        Object.assign(attribution, operator)
+        activityLog.push(entry(step.type, stepAt, operator))
+      } else {
+        activityLog.push(entry(step.type, stepAt))
+      }
+    }
+  )
+
+  if (pausedAt) {
+    activityLog.push(entry('paused', pausedAt))
+  }
+  if (endedAt) {
+    attribution.endedAt = endedAt.toISOString()
+    attribution.endedBy = mammographerId
+    activityLog.push(entry('ended', endedAt, { status: endedStatus }))
+  }
+
+  return { attribution, activityLog }
+}
+
+// Who checked the participant in, for each check-in in its status history.
+// Usually reception staff, so an administrative user where there is one
+const addCheckInsToActivityLog = (appointment) => {
+  const checkIns = appointment.statusHistory.filter(
+    (entry) => entry.status === 'checked_in'
+  )
+  if (!checkIns.length) return
+
+  const adminUsers = users.filter((user) =>
+    user.role.includes('administrative')
+  )
+  const checkInEntries = checkIns.map((checkIn) => ({
+    type: 'checked_in',
+    userId: faker.helpers.arrayElement(adminUsers.length ? adminUsers : users)
+      .id,
+    timestamp: checkIn.timestamp,
+    details: {}
+  }))
+  appointment.activityLog = [
+    ...(appointment.activityLog || []),
+    ...checkInEntries
+  ].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
+}
 
 const determineAppointmentStatus = (
   slotDateTime,
@@ -294,19 +377,24 @@ const generateAppointment = ({
           'minutes'
         )
 
-    appointmentBase.sessionDetails = buildSessionDetails({
-      startedAt,
-      startedBy: pickMammographerId()
-    })
-
     // Add workflow status from participant config if provided
     if (participant.config?.workflowStatus) {
       appointmentBase.workflowStatus = participant.config.workflowStatus
     }
+
+    Object.assign(
+      appointmentBase,
+      buildAttribution({
+        mammographerId: pickMammographerId(),
+        startedAt,
+        untilAt: simulatedDateTime,
+        steps: getCompletedWorkflowSteps(appointmentBase.workflowStatus)
+      })
+    )
   }
 
   // For paused appointments, the same person started and paused it, as only
-  // whoever is running an appointment can pause it. Started around its slot
+  // an appointment's owner can pause it. Started around its slot
   // and paused a few minutes later, both before now.
   if (appointmentStatus === 'paused') {
     const latestStart = simulatedDateTime.subtract(15, 'minute')
@@ -329,27 +417,17 @@ const generateAppointment = ({
     const otherMammographers = (mammographers || []).filter(
       (user) => user.id !== defaultUserId
     )
-    const runnerId = otherMammographers.length
+    const ownerId = otherMammographers.length
       ? faker.helpers.arrayElement(otherMammographers).id
       : pickMammographerId()
-    const sessionDetails = buildSessionDetails({
-      startedAt,
-      startedBy: runnerId
-    })
-
-    appointmentBase.sessionDetails = {
-      ...sessionDetails,
-      pausedAt: pausedAt.toISOString(),
-      pausedBy: runnerId,
-      authors: [
-        ...sessionDetails.authors,
-        {
-          userId: runnerId,
-          action: 'paused',
-          timestamp: pausedAt.toISOString()
-        }
-      ]
-    }
+    Object.assign(
+      appointmentBase,
+      buildAttribution({
+        mammographerId: ownerId,
+        startedAt,
+        pausedAt
+      })
+    )
     appointmentBase.statusHistory.push(
       {
         status: 'checked_in',
@@ -438,18 +516,14 @@ const generateAppointment = ({
         actualDuration: actualEndTime.diff(actualStartTime, 'minute')
       }
 
-      // Add session details for completed appointments
-      appointment.sessionDetails = buildSessionDetails({
-        startedAt: actualStartTime,
-        startedBy: pickMammographerId(),
-        endedAt: actualEndTime
-      })
+      // One mammographer does the whole appointment
+      const mammographerId = pickMammographerId()
 
       // Generate medical information (symptoms, medical history, etc.)
-      // All attributed to the user who ran the appointment. Done before
-      // images, as a mastectomy changes which views are expected
+      // All attributed to the mammographer. Done before images, as a
+      // mastectomy changes which views are expected
       const medicalInformation = generateMedicalInformation({
-        addedByUserId: appointment.sessionDetails.startedBy,
+        addedByUserId: mammographerId,
         config: participant.config,
         ...(seedDataProfile?.medicalInformation || {}),
         // Allow config to override probabilities for test scenarios
@@ -486,6 +560,17 @@ const generateAppointment = ({
         appointment.status = 'complete'
       }
 
+      Object.assign(
+        appointment,
+        buildAttribution({
+          mammographerId,
+          startedAt: actualStartTime,
+          steps: WORKFLOW_STEPS.map((step) => step.type),
+          endedAt: actualEndTime,
+          endedStatus: appointment.status
+        })
+      )
+
       // Add machine room for hospital locations
       if (clinic.location?.id) {
         const availableRooms = screeningRooms.filter(
@@ -502,7 +587,7 @@ const generateAppointment = ({
         appointmentDate:
           appointment.timing.actualEndTime ||
           appointment.timing.actualStartTime,
-        addedByUserId: appointment.sessionDetails.startedBy,
+        addedByUserId: mammographerId,
         rate: seedDataProfile?.previousMammograms?.rate
       })
       if (previousMammograms) {
@@ -512,9 +597,9 @@ const generateAppointment = ({
 
     // Generate medical information for in-progress appointments too
     // (they would have collected this during check-in/pre-screening)
-    if (appointmentStatus === 'in_progress' && appointment.sessionDetails) {
+    if (appointmentStatus === 'in_progress' && appointment.attribution) {
       const medicalInformation = generateMedicalInformation({
-        addedByUserId: appointment.sessionDetails.startedBy,
+        addedByUserId: appointment.attribution.startedBy,
         config: participant.config,
         ...(seedDataProfile?.medicalInformation || {}),
         // Allow config to override probabilities for test scenarios
@@ -529,7 +614,7 @@ const generateAppointment = ({
       // Generate mammogram images if workflow indicates images have been taken
       if (appointment.workflowStatus?.['take-images'] === 'completed') {
         appointment.mammogramData = generateMammogramImages({
-          startTime: dayjs(appointment.sessionDetails.startedAt),
+          startTime: dayjs(appointment.attribution.startedAt),
           accessionNumber: appointment.accessionNumber,
           isSeedData: true,
           config: participant.config,
@@ -557,11 +642,15 @@ const generateAppointment = ({
         'minute'
       )
 
-      appointment.sessionDetails = buildSessionDetails({
-        startedAt: actualStartTime,
-        startedBy: pickMammographerId(),
-        endedAt: actualEndTime
-      })
+      Object.assign(
+        appointment,
+        buildAttribution({
+          mammographerId: pickMammographerId(),
+          startedAt: actualStartTime,
+          endedAt: actualEndTime,
+          endedStatus: 'attended_not_screened'
+        })
+      )
 
       // Stopping an appointment in the appointment flow requires reasons, so
       // seeded attended-not-screened appointments always have them
@@ -611,6 +700,8 @@ const generateAppointment = ({
         }
       ]
     }
+
+    addCheckInsToActivityLog(appointment)
 
     // Select image set for appointments with mammogram data
     // Done at the end so full appointment context (symptoms, implants, etc.) is available

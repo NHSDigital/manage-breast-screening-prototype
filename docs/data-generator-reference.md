@@ -323,7 +323,7 @@ const appointment = generateAppointment({
 
 // Inside generateAppointment, for completed appointments:
 const medicalInfo = generateMedicalInformation({
-  addedByUserId: appointment.sessionDetails.startedBy,
+  addedByUserId: mammographerId,
   config: participant.config  // Pass config down
 })
 
@@ -413,7 +413,7 @@ Medical information should be attributed to the user who collected it:
 // In appointment-generator.js
 if (isCompleted(appointmentStatus)) {
   const medicalInfo = generateMedicalInformation({
-    addedByUserId: appointment.sessionDetails.startedBy  // Who ran appointment
+    addedByUserId: mammographerId  // Who did the appointment
   })
 }
 
@@ -617,11 +617,11 @@ const appointmentsWithReadingData = generateReadingData(
 
 ### In appointment-generator.js
 
-Started appointments (in progress, completed and attended not screened) get `sessionDetails` from `buildSessionDetails`, in the shape the appointment workflow writes: `startedAt` and `startedBy`, empty `pausedAt` and `pausedBy`, an `authors` list holding the start, and for appointments that have ended, `endedAt` and `endedBy`. The same mammographer runs a seeded appointment throughout. Who is running an appointment, and who screened it, are read from these by `getAppointmentRunnerId` and `getScreenedByName`.
+Started appointments (in progress, paused, completed and attended not screened) get `attribution` and `activityLog` from `buildAttribution`, in the shape the appointment workflow writes (see "Appointment attribution" in [data-conventions.md](data-conventions.md)). One mammographer does a seeded appointment throughout: they start it (practitioner), confirm identity, authorise imaging and take the images (operator), with those steps spread across the appointment, and end it. Completed appointments have every step; in-progress ones have the steps their `workflowStatus` says are done; attended not screened ones only start and end. Appointments with a check-in in their status history get a `checked_in` log entry by an administrative user.
 
-Each of today's screening clinics gets one paused appointment, in a slot that is already due. Its `sessionDetails` start from `buildSessionDetails` too, with `pausedAt` and `pausedBy` set: the same mammographer (never the default signed-in user) started and paused it, so the `authors` list holds both, and its status history records the check-in, start and pause.
+Each of today's screening clinics gets one paused appointment, in a slot that is already due. Its attribution comes from `buildAttribution` too: the same mammographer (never the default signed-in user) started and paused it, so they own it, its log holds both, and its status history records the check-in, start and pause.
 
-Cancelled appointments never get `sessionDetails`, as they were not started. They get a `cancellation` with a reason, the reschedule answer and `cancelledBy` (an administrative user), and a `cancelled` entry in their status history, after the booking and never after now. The clinic list uses the cancellation time from `getStatusTime` (through `getCompletedTime`) for sorting, but does not display it in the completed column.
+Cancelled appointments never get `attribution`, as they were not started. They get a `cancellation` with a reason, the reschedule answer and `cancelledBy` (an administrative user), and a `cancelled` entry in their status history, after the booking and never after now. The clinic list uses the cancellation time from `getStatusTime` (through `getCompletedTime`) for sorting, but does not display it in the completed column.
 
 Attended appointments with a final outcome get a `completionOrder`, numbered 1 to N per clinic by their completion time. This includes attended not screened, and in the running app appointments cancelled or rescheduled after starting (see `wasAttended`). In-progress appointments and cancellations before starting are not numbered. If an outcome is undone, the remaining attended appointments are renumbered to close the gap. Runtime session timestamps use the same simulated clinic clock as status changes, so they line up with the seeded appointments.
 
@@ -632,7 +632,7 @@ Medical information is generated for completed appointments (and again, similarl
 if (isCompleted(appointmentStatus)) {
   // Generate medical information (symptoms, medical history, etc.)
   const medicalInformation = generateMedicalInformation({
-    addedByUserId: appointment.sessionDetails.startedBy,
+    addedByUserId: mammographerId,
     config: participant.config,
     // Allow config to override probabilities
     ...(participant.config?.medicalInformation || {})
@@ -666,7 +666,7 @@ if (availableParticipants.length === 0) {
 1. **Don't store appointment data on participants** - Medical information goes on appointments
 2. **Check `canHaveMultiple` flags** - Some types limited to single entry
 3. **Pass config through** - Test scenario config must flow to sub-generators
-4. **Attribute to correct user** - Use `sessionDetails.startedBy` for medical info
+4. **Attribute to correct user** - Use the appointment's mammographer (`attribution.startedBy`) for medical info
 5. **Layer probabilities** - Avoid too many participants with rare conditions
 6. **Match form structure** - Generated data must match what forms expect
 

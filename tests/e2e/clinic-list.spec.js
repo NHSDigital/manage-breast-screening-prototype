@@ -8,7 +8,7 @@ const { findTodayAppointment, readCollection } = require('./helpers/seed-data')
 const { waitForModalsReady, expectModalClosed } = require('./helpers/modals')
 const dayjs = require('dayjs')
 const {
-  getAppointmentRunnerId
+  getAppointmentOwnerId
 } = require('../../app/lib/utils/roles-and-permissions')
 const users = require('../../app/data/users')
 const riskLevels = require('../../app/data/risk-levels')
@@ -96,7 +96,7 @@ const findTodayClinicWithMammographerAndRemainingAppointments = () => {
         (appointment) =>
           appointment.clinicId === candidate.id &&
           appointment.status === 'complete' &&
-          appointment.sessionDetails?.startedBy
+          appointment.attribution?.startedBy
       )
   )
 
@@ -170,10 +170,10 @@ test.describe('Clinic appointment list', () => {
     const { clinic, appointment } = findTodayAppointment({
       status: 'in_progress'
     })
-    const runner = users.find(
-      (user) => user.id === getAppointmentRunnerId(appointment)
+    const owner = users.find(
+      (user) => user.id === getAppointmentOwnerId(appointment)
     )
-    const runnerName = `${runner.firstName} ${runner.lastName}`
+    const ownerName = `${owner.firstName} ${owner.lastName}`
     const row = page.locator(`tr[data-fragment-id="${appointment.id}"]`)
     const statusColumn = row.locator(
       '.app-clinic-appointments-table__appointment-column'
@@ -188,14 +188,14 @@ test.describe('Clinic appointment list', () => {
     await page.goto(`/clinics/${clinic.id}/all`)
 
     await expect(row).toBeVisible()
-    await expect(statusColumn).toContainText(`with ${runnerName}`)
+    await expect(statusColumn).toContainText(`with ${ownerName}`)
     await expect(completedColumn).toBeEmpty()
     await expect(completedColumn.locator('.nhsapp-badge')).toHaveCount(0)
 
     await page.goto(`/clinics/${clinic.id}/in-progress`)
 
-    await expect(statusColumn).not.toContainText(runnerName)
-    await expect(startedAtColumn).toContainText(runnerName)
+    await expect(statusColumn).not.toContainText(ownerName)
+    await expect(startedAtColumn).toContainText(ownerName)
   })
 
   test('does not show a date for a cancelled appointment', async ({ page }) => {

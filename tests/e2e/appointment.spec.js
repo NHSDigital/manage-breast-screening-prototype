@@ -67,7 +67,7 @@ const takeImagesAndComplete = async (page, operatorId) => {
       'Change operator'
     )
     const operatorRadio = mammographerModal.locator(
-      `input[name="appointment[authorisedMammographerTemp][userId]"][value="${operatorId}"]`
+      `input[name="appointment[operatorTemp][userId]"][value="${operatorId}"]`
     )
     await revealInModal(operatorRadio)
     await operatorRadio.check()
@@ -81,37 +81,77 @@ const takeImagesAndComplete = async (page, operatorId) => {
 }
 
 test.describe('Screening appointment', () => {
-  test('shows both roles when a practitioner also operates in a multi-person appointment', () => {
+  test('shows each role against whoever did it', () => {
     const [practitioner, operator] = users
-    const appointment = {
-      authorisedMammographerId: practitioner.id,
-      sessionDetails: {
-        startedBy: practitioner.id,
-        authors: [{ userId: practitioner.id }, { userId: operator.id }],
-        endedBy: operator.id
-      }
-    }
+    const summarise = (appointment) =>
+      getAppointmentMammographerSummary.call(
+        { ctx: { data: { users } } },
+        appointment
+      )
+    const nameOf = (user) => `${user.firstName} ${user.lastName}`
 
-    const summary = getAppointmentMammographerSummary.call(
-      { ctx: { data: { users } } },
-      appointment
-    )
+    // One person authorises imaging and takes the images
+    expect(
+      summarise({
+        attribution: {
+          practitionerId: practitioner.id,
+          operatorId: practitioner.id
+        },
+        activityLog: [{ type: 'started', userId: practitioner.id }]
+      })
+    ).toEqual({
+      label: 'Mammographer',
+      people: [
+        {
+          id: practitioner.id,
+          name: nameOf(practitioner),
+          roles: ['Practitioner', 'Operator']
+        }
+      ]
+    })
 
-    expect(summary).toEqual({
+    // The practitioner pauses and someone else takes over to take the images
+    expect(
+      summarise({
+        attribution: {
+          practitionerId: practitioner.id,
+          operatorId: operator.id
+        },
+        activityLog: [
+          { type: 'started', userId: practitioner.id },
+          { type: 'paused', userId: practitioner.id },
+          { type: 'resumed', userId: operator.id }
+        ]
+      })
+    ).toEqual({
       label: 'Mammographers',
       people: [
         {
           id: practitioner.id,
-          name: `${practitioner.firstName} ${practitioner.lastName}`,
-          roles: ['Practitioner', 'Operator']
-        },
-        {
-          id: operator.id,
-          name: `${operator.firstName} ${operator.lastName}`,
+          name: nameOf(practitioner),
           roles: ['Practitioner']
-        }
+        },
+        { id: operator.id, name: nameOf(operator), roles: ['Operator'] }
       ]
     })
+
+    // An operator who isn't a user
+    expect(
+      summarise({
+        attribution: {
+          practitionerId: practitioner.id,
+          operatorOtherName: 'Alex Locum'
+        },
+        activityLog: [{ type: 'started', userId: practitioner.id }]
+      }).people
+    ).toEqual([
+      {
+        id: practitioner.id,
+        name: nameOf(practitioner),
+        roles: ['Practitioner']
+      },
+      { id: null, name: 'Alex Locum', roles: ['Operator'] }
+    ])
   })
 
   test('records medical history and a symptom, then completes', async ({

@@ -2,7 +2,7 @@
 
 const dayjs = require('dayjs')
 const config = require('../../config')
-const { getAppointmentRunnerId } = require('./roles-and-permissions')
+const { getAppointmentOwnerId } = require('./roles-and-permissions')
 let simulatedClockStartedAt = Date.now()
 
 /**
@@ -154,10 +154,10 @@ const isAppointmentWorkflow = function (appointment, currentUser) {
   // Get currentUser from context if not provided
   currentUser = currentUser || this?.ctx?.data?.currentUser
 
-  const runnerId = getAppointmentRunnerId(appointment)
-  if (!currentUser || !runnerId) {
+  const ownerId = getAppointmentOwnerId(appointment)
+  if (!currentUser || !ownerId) {
     console.log(
-      `User or appointment not found: currentuser: ${currentUser?.id || currentUser}, runner: ${runnerId}`
+      `User or appointment not found: currentuser: ${currentUser?.id || currentUser}, owner: ${ownerId}`
     )
     return false
   }
@@ -167,10 +167,10 @@ const isAppointmentWorkflow = function (appointment, currentUser) {
     typeof currentUser === 'string' ? currentUser : currentUser.id
   if (!currentUserId) return false
 
-  // Check if appointment is in progress (not paused) and run by current user
+  // Check if appointment is in progress (not paused) and owned by current user
   const appointmentInProgressNotPaused = isInProgressNotPaused(appointment)
 
-  return appointmentInProgressNotPaused && runnerId === currentUserId
+  return appointmentInProgressNotPaused && ownerId === currentUserId
 }
 
 /**
@@ -529,8 +529,8 @@ const wasAttended = (appointment) => {
   return (
     ['cancelled', 'rescheduled'].includes(status) &&
     Boolean(
-      appointment.sessionDetails?.startedAt ||
-      appointment.sessionDetails?.endedAt ||
+      appointment.attribution?.startedAt ||
+      appointment.attribution?.endedAt ||
       (status === 'rescheduled' &&
         appointment.appointmentStopped?.stoppedReason?.length)
     )
@@ -547,7 +547,7 @@ const wasAttended = (appointment) => {
  */
 const getCompletedTime = (appointment) => {
   if (wasAttended(appointment)) {
-    return appointment.sessionDetails?.endedAt || null
+    return appointment.attribution?.endedAt || null
   }
 
   if (appointment?.status === 'cancelled') {
@@ -588,7 +588,7 @@ const resetSimulatedClock = () => {
  * @param {string} timestamp - ISO timestamp
  * @returns {number | null} Whole minutes since, or null if no timestamp
  * @example
- * {{ appointment.sessionDetails.startedAt | getMinutesSince | formatWaitingTime }} ago
+ * {{ appointment.attribution.startedAt | getMinutesSince | formatWaitingTime }} ago
  */
 const getMinutesSince = (timestamp) => {
   if (!timestamp) return null

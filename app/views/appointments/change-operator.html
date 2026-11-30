@@ -1,4 +1,4 @@
-{# app/views/appointments/change-authorised-mammographer.html #}
+{# app/views/appointments/change-operator.html #}
 
 {% extends parentLayout or '_templates/layout-appointment.html' %}
 
@@ -6,7 +6,7 @@
 {% set imagesTaken = appointment.workflowStatus['take-images'] == 'completed' %}
 
 {% set pageHeading = "Change operator" %}
-{% set formAction = "./change-authorised-mammographer-answer" | urlWithReferrer(referrerChain) %}
+{% set formAction = "./change-operator-answer" | urlWithReferrer(referrerChain) %}
 
 {% set legendText = "Who took the images for this appointment?" if imagesTaken else "Who is taking images for this appointment?" %}
 
@@ -26,7 +26,7 @@
   {# Current user sits at the top, followed by every other clinician able to
      screen this appointment - only those with implant imaging training when
      the participant has implants or a device #}
-  {% set authorisedMammographerItems = [
+  {% set operatorItems = [
     {
       value: data.currentUser.id,
       text: data.currentUser.id | getUsername({ identifyCurrentUser: true })
@@ -35,7 +35,7 @@
 
   {% for user in data.users | sortUsersByName %}
     {% if user.id != data.currentUser.id and (user | canUserScreenAppointment(appointment)) %}
-      {% set authorisedMammographerItems = authorisedMammographerItems | push({
+      {% set operatorItems = operatorItems | push({
         value: user.id,
         text: user.id | getUsername
       }) %}
@@ -44,16 +44,16 @@
 
   {% set otherNameHtml %}
     {{ input({
-      id: "authorisedMammographerOtherName",
-      name: "appointment[authorisedMammographerTemp][otherName]",
-      value: appointment.authorisedMammographerTemp.otherName or appointment.authorisedMammographerOtherName,
+      id: "operatorOtherName",
+      name: "appointment[operatorTemp][otherName]",
+      value: appointment.operatorTemp.otherName or appointment.attribution.operatorOtherName,
       label: "Enter the operator's full name",
       autocomplete: "off"
     } | populateErrors) }}
   {% endset %}
 
-  {% set authorisedMammographerItems = authorisedMammographerItems | push({ divider: "or" }) %}
-  {% set authorisedMammographerItems = authorisedMammographerItems | push({
+  {% set operatorItems = operatorItems | push({ divider: "or" }) %}
+  {% set operatorItems = operatorItems | push({
     value: "other",
     text: "Other",
     conditional: {
@@ -61,27 +61,27 @@
     }
   }) %}
 
-  {# Nominating yourself is stored as no nomination, so default to the current user #}
-  {% set selectedAuthorisedMammographer = data.currentUser.id %}
-  {% if appointment.authorisedMammographerOtherName %}
-    {% set selectedAuthorisedMammographer = "other" %}
+  {# Until someone is chosen or imaging starts, the current user is the operator #}
+  {% set selectedOperator = data.currentUser.id %}
+  {% if appointment.attribution.operatorOtherName %}
+    {% set selectedOperator = "other" %}
   {% endif %}
-  {% if appointment.authorisedMammographerId %}
-    {% set selectedAuthorisedMammographer = appointment.authorisedMammographerId %}
+  {% if appointment.attribution.operatorId %}
+    {% set selectedOperator = appointment.attribution.operatorId %}
   {% endif %}
-  {% if appointment.authorisedMammographerTemp.userId %}
-    {% set selectedAuthorisedMammographer = appointment.authorisedMammographerTemp.userId %}
+  {% if appointment.operatorTemp.userId %}
+    {% set selectedOperator = appointment.operatorTemp.userId %}
   {% endif %}
 
   {{ radios({
     small: true,
-    idPrefix: "authorisedMammographerUserId",
-    name: "appointment[authorisedMammographerTemp][userId]",
-    value: selectedAuthorisedMammographer,
+    idPrefix: "operatorUserId",
+    name: "appointment[operatorTemp][userId]",
+    value: selectedOperator,
     fieldset: {
       legend: legendText
     },
-    items: authorisedMammographerItems
+    items: operatorItems
   } | populateErrors) }}
 
   <div class="nhsuk-button-group">

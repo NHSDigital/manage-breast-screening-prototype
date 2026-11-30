@@ -204,10 +204,68 @@ has gone 40 seconds without a heartbeat.
 (`data.appointment`) is taken when it first opens that appointment. The
 appointment context middleware in
 [app/routes/appointments/index.js](../app/routes/appointments/index.js) keeps
-its status, status history, session details and completion order in step with
-the saved record, since only the update helpers change those. Anything else
+its status, status history, attribution, activity log and completion order in
+step with the saved record, since only the update helpers change those. Anything else
 another browser saves, such as medical information, is not picked up until
 the working copy is taken again. Last save wins.
+
+## Appointment attribution
+
+Who did what on an appointment is stored on it, not worked out from other
+fields. Two fields hold it, and only the helpers in
+[app/lib/utils/appointment-attribution.js](../app/lib/utils/appointment-attribution.js)
+write them, so the owner, the roles and the history can't disagree:
+
+```js
+appointment.attribution: {      // current state
+  startedAt, startedBy          // never cleared, except by a discard
+  ownerId                       // who has it now; cleared when it ends
+  practitionerId, authorisedAt  // IR(ME)R practitioner, and when imaging was authorised
+  operatorId, operatorOtherName // IR(ME)R operator: who took the images
+  endedAt, endedBy              // cleared if the end is undone
+}
+appointment.activityLog: [      // history; only grows
+  { type, userId, timestamp, details }
+]
+```
+
+- **Owner.** Starting, resuming or pausing an appointment makes that person
+  the owner, so a paused appointment keeps whoever paused it and anyone else
+  resuming it takes it over. Ending it clears the owner; undoing the end gives
+  it back to the last owner in the log if it is in progress again.
+- **Practitioner.** Whoever starts the appointment, as starting means judging
+  whether screening can go ahead (so stopping it through "cannot proceed" is
+  theirs). Whoever first presses "Complete all and authorise imaging"
+  (`authorise-imaging-answer`) then becomes the practitioner, if someone else
+  has taken over. After that it is fixed: pressing it again, or revisiting the
+  page, doesn't change it. The `imaging_authorised` entry keeps the previous
+  practitioner when it changes.
+- **Operator.** Recorded when imaging starts (images arrive, or manual images
+  are recorded), even when it is the current user. Choosing someone in
+  "Change operator" sets it straight away, to a user (`operatorId`) or
+  someone who isn't one (`operatorOtherName`); imaging starting then keeps
+  them. Choosing yourself before imaging starts leaves it unchosen, so a
+  take over still records whoever takes the images. It can only be changed
+  while the appointment is in progress
+  (`canChangeOperator`). Until it is recorded, pages show the current user.
+- **Log entry types:** `checked_in`, `check_in_undone`, `started`,
+  `identity_confirmed`, `imaging_authorised` (details: the previous
+  practitioner, if it changed), `imaging_started`
+  (details: the operator), `operator_changed` (details: the new and previous
+  operator), `paused`, `resumed`, `discarded`, `ended` and `end_undone`
+  (details: the status). Status changes write check-in and ending entries
+  through `updateAppointmentStatus`; the workflow routes call the other
+  helpers.
+
+Attribution writes build on the saved record (`useSavedAppointment: true`),
+never the working copy, so recording who did something doesn't also save
+unsaved edits. They update the working copy too, so the page agrees.
+
+Read them through the display helpers in
+[app/lib/utils/roles-and-permissions.js](../app/lib/utils/roles-and-permissions.js):
+`getAppointmentOwnerId` and `isOwnedByCurrentUser`, `getOperatorName`,
+`getAppointmentMammographerSummary` (everyone with their roles) and
+`getAppointmentMammographerNames` (names, most relevant first).
 
 ## Episodes
 

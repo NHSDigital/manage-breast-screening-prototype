@@ -84,7 +84,7 @@ const ensurePermanentExclusionExample = (appointments) => {
       mastectomyLumpectomy: [
         ...(medicalHistory.mastectomyLumpectomy || []),
         generateMastectomyLumpectomyItem({
-          addedByUserId: appointment.sessionDetails?.startedBy,
+          addedByUserId: appointment.attribution?.startedBy,
           bilateralMastectomyWithoutImages: true
         })
       ]

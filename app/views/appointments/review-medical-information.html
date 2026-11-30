@@ -8,7 +8,7 @@
 {% set disableAutoFocus = true %}
 {% set hideBackLink = true %}
 
-{% set formAction = "./take-images" | getReturnUrl(referrerChain) %}
+{% set formAction = "./authorise-imaging-answer" | urlWithReferrer(referrerChain) %}
 
 {# Display format for medical information sections #}
 {% set displayFormat = "expander" %}
@@ -29,16 +29,16 @@
     value: appointment.workflowStatus['review-breast-features-after-imaging']
   }) }}
 
-  {% set continueButtonText = "Complete all and authorise imaging" if appointment.workflowStatus['review-medical-information'] != 'completed' else "Next section" %}
-  {% include "_includes/authorised-mammographer.njk" %}
+  {# Once imaging is authorised, pressing the button again doesn't change the practitioner #}
+  {% set continueButtonText = "Next section" if appointment.attribution.authorisedAt else "Complete all and authorise imaging" %}
+  {% include "_includes/continue-with-operator.njk" %}
 
   <hr class="nhsuk-section-break nhsuk-section-break--m nhsuk-section-break--visible">
 
   {% include "_includes/medical-information/index.njk" %}
 
   <div class="nhsuk-form-group">
-    {% set continueButtonText = "Complete all and authorise imaging" %}
-    {% include "_includes/authorised-mammographer.njk" %}
+    {% include "_includes/continue-with-operator.njk" %}
 
     <div class="nhsuk-u-margin-top-6">
       {% include "screening-cannot-proceed-link.njk" %}

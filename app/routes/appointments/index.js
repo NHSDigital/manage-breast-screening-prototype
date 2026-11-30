@@ -16,7 +16,8 @@ const { getEpisode } = require('../../lib/utils/episodes')
 const APPOINTMENT_LIFECYCLE_FIELDS = [
   'status',
   'statusHistory',
-  'sessionDetails',
+  'attribution',
+  'activityLog',
   'completionOrder'
 ]
 
@@ -77,8 +78,8 @@ module.exports = (router) => {
         data.appointment = structuredClone(originalAppointmentData.appointment)
       }
 
-      // Status, session details and completion order only change through the
-      // update helpers, never through forms, so the saved record is always
+      // Status, attribution, the activity log and completion order only change
+      // through the update helpers, never through forms, so the saved record is always
       // right about them. Keep the working copy in step: with shared data,
       // another browser may have checked in, started or paused this
       // appointment since the copy was taken.

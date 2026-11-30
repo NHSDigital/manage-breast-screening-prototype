@@ -55,13 +55,13 @@
 
   {% include "_includes/images/expected-views-inset.njk" %}
 
-  {# The authorised mammographer defaults to the logged in user, unless an alternative has been nominated #}
-  {% set authorisedMammographerName = (appointment | getAuthorisedMammographerName) or (currentUser.id | getUsername) %}
-  {% set authorisedMammographerChangeHref = (appointmentUrl + "/change-authorised-mammographer") | urlWithReferrer(referrerChain | appendReferrer(currentUrl)) %}
+  {# The operator is the logged in user until imaging starts, unless someone else has been chosen #}
+  {% set operatorName = (appointment | getOperatorName) or (currentUser.id | getUsername) %}
+  {% set operatorChangeHref = (appointmentUrl + "/change-operator") | urlWithReferrer(referrerChain | appendReferrer(currentUrl)) %}
 
   <p>
-    Operator: <span class="nhsuk-u-font-weight-bold">{{ authorisedMammographerName }}</span>
-    ({{ link({ text: "change", href: authorisedMammographerChangeHref } | openInModal) | trim | safe }})
+    Operator: <span class="nhsuk-u-font-weight-bold">{{ operatorName }}</span>
+    ({{ link({ text: "change", href: operatorChangeHref } | openInModal) | trim | safe }})
   </p>
 
   {% if appointment.workflowStatus["take-images"] == 'completed' %}
@@ -136,7 +136,7 @@
     {
       "enabled": {{ 'false' if data.settings.appointment.imageStreaming.enabled == 'false' else 'true' }},
       "alreadyReceived": {{ 'true' if appointment.workflowStatus['take-images'] == 'completed' else 'false' }},
-      "progressKey": "{{ appointment.id }}-{{ appointment.sessionDetails.startedAt }}",
+      "progressKey": "{{ appointment.id }}-{{ appointment.attribution.startedAt }}",
       "intervalMs": {{ data.settings.appointment.imageStreaming.intervalMs if data.settings.appointment.imageStreaming.intervalMs else 3000 }},
       "totalImages": {{ imageCount }},
       "images": {{ streamingImages | dump | safe }}

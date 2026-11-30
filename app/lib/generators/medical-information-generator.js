@@ -20,7 +20,7 @@ const {
  * All medical information is attributed to the user who ran the appointment
  *
  * @param {object} options - Generation options
- * @param {string} [options.addedByUserId] - User ID who collected this information (typically from sessionDetails.startedBy)
+ * @param {string} [options.addedByUserId] - User ID who collected this information (typically from attribution.startedBy)
  * @param {number} [options.probabilityOfSymptoms=0.15] - Chance of having symptoms
  * @param {number} [options.probabilityOfHRT=0.30] - Chance of having HRT data
  * @param {number} [options.probabilityOfPregnancyBreastfeeding=0.05] - Chance of having pregnancy/breastfeeding data

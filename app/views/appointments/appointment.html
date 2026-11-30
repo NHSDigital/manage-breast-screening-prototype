@@ -56,10 +56,10 @@
       })}}
     {% endif %}
 
-    {% if appointment | isFinal and appointment.sessionDetails.startedAt %}
-      {% set durationMinutes = appointment.sessionDetails.startedAt | calculateDurationMinutes(appointment.sessionDetails.endedAt) %}
+    {% if appointment | isFinal and appointment.attribution.startedAt %}
+      {% set durationMinutes = appointment.attribution.startedAt | calculateDurationMinutes(appointment.attribution.endedAt) %}
       <p class="nhsuk-u-margin-top-2">
-        Started at {{ appointment.sessionDetails.startedAt | formatDate('h:mma') }} and ended at {{ appointment.sessionDetails.endedAt | formatDate('h:mma') }}<br>({{ durationMinutes }} minutes)
+        Started at {{ appointment.attribution.startedAt | formatDate('h:mma') }} and ended at {{ appointment.attribution.endedAt | formatDate('h:mma') }}<br>({{ durationMinutes }} minutes)
       </p>
     {% endif %}
 
@@ -260,7 +260,7 @@
           actions: {
             items: []
           }
-        } if appointment.status == "complete" and appointment.sessionDetails.endedBy else {},
+        } if appointment.status == "complete" and appointment.attribution.endedBy else {},
         {
           key: {
             text: "Special appointment"

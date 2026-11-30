@@ -24,8 +24,8 @@
 
     {% set mammogramSource = appointment.mammogramDataTemp or appointment.mammogramData %}
 
-    {# The authorised mammographer defaults to the logged in user, unless an alternative has been nominated #}
-    {% set authorisedMammographerName = (appointment | getAuthorisedMammographerName) or (currentUser.id | getUsername) %}
+    {# The operator is the logged in user until imaging starts, unless someone else has been chosen #}
+    {% set operatorName = (appointment | getOperatorName) or (currentUser.id | getUsername) %}
 
     {# Determine current room name #}
     {% set currentRoomName = "" %}
@@ -52,8 +52,8 @@
       </p>
 
       <p>
-        Operator: <span class="nhsuk-u-font-weight-bold">{{ authorisedMammographerName }}</span>
-        ({{ link({ text: "change", href: (appointmentUrl + "/change-authorised-mammographer") | urlWithReferrer(referrerChain | appendReferrer(currentUrl)) } | openInModal) | trim | safe }})
+        Operator: <span class="nhsuk-u-font-weight-bold">{{ operatorName }}</span>
+        ({{ link({ text: "change", href: (appointmentUrl + "/change-operator") | urlWithReferrer(referrerChain | appendReferrer(currentUrl)) } | openInModal) | trim | safe }})
       </p>
 
       {{ appHiddenInput({

@@ -15,12 +15,12 @@
 
   <h1>{{ pageHeading }}</h1>
 
-  {% set authorisedMammographerName = (appointment | getAuthorisedMammographerName) or (currentUser.id | getUsername) %}
-  {% set authorisedMammographerChangeHref = (appointmentUrl + "/change-authorised-mammographer") | urlWithReferrer(referrerChain | appendReferrer(currentUrl)) %}
+  {% set operatorName = (appointment | getOperatorName) or (currentUser.id | getUsername) %}
+  {% set operatorChangeHref = (appointmentUrl + "/change-operator") | urlWithReferrer(referrerChain | appendReferrer(currentUrl)) %}
 
   <p>
-    Operator: <span class="nhsuk-u-font-weight-bold">{{ authorisedMammographerName }}</span>
-    ({{ link({ text: "change", href: authorisedMammographerChangeHref } | openInModal) | trim | safe }})
+    Operator: <span class="nhsuk-u-font-weight-bold">{{ operatorName }}</span>
+    ({{ link({ text: "change", href: operatorChangeHref } | openInModal) | trim | safe }})
   </p>
 
   {% include "_includes/images/expected-views-inset.njk" %}
