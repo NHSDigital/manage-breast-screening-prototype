@@ -220,7 +220,7 @@ write them, so the owner, the roles and the history can't disagree:
 appointment.attribution: {      // current state
   startedAt, startedBy          // never cleared, except by a discard
   ownerId                       // who has it now; cleared when it ends
-  practitionerId, authorisedAt  // IR(ME)R practitioner, and when imaging was authorised
+  practitionerId, authorisedAt  // IR(ME)R practitioner: who authorised imaging, and when
   operatorId, operatorOtherName // IR(ME)R operator: who took the images
   endedAt, endedBy              // cleared if the end is undone
 }
@@ -233,13 +233,10 @@ appointment.activityLog: [      // history; only grows
   the owner, so a paused appointment keeps whoever paused it and anyone else
   resuming it takes it over. Ending it clears the owner; undoing the end gives
   it back to the last owner in the log if it is in progress again.
-- **Practitioner.** Whoever starts the appointment, as starting means judging
-  whether screening can go ahead (so stopping it through "cannot proceed" is
-  theirs). Whoever first presses "Complete all and authorise imaging"
-  (`authorise-imaging-answer`) then becomes the practitioner, if someone else
-  has taken over. After that it is fixed: pressing it again, or revisiting the
-  page, doesn't change it. The `imaging_authorised` entry keeps the previous
-  practitioner when it changes.
+- **Practitioner.** Set once, by whoever first presses "Complete all and
+  authorise imaging" (`authorise-imaging-answer`). Pressing it again, or
+  revisiting the page, by anyone, doesn't change it. An appointment stopped
+  before then has no practitioner; who stopped it is `endedBy`.
 - **Operator.** Recorded when imaging starts (images arrive, or manual images
   are recorded), even when it is the current user. Choosing someone in
   "Change operator" sets it straight away, to a user (`operatorId`) or
@@ -249,8 +246,7 @@ appointment.activityLog: [      // history; only grows
   while the appointment is in progress
   (`canChangeOperator`). Until it is recorded, pages show the current user.
 - **Log entry types:** `checked_in`, `check_in_undone`, `started`,
-  `identity_confirmed`, `imaging_authorised` (details: the previous
-  practitioner, if it changed), `imaging_started`
+  `identity_confirmed`, `imaging_authorised`, `imaging_started`
   (details: the operator), `operator_changed` (details: the new and previous
   operator), `paused`, `resumed`, `discarded`, `ended` and `end_undone`
   (details: the status). Status changes write check-in and ending entries

@@ -70,8 +70,8 @@ const getCompletedWorkflowSteps = (workflowStatus = {}) =>
 // Attribution and activity log in the shape the appointment workflow records
 // them (see app/lib/utils/appointment-attribution.js). One mammographer does
 // everything: starts it, does each step given (spread between the start and
-// the end, pause or `untilAt`), and pauses or ends it. Starting makes them
-// the practitioner, and they are the operator when it gets that far.
+// the end, pause or `untilAt`), and pauses or ends it. They are practitioner
+// and operator when it gets that far.
 const buildAttribution = ({
   mammographerId,
   startedAt,
@@ -90,8 +90,7 @@ const buildAttribution = ({
   const attribution = {
     startedAt: startedAt.toISOString(),
     startedBy: mammographerId,
-    ownerId: endedAt ? null : mammographerId,
-    practitionerId: mammographerId
+    ownerId: endedAt ? null : mammographerId
   }
   const activityLog = [entry('started', startedAt)]
 
@@ -104,6 +103,7 @@ const buildAttribution = ({
         'second'
       )
       if (step.type === 'imaging_authorised') {
+        attribution.practitionerId = mammographerId
         attribution.authorisedAt = stepAt.toISOString()
         activityLog.push(entry(step.type, stepAt))
       } else if (step.type === 'imaging_started') {

@@ -118,10 +118,8 @@ const getStatusChangeAttributionUpdates = (appointment, newStatus, userId) => {
 }
 
 /**
- * Record the current user starting an appointment, making them its owner and
- * its practitioner. Starting means judging whether screening can go ahead, so
- * stopping it early is still a practitioner's decision. Starts the
- * attribution afresh, as a discarded start leaves none.
+ * Record the current user starting an appointment, making them its owner.
+ * Starts the attribution afresh, as a discarded start leaves none.
  *
  * @param {object} data - Session data
  * @param {string} appointmentId - Appointment ID
@@ -134,8 +132,7 @@ const recordAppointmentStarted = (data, appointmentId) => {
     attribution: {
       startedAt: getSimulatedNow().toISOString(),
       startedBy: userId,
-      ownerId: userId,
-      practitionerId: userId
+      ownerId: userId
     },
     entries: [buildEntry('started', userId)]
   })
@@ -209,10 +206,8 @@ const recordIdentityConfirmed = (data, appointmentId) => {
 }
 
 /**
- * Record the current user authorising imaging, making them the practitioner
- * in place of whoever started the appointment. Once only: a revisit or a
- * second press, by anyone, doesn't change it. The log keeps who was
- * practitioner before.
+ * Record the current user authorising imaging, making them the practitioner.
+ * Set once: a revisit or a second press, by anyone, doesn't change it.
  *
  * @param {object} data - Session data
  * @param {string} appointmentId - Appointment ID
@@ -228,21 +223,12 @@ const recordImagingAuthorised = (data, appointmentId) => {
   }
 
   const userId = data.currentUser?.id
-  const previousPractitionerId = appointment.attribution?.practitionerId
   return recordAttribution(data, appointmentId, {
     attribution: {
       practitionerId: userId,
       authorisedAt: getSimulatedNow().toISOString()
     },
-    entries: [
-      buildEntry(
-        'imaging_authorised',
-        userId,
-        previousPractitionerId && previousPractitionerId !== userId
-          ? { previousPractitionerId }
-          : {}
-      )
-    ]
+    entries: [buildEntry('imaging_authorised', userId)]
   })
 }
 
