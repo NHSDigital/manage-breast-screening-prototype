@@ -367,7 +367,7 @@ module.exports = (router) => {
           : otherName
         req.flash(
           'success',
-          `Who ${imagesTaken ? 'took' : 'is taking'} the images has been changed to ${takingImagesName}`
+          `Mammographer ${imagesTaken ? 'who took' : 'taking'} images has been changed to ${takingImagesName}`
         )
       }
 
