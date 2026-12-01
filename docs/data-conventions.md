@@ -223,7 +223,7 @@ appointment.attribution: {      // current state
   authorisedBy, authorisedAt    // who authorised imaging, and when
   imagesTakenBy,                // who is taking, or took, the images: a user id,
   imagesTakenByOtherName        //   or the name of someone who isn't a user
-  endedAt, endedBy              // cleared if the end is undone
+  endedAt, endedBy              // who gave it its final status; cleared if undone
 }
 appointment.activityLog: [      // history; only grows
   { type, userId, timestamp, details }
@@ -234,6 +234,14 @@ appointment.activityLog: [      // history; only grows
   the owner, so a paused appointment keeps whoever paused it and anyone else
   resuming it takes it over. Ending it clears the owner; undoing the end gives
   it back to the last owner in the log if it is in progress again.
+- **Ended by.** Whoever gives the appointment a final status (complete,
+  partially screened, attended not screened, did not attend, cancelled or
+  rescheduled), whether or not it was started. So it is also who cancelled
+  it or requested the reschedule. Moving to a different final status, such
+  as rescheduling an appointment attended but not screened, records whoever
+  did that. An appointment that was never started has
+  only `endedAt` and `endedBy`; `startedBy` is what shows it was started.
+  `getEndedByLabel` gives its label, such as "Cancelled by".
 - **Authorised by.** Set once, by whoever first presses "Complete all and
   authorise imaging" (`authorise-imaging-answer`). Pressing it again, or
   revisiting the page, by anyone, doesn't change it. An appointment stopped
@@ -269,7 +277,8 @@ unsaved edits. They update the working copy too, so the page agrees.
 Read them through the display helpers in
 [app/lib/utils/roles-and-permissions.js](../app/lib/utils/roles-and-permissions.js):
 `getAppointmentOwnerId` and `isOwnedByCurrentUser`, `getImagesTakenByName`,
-`getAppointmentMammographerSummary` (everyone with what they did) and
+`getAppointmentMammographerSummary` (everyone with what they did, including
+who ended it), `getEndedByLabel` (for an appointment never started) and
 `getAppointmentMammographerNames` (names, most relevant first).
 
 ## Episodes

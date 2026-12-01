@@ -167,6 +167,7 @@
   {% endset %}
 
   {% set mammographerSummary = appointment | getAppointmentMammographerSummary %}
+  {% set endedByLabel = appointment | getEndedByLabel %}
 
   {% set mammographersHtml %}
     {% include "_includes/appointment-mammographers.njk" %}
@@ -260,7 +261,18 @@
           actions: {
             items: []
           }
-        } if appointment.status == "complete" and appointment.attribution.endedBy else {},
+        } if appointment.attribution.startedBy else {},
+        {
+          key: {
+            text: endedByLabel
+          },
+          value: {
+            text: appointment.attribution.endedBy | getUsername
+          },
+          actions: {
+            items: []
+          }
+        } if endedByLabel else {},
         {
           key: {
             text: "Special appointment"

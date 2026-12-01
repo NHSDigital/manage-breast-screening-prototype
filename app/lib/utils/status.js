@@ -530,7 +530,6 @@ const wasAttended = (appointment) => {
     ['cancelled', 'rescheduled'].includes(status) &&
     Boolean(
       appointment.attribution?.startedAt ||
-      appointment.attribution?.endedAt ||
       (status === 'rescheduled' &&
         appointment.appointmentStopped?.stoppedReason?.length)
     )

@@ -3,7 +3,7 @@
 ---
 **Auto-generated** — do not edit manually.
 
-- **Generated:** 2026-12-01 14:49 UTC
+- **Generated:** 2026-12-01 15:33 UTC
 - **Source:** `app/lib/utils/` and `app/filters/`
 - **Regenerate:** `npm run docs`
 
@@ -41,15 +41,15 @@
 | `breadcrumbs.js` | The participant-rooted breadcrumb trail case pages carry | 618 |
 | `referrers.js` | Referrer chain navigation for multi-level back links | 628 |
 | `roles-and-permissions.js` | User role checks | 641 |
-| `filter-list.js` | Generic checkbox filtering for index pages: parse selected values from the query, apply filter groups, count options (faceted), and describe what is selected | 670 |
-| `search.js` | Shared free-text participant search: name orderings (including “SURNAME, Firstname”) and NHS number. | 686 |
-| `utility.js` | General-purpose type coercion (`falsify`) and limiting utilities. | 698 |
+| `filter-list.js` | Generic checkbox filtering for index pages: parse selected values from the query, apply filter groups, count options (faceted), and describe what is selected | 671 |
+| `search.js` | Shared free-text participant search: name orderings (including “SURNAME, Firstname”) and NHS number. | 687 |
+| `utility.js` | General-purpose type coercion (`falsify`) and limiting utilities. | 699 |
 | | | |
-| `formatting.js` | Display formatting for yes/no answers and ordinal names. (filter only) | 714 |
-| `forms.js` | Injects matching flash error messages into NHS form component configs by field name. (filter only) | 727 |
-| `nunjucks.js` | Nunjucks-specific helpers: joining arrays, resolving user names from IDs, template debugging, and template literal support. (filter only) | 739 |
-| `tags.js` | Convert status strings to NHS `<strong class="nhsuk-tag">` HTML elements. (filter only) | 753 |
-| `markdown.js` | Convert markdown strings to Nunjucks-safe HTML using markdown-it (filter only) | 763 |
+| `formatting.js` | Display formatting for yes/no answers and ordinal names. (filter only) | 715 |
+| `forms.js` | Injects matching flash error messages into NHS form component configs by field name. (filter only) | 728 |
+| `nunjucks.js` | Nunjucks-specific helpers: joining arrays, resolving user names from IDs, template debugging, and template literal support. (filter only) | 740 |
+| `tags.js` | Convert status strings to NHS `<strong class="nhsuk-tag">` HTML elements. (filter only) | 754 |
+| `markdown.js` | Convert markdown strings to Nunjucks-safe HTML using markdown-it (filter only) | 764 |
 
 ---
 
@@ -158,14 +158,14 @@ Appointment status checks and display helpers. Use these instead of comparing st
 | `getStatusTime(appointment, status)` | When an appointment last moved to a status, taken from its status history. — e.g. `{{ appointment \| getStatusTime('cancelled') \| formatTimeString }}` | 484 |
 | `getCheckInTime(appointment)` | The timestamp an appointment was checked in, taken from its status history. | 501 |
 | `wasAttended(appointment)` | Whether an appointment that has ended was attended: screened, attended not | 509 |
-| `getCompletedTime(appointment)` | When an appointment reached its outcome, for the clinic list's Time | 540 |
-| `getSimulatedNow()` | The simulated clinic clock starts at config.clinics.simulatedTime when the | 560 |
-| `resetSimulatedClock()` | Reset the simulated clock when seed data is regenerated. | 576 |
-| `getMinutesSince(timestamp)` | Whole minutes from a timestamp to the prototype's simulated clinic clock. — e.g. `{{ appointment.attribution.startedAt \| getMinutesSince \| formatWaitingTime }} ago` | 585 |
-| `getElapsedSince(timestamp)` | A real-time anchor for an elapsed time: real now minus the minutes since the | 599 |
-| `getWaitingMinutes(appointment)` | How long a checked-in participant has been waiting, in whole minutes | 615 |
-| `getWaitingSince(appointment)` | A real-time anchor for the waiting figure (see getElapsedSince). | 625 |
-| `formatWaitingTime(totalMinutes)` | Format an elapsed time, such as a wait or time since screening started, as | 634 |
+| `getCompletedTime(appointment)` | When an appointment reached its outcome, for the clinic list's Time | 539 |
+| `getSimulatedNow()` | The simulated clinic clock starts at config.clinics.simulatedTime when the | 559 |
+| `resetSimulatedClock()` | Reset the simulated clock when seed data is regenerated. | 575 |
+| `getMinutesSince(timestamp)` | Whole minutes from a timestamp to the prototype's simulated clinic clock. — e.g. `{{ appointment.attribution.startedAt \| getMinutesSince \| formatWaitingTime }} ago` | 584 |
+| `getElapsedSince(timestamp)` | A real-time anchor for an elapsed time: real now minus the minutes since the | 598 |
+| `getWaitingMinutes(appointment)` | How long a checked-in participant has been waiting, in whole minutes | 614 |
+| `getWaitingSince(appointment)` | A real-time anchor for the waiting figure (see getElapsedSince). | 624 |
+| `formatWaitingTime(totalMinutes)` | Format an elapsed time, such as a wait or time since screening started, as | 633 |
 
 ### participants.js
 
@@ -222,16 +222,16 @@ Who did what on an appointment: the only writers of `attribution` (owner, who au
 
 | Function | Description | Line |
 |---|---|---|
-| `canChangeImagesTakenBy(appointment)` | Whether who is taking the images for an appointment can be changed. Only | 52 |
-| `getStatusChangeAttributionUpdates(appointment, newStatus, userId)` | The attribution changes and log entries a status change brings, for | 63 |
-| `recordAppointmentStarted(data, appointmentId)` | Record the current user starting an appointment, making them its owner. | 120 |
-| `recordAppointmentPaused(data, appointmentId)` | Record the current user pausing an appointment. They stay its owner, so | 141 |
-| `recordAppointmentResumed(data, appointmentId)` | Record the current user resuming an appointment, making them its owner | 157 |
-| `recordAppointmentDiscarded(data, appointmentId)` | Record the current user discarding an appointment. It goes back to not | 172 |
-| `recordIdentityConfirmed(data, appointmentId)` | Record the current user confirming the participant's identity, once per | 188 |
-| `recordImagingAuthorised(data, appointmentId)` | Record the current user authorising imaging. Set once: a revisit or a second press, by anyone, doesn't change it. | 208 |
-| `recordImagingStarted(data, appointmentId)` | Record imaging starting, when images arrive or manual images are | 234 |
-| `changeImagesTakenBy(data, appointmentId, takingImages, [takingImages.imagesTakenBy], [takingImages.imagesTakenByOtherName])` | Change who is taking the images for an in-progress appointment, to a user | 267 |
+| `canChangeImagesTakenBy(appointment)` | Whether who is taking the images for an appointment can be changed. Only | 53 |
+| `getStatusChangeAttributionUpdates(appointment, newStatus, userId)` | The attribution changes and log entries a status change brings, for | 64 |
+| `recordAppointmentStarted(data, appointmentId)` | Record the current user starting an appointment, making them its owner. | 122 |
+| `recordAppointmentPaused(data, appointmentId)` | Record the current user pausing an appointment. They stay its owner, so | 143 |
+| `recordAppointmentResumed(data, appointmentId)` | Record the current user resuming an appointment, making them its owner | 159 |
+| `recordAppointmentDiscarded(data, appointmentId)` | Record the current user discarding an appointment. It goes back to not | 174 |
+| `recordIdentityConfirmed(data, appointmentId)` | Record the current user confirming the participant's identity, once per | 190 |
+| `recordImagingAuthorised(data, appointmentId)` | Record the current user authorising imaging. Set once: a revisit or a second press, by anyone, doesn't change it. | 210 |
+| `recordImagingStarted(data, appointmentId)` | Record imaging starting, when images arrive or manual images are | 236 |
+| `changeImagesTakenBy(data, appointmentId, takingImages, [takingImages.imagesTakenBy], [takingImages.imagesTakenByOtherName])` | Change who is taking the images for an in-progress appointment, to a user | 269 |
 
 ### episodes.js
 
@@ -664,8 +664,9 @@ User role checks. Use these instead of comparing role strings directly.
 | `isOwnedByCurrentUser(appointment)` | Check if the current user owns an appointment | 252 |
 | `getImagesTakenByName(appointment, [options])` | Get the display name of whoever is taking, or took, an appointment's — e.g. `{{ (appointment \| getImagesTakenByName) or (currentUser.id \| getUsername) }}` | 265 |
 | `getAppointmentMammographerIds(appointment)` | Get the ids of every user who worked on an appointment since it was last | 285 |
-| `getAppointmentMammographerSummary(appointment, [options])` | Get everyone who worked on an appointment, with what they did, for — e.g. `{{ appointment \| getAppointmentMammographerSummary({ identifyCurrentUser: true }) }}` | 344 |
-| `getAppointmentMammographerNames(appointment, [options], [options.currentUserFirst])` | Get the names of everyone who worked on an appointment, most relevant — e.g. `{{ appointment \| getAppointmentMammographerNames({ identifyCurrentUser: true, currentUserFirst: true }) \| join(", ") }}` | 365 |
+| `getEndedByLabel(appointment)` | Get the label for who gave an appointment that was never started its — e.g. `{{ appointment \| getEndedByLabel }} // 'Cancelled by'` | 321 |
+| `getAppointmentMammographerSummary(appointment, [options])` | Get everyone who worked on an appointment, with what they did, for — e.g. `{{ appointment \| getAppointmentMammographerSummary({ identifyCurrentUser: true }) }}` | 381 |
+| `getAppointmentMammographerNames(appointment, [options], [options.currentUserFirst])` | Get the names of everyone who worked on an appointment, most relevant — e.g. `{{ appointment \| getAppointmentMammographerNames({ identifyCurrentUser: true, currentUserFirst: true }) \| join(", ") }}` | 403 |
 
 ### filter-list.js
 

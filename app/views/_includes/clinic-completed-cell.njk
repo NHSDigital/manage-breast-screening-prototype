@@ -7,8 +7,8 @@
   {% set completedByName = "" %}
   {% if attended and appointment.attribution.startedBy %}
     {% set completedByName = appointment | getAppointmentMammographerNames({ identifyCurrentUser: true, currentUserFirst: true }) | join(", ") %}
-  {% elseif appointment.status == "cancelled" and appointment.cancellation.cancelledBy %}
-    {% set completedByName = appointment.cancellation.cancelledBy | getUsername({ identifyCurrentUser: true }) %}
+  {% elseif appointment.attribution.endedBy %}
+    {% set completedByName = appointment.attribution.endedBy | getUsername({ identifyCurrentUser: true }) %}
   {% endif %}
   <td id="completed-{{ appointment.id }}" class="nhsuk-table__cell app-clinic-appointments-table__completed-column">
     {% if completedTime or completedByName %}

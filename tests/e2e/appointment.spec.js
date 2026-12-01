@@ -10,7 +10,8 @@ const { pinSettings, appointmentSettings } = require('./helpers/settings')
 const { findTodayAppointment } = require('./helpers/seed-data')
 const users = require('../../app/data/users')
 const {
-  getAppointmentMammographerSummary
+  getAppointmentMammographerSummary,
+  getEndedByLabel
 } = require('../../app/lib/utils/roles-and-permissions')
 const {
   clickToOpenModal,
@@ -94,6 +95,7 @@ test.describe('Screening appointment', () => {
     expect(
       summarise({
         attribution: {
+          startedBy: authoriser.id,
           authorisedBy: authoriser.id,
           imagesTakenBy: authoriser.id
         },
@@ -118,6 +120,7 @@ test.describe('Screening appointment', () => {
     expect(
       summarise({
         attribution: {
+          startedBy: authoriser.id,
           authorisedBy: authoriser.id,
           imagesTakenBy: imager.id
         },
@@ -143,6 +146,7 @@ test.describe('Screening appointment', () => {
     expect(
       summarise({
         attribution: {
+          startedBy: authoriser.id,
           authorisedBy: authoriser.id,
           imagesTakenByOtherName: 'Alex Locum'
         },
@@ -156,6 +160,37 @@ test.describe('Screening appointment', () => {
       },
       { id: null, name: 'Alex Locum', actions: ['taking images'] }
     ])
+
+    // Started, then cancelled by someone else
+    expect(
+      summarise({
+        status: 'cancelled',
+        attribution: { startedBy: authoriser.id, endedBy: imager.id },
+        activityLog: [{ type: 'started', userId: authoriser.id }]
+      }).people
+    ).toEqual([
+      { id: authoriser.id, name: nameOf(authoriser), actions: [] },
+      {
+        id: imager.id,
+        name: nameOf(imager),
+        actions: ['cancelled appointment']
+      }
+    ])
+
+    // Never started: nobody worked on it, and who ended it has its own label
+    const cancelledBeforeStarting = {
+      status: 'cancelled',
+      attribution: { endedBy: imager.id },
+      activityLog: [{ type: 'ended', userId: imager.id }]
+    }
+    expect(summarise(cancelledBeforeStarting).people).toEqual([])
+    expect(getEndedByLabel(cancelledBeforeStarting)).toBe('Cancelled by')
+    expect(
+      getEndedByLabel({
+        status: 'cancelled',
+        attribution: { startedBy: authoriser.id, endedBy: imager.id }
+      })
+    ).toBe('')
   })
 
   test('records medical history and a symptom, then completes', async ({
@@ -342,7 +377,7 @@ test.describe('Screening appointment', () => {
       .locator('.nhsuk-summary-list__row')
       .filter({ has: page.getByText('Mammographers', { exact: true }) })
     await expect(mammographersRow).toContainText(
-      `${users[0].firstName} ${users[0].lastName} (authorised imaging)`
+      `${users[0].firstName} ${users[0].lastName} (authorised imaging and completed appointment)`
     )
     await expect(mammographersRow).toContainText(
       `${imager.firstName} ${imager.lastName} (took images)`

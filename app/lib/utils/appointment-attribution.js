@@ -5,7 +5,8 @@
 //
 // - attribution: the current state. Who started it (never cleared), who owns
 //   it now (cleared when it ends), who authorised imaging, who is taking the
-//   images, and who ended it (cleared on an undo)
+//   images, and who gave it its final status (cleared on an undo), whether or
+//   not it was started
 // - activityLog: the history. Entries of { type, userId, timestamp, details }
 //   that only ever grow, so an undo or a change keeps the original
 //
@@ -14,7 +15,7 @@
 // working copy too, so the page agrees.
 
 const { getAppointment, updateAppointmentData } = require('./appointment-data')
-const { getSimulatedNow, isInProgress, wasAttended } = require('./status')
+const { getSimulatedNow, isFinal, isInProgress } = require('./status')
 const {
   OWNERSHIP_ENTRY_TYPES,
   getEntriesSinceStart
@@ -63,7 +64,8 @@ const canChangeImagesTakenBy = (appointment) => {
 /**
  * The attribution changes and log entries a status change brings, for
  * updateAppointmentStatus to save alongside the status. Covers check-in and
- * its undo, and the appointment ending (becoming attended) and its undo.
+ * its undo, and the appointment ending (getting a final status, such as
+ * complete, cancelled or did not attend, started or not) and its undo.
  * Undoing an end gives the appointment back to its last owner if it is in
  * progress again.
  *
@@ -75,8 +77,8 @@ const canChangeImagesTakenBy = (appointment) => {
 const getStatusChangeAttributionUpdates = (appointment, newStatus, userId) => {
   const previousStatus = appointment.status
   const attribution = appointment.attribution || {}
-  const wasEnded = wasAttended(appointment)
-  const isEnded = wasAttended({ ...appointment, status: newStatus })
+  const wasEnded = isFinal(appointment)
+  const isEnded = isFinal(newStatus)
   const entries = []
   let updatedAttribution = null
 
@@ -86,7 +88,9 @@ const getStatusChangeAttributionUpdates = (appointment, newStatus, userId) => {
     entries.push(buildEntry('check_in_undone', userId))
   }
 
-  if (isEnded && !wasEnded) {
+  // Moving from one final status to another, such as rescheduling an
+  // appointment that was attended but not screened, ends it again
+  if (isEnded && (!wasEnded || newStatus !== previousStatus)) {
     updatedAttribution = {
       ...attribution,
       ownerId: null,

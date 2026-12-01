@@ -50,9 +50,8 @@ module.exports = (router) => {
           `/clinics/${clinicId}/appointments/${appointmentId}/cancel-or-reschedule-appointment/reschedule`
         )
       } else {
-        // Save the cancellation data, with who cancelled. When is in the
-        // status history
-        data.appointment.cancellation.cancelledBy = data.currentUser.id
+        // Save the cancellation data. Who cancelled it and when are recorded
+        // with the status
         saveTempAppointmentToAppointment(data)
         saveTempParticipantToParticipant(data)
 

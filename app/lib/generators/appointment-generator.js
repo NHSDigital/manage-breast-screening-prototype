@@ -335,9 +335,36 @@ const generateAppointment = ({
     appointmentBase.specialAppointment = specialAppointment
   }
 
-  // A cancelled appointment records who cancelled it and why, and when in its
-  // status history. Usually done by admin staff, after it was booked (a day
-  // before the slot, see statusHistory above) and never after now
+  // An appointment that was never started but got a final status records who
+  // gave it that status and when, as the workflow does (see
+  // getStatusChangeAttributionUpdates). Usually admin staff
+  const recordEndedBeforeStarting = (status, endedAt) => {
+    const adminUsers = users.filter((user) =>
+      user.role.includes('administrative')
+    )
+    const endedBy = adminUsers.length
+      ? faker.helpers.arrayElement(adminUsers).id
+      : pickMammographerId()
+    appointmentBase.statusHistory.push({
+      status,
+      timestamp: endedAt.toISOString()
+    })
+    appointmentBase.attribution = {
+      endedAt: endedAt.toISOString(),
+      endedBy
+    }
+    appointmentBase.activityLog = [
+      {
+        type: 'ended',
+        userId: endedBy,
+        timestamp: endedAt.toISOString(),
+        details: { status }
+      }
+    ]
+  }
+
+  // A cancelled appointment also records why. Cancelled after it was booked
+  // (a day before the slot, see statusHistory above) and never after now
   if (appointmentStatus === 'cancelled') {
     let cancelledAt = slotDateTime.subtract(
       faker.number.int({ min: 60, max: 23 * 60 }),
@@ -349,21 +376,23 @@ const generateAppointment = ({
         'minute'
       )
     }
-    const adminUsers = users.filter((user) =>
-      user.role.includes('administrative')
-    )
-
-    appointmentBase.statusHistory.push({
-      status: 'cancelled',
-      timestamp: cancelledAt.toISOString()
-    })
+    recordEndedBeforeStarting('cancelled', cancelledAt)
     appointmentBase.cancellation = {
       reason: [faker.helpers.arrayElement(CANCELLATION_REASONS)],
-      reschedule: weighted.select({ 'no-invite': 0.9, 'no-opt-out': 0.1 }),
-      cancelledBy: adminUsers.length
-        ? faker.helpers.arrayElement(adminUsers).id
-        : pickMammographerId()
+      reschedule: weighted.select({ 'no-invite': 0.9, 'no-opt-out': 0.1 })
     }
+  }
+
+  // Marked as did not attend a little after their slot, never after now
+  if (appointmentStatus === 'did_not_attend') {
+    let markedAt = slotDateTime.add(
+      faker.number.int({ min: 15, max: 90 }),
+      'minute'
+    )
+    if (markedAt.isAfter(simulatedDateTime)) {
+      markedAt = simulatedDateTime
+    }
+    recordEndedBeforeStarting('did_not_attend', markedAt)
   }
 
   // For in-progress appointments, add session details. Started a few minutes

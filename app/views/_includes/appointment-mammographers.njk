@@ -5,6 +5,6 @@
   {{ mammographerSummary.people[0].name }}
 {% else %}
   {% for person in mammographerSummary.people %}
-    <p class="nhsuk-u-margin-bottom-1">{{ person.name }}{% if person.actions | length %} ({{ person.actions | join(" and ") }}){% endif %}</p>
+    <p class="nhsuk-u-margin-bottom-1">{{ person.name }}{% if person.actions | length %} ({{ person.actions | formatList }}){% endif %}</p>
   {% endfor %}
 {% endif %}

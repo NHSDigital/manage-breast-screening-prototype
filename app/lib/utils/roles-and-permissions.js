@@ -284,25 +284,58 @@ const getImagesTakenByName = function (appointment, options = {}) {
 
 /**
  * Get the ids of every user who worked on an appointment since it was last
- * started: who authorised imaging, who is taking the images, then anyone
- * else who owned it, in the order they took it on. Under IR(ME)R they are
- * all operators, so this is also the list of operators.
+ * started: who authorised imaging, who is taking the images, anyone else who
+ * owned it, in the order they took it on, then whoever ended it. Under
+ * IR(ME)R they are all operators, so this is also the list of operators.
+ * Empty if it was never started.
  *
  * @param {object} appointment - Appointment object
  * @returns {Array<string>} User ids, without repeats
  */
 const getAppointmentMammographerIds = (appointment) => {
   const attribution = appointment?.attribution || {}
+  if (!attribution.startedBy) return []
   const ownerIds = getEntriesSinceStart(appointment)
     .filter((entry) => OWNERSHIP_ENTRY_TYPES.includes(entry.type))
     .map((entry) => entry.userId)
   return [
     ...new Set(
-      [attribution.authorisedBy, attribution.imagesTakenBy, ...ownerIds].filter(
-        Boolean
-      )
+      [
+        attribution.authorisedBy,
+        attribution.imagesTakenBy,
+        ...ownerIds,
+        attribution.endedBy
+      ].filter(Boolean)
     )
   ]
+}
+
+// What ending an appointment is called, by the status it ended with
+const ENDED_ACTIONS = {
+  complete: 'completed appointment',
+  partially_screened: 'completed appointment',
+  cancelled: 'cancelled appointment',
+  rescheduled: 'requested reschedule'
+}
+
+/**
+ * Get the label for who gave an appointment that was never started its
+ * final status, such as who cancelled it.
+ *
+ * @param {object} appointment - Appointment object
+ * @returns {string} Label, or '' if it was started or hasn't ended
+ * @example
+ * {{ appointment | getEndedByLabel }} // 'Cancelled by'
+ */
+const getEndedByLabel = (appointment) => {
+  const attribution = appointment?.attribution || {}
+  if (attribution.startedBy || !attribution.endedBy) return ''
+  const labels = {
+    cancelled: 'Cancelled by',
+    rescheduled: 'Reschedule requested by',
+    did_not_attend: 'Marked as did not attend by'
+  }
+  return labels[appointment.status] || 'Ended by'
 }
 
 // Everyone who worked on an appointment with what they did, in the order of
@@ -314,12 +347,14 @@ const getAppointmentPeople = function (appointment, options = {}) {
     (entry) => entry.type === 'imaging_started'
   )
   const imagesAction = hasImagingStarted ? 'took images' : 'taking images'
+  const endedAction = ENDED_ACTIONS[appointment?.status] || 'ended appointment'
 
   const people = getAppointmentMammographerIds(appointment).map((id) => ({
     id,
     name: getUsername.call(this, id, options),
     hasAuthorised: id === attribution.authorisedBy,
-    isTakingImages: id === attribution.imagesTakenBy
+    isTakingImages: id === attribution.imagesTakenBy,
+    hasEnded: id === attribution.endedBy
   }))
 
   if (!attribution.imagesTakenBy && attribution.imagesTakenByOtherName) {
@@ -327,7 +362,8 @@ const getAppointmentPeople = function (appointment, options = {}) {
       id: null,
       name: attribution.imagesTakenByOtherName,
       hasAuthorised: false,
-      isTakingImages: true
+      isTakingImages: true,
+      hasEnded: false
     }
     people.splice(attribution.authorisedBy ? 1 : 0, 0, otherPerson)
   }
@@ -336,15 +372,17 @@ const getAppointmentPeople = function (appointment, options = {}) {
     ...person,
     actions: [
       ...(person.hasAuthorised ? ['authorised imaging'] : []),
-      ...(person.isTakingImages ? [imagesAction] : [])
+      ...(person.isTakingImages ? [imagesAction] : []),
+      ...(person.hasEnded ? [endedAction] : [])
     ]
   }))
 }
 
 /**
  * Get everyone who worked on an appointment, with what they did, for
- * showing in full: who authorised imaging, who is taking the images, then
- * anyone else who owned it. Someone who did both is listed once.
+ * showing in full: who authorised imaging, who is taking the images, anyone
+ * else who owned it, then whoever ended it. Someone who did more than one
+ * of these is listed once.
  *
  * @param {object} appointment - Appointment object
  * @param {object} [options] - Display options, as accepted by getUsername
@@ -411,6 +449,7 @@ module.exports = {
   getAppointmentMammographerIds,
   getAppointmentMammographerSummary,
   getAppointmentMammographerNames,
+  getEndedByLabel,
   getEntriesSinceStart,
   OWNERSHIP_ENTRY_TYPES
 }
