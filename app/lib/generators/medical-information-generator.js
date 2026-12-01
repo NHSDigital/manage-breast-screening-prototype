@@ -2,8 +2,8 @@
 
 const { generateSymptoms } = require('./medical-information/symptoms-generator')
 const {
-  generateBreastDensityFactors
-} = require('./medical-information/breast-density-factors-generator')
+  generateHrtPregnancyAndBreastfeeding
+} = require('./medical-information/hrt-pregnancy-and-breastfeeding-generator')
 const {
   generateOtherMedicalInformation
 } = require('./medical-information/other-medical-information-generator')
@@ -60,13 +60,13 @@ const generateMedicalInformation = (options = {}) => {
     medicalInfo.symptoms = symptoms
   }
 
-  // Generate breast density factors (HRT, pregnancy, breastfeeding)
-  const breastDensityFactors = generateBreastDensityFactors({
+  // Generate HRT, pregnancy and breastfeeding
+  const hrtPregnancyAndBreastfeeding = generateHrtPregnancyAndBreastfeeding({
     probabilityOfHrt: probabilityOfHRT,
     probabilityOfPregnancyBreastfeeding
   })
 
-  Object.assign(medicalInfo, breastDensityFactors)
+  Object.assign(medicalInfo, hrtPregnancyAndBreastfeeding)
 
   // Generate other medical information
   const otherMedicalInformation = generateOtherMedicalInformation({

@@ -57,8 +57,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // Handle reset data in background
   setupResetSessionLink()
 
-  // Auto-save breast density factors when changed
-  setupBreastDensityFactorsAutosave()
+  // Auto-save the HRT answer when changed
+  setupHrtAutosave()
 
   // Reading workflow: auto-dismiss the opinion banner after a delay
   const opinionBanner = document.querySelector('[data-reading-opinion-banner]')
@@ -156,15 +156,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // The HRT answer is edited in place rather than on its own page, so there's no
 // submit button to save it - each change posts on its own.
-function setupBreastDensityFactorsAutosave() {
-  const container = document.querySelector(
-    '[data-breast-density-factors-save-url]'
-  )
+function setupHrtAutosave() {
+  const container = document.querySelector('[data-hrt-save-url]')
   if (!container) {
     return
   }
 
-  const saveUrl = container.dataset.breastDensityFactorsSaveUrl
+  const saveUrl = container.dataset.hrtSaveUrl
   if (!saveUrl) {
     return
   }
@@ -179,32 +177,16 @@ function setupBreastDensityFactorsAutosave() {
     return
   }
 
-  // Keep the expander's "n factors added" line in step with the inputs.
-  // Only the review page wraps these in an expander, so this does nothing
-  // elsewhere. Pregnancy and breastfeeding is edited on its own page, so its
-  // count comes from the server - match getBreastDensityFactors so the two
-  // never disagree, answering "no" to HRT included
-  const updateContentsSummary = () => {
+  // Keep the expander's summary line in step with what was saved. Only the
+  // review page wraps these in an expander, so this does nothing elsewhere.
+  // The server sends the line back so the wording lives in one place
+  const updateContentsSummary = (contentsSummary) => {
     const summary = container
       .closest('.js-expandable-section')
       ?.querySelector('.app-details__contents-summary')
 
-    if (!summary) {
-      return
-    }
-
-    const factorCount = Number(container.dataset.breastDensityFactorCount) || 0
-    const hrtAnswered = !!container.querySelector(
-      `input[name="${statusName}"]:checked`
-    )
-    const count = factorCount + (hrtAnswered ? 1 : 0)
-
-    if (count === 0) {
-      summary.textContent = 'No breast density factors added'
-    } else if (count === 1) {
-      summary.textContent = '1 breast density factor added'
-    } else {
-      summary.textContent = `${count} breast density factors added`
+    if (summary && contentsSummary) {
+      summary.textContent = contentsSummary
     }
   }
 
@@ -229,8 +211,6 @@ function setupBreastDensityFactorsAutosave() {
       }
     })
 
-    updateContentsSummary()
-
     pendingSave = pendingSave
       .then(async () => {
         const response = await fetch(saveUrl, {
@@ -243,10 +223,11 @@ function setupBreastDensityFactorsAutosave() {
         })
 
         if (!response.ok) {
-          throw new Error(
-            `Breast density factors auto-save failed (${response.status})`
-          )
+          throw new Error(`HRT auto-save failed (${response.status})`)
         }
+
+        const { contentsSummary } = await response.json()
+        updateContentsSummary(contentsSummary)
       })
       .catch((error) => console.error(error))
   }

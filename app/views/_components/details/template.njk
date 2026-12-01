@@ -24,7 +24,7 @@
         </span>
       {% elseif params.contentsSummary %}
         <span class="app-details__contents-summary app-details__contents-summary--text">
-          {{ params.contentsSummary | safe | trim | indent(4) }}
+          {{ params.contentsSummary | trim | indent(4) }}
         </span>
       {% endif %}
     </summary>
