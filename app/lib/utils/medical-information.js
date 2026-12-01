@@ -550,26 +550,29 @@ const getHrtPregnancyAndBreastfeeding = (medicalInformation) => {
   const hrt = medicalInformation?.hrt || {}
   const pregnancyAndBreastfeeding =
     getPregnancyAndBreastfeeding(medicalInformation)
-  const summaries = summariseHrtPregnancyAndBreastfeeding(medicalInformation)
+  // Every recorded answer counts, a "no" to HRT included - recently stopping
+  // matters as much as currently taking it
+  const count = (hrt.status ? 1 : 0) + pregnancyAndBreastfeeding.values.length
+
+  let contentsSummary = 'No breast density factors added'
+  if (count === 1)
+  {
+    contentsSummary = '1 breast density factor added'
+  }
+  else if (count > 1)
+  {
+    contentsSummary = `${count} breast density factors added`
+  }
 
   return {
     hrt,
     hrtSummary: summariseHrt(medicalInformation),
     pregnancyAndBreastfeeding,
-    // Every recorded answer counts, a "no" to HRT included - recently stopping
-    // matters as much as currently taking it. Use this to decide whether to
-    // show the section at all
-    count: (hrt.status ? 1 : 0) + pregnancyAndBreastfeeding.values.length,
-    summaries,
-    // One line for a closed section, joined with commas rather than "and"
-    // because some answers already contain an "and"
-    contentsSummary: summaries.length
-      ? summaries
-          .map((summary, index) =>
-            index === 0 ? summary : startLowerCase(summary)
-          )
-          .join(', ')
-      : 'No details added'
+    // Use this to decide whether to show the section at all
+    count,
+    summaries: summariseHrtPregnancyAndBreastfeeding(medicalInformation),
+    // The line shown on the section's expander while it's closed
+    contentsSummary
   }
 }
 
