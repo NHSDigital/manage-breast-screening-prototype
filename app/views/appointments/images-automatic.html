@@ -55,13 +55,13 @@
 
   {% include "_includes/images/expected-views-inset.njk" %}
 
-  {# The operator is the logged in user until imaging starts, unless someone else has been chosen #}
-  {% set operatorName = (appointment | getOperatorName) or (currentUser.id | getUsername) %}
-  {% set operatorChangeHref = (appointmentUrl + "/change-operator") | urlWithReferrer(referrerChain | appendReferrer(currentUrl)) %}
+  {# The logged in user is taking the images until imaging starts, unless someone else has been chosen #}
+  {% set imagesTakenByName = (appointment | getImagesTakenByName) or (currentUser.id | getUsername) %}
+  {% set imagesTakenByChangeHref = (appointmentUrl + "/change-images-taken-by") | urlWithReferrer(referrerChain | appendReferrer(currentUrl)) %}
 
   <p>
-    Operator: <span class="nhsuk-u-font-weight-bold">{{ operatorName }}</span>
-    ({{ link({ text: "change", href: operatorChangeHref } | openInModal) | trim | safe }})
+    Taking images: <span class="nhsuk-u-font-weight-bold">{{ imagesTakenByName }}</span>
+    ({{ link({ text: "change", href: imagesTakenByChangeHref } | openInModal) | trim | safe }})
   </p>
 
   {% if appointment.workflowStatus["take-images"] == 'completed' %}

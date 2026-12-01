@@ -214,14 +214,15 @@ the working copy is taken again. Last save wins.
 Who did what on an appointment is stored on it, not worked out from other
 fields. Two fields hold it, and only the helpers in
 [app/lib/utils/appointment-attribution.js](../app/lib/utils/appointment-attribution.js)
-write them, so the owner, the roles and the history can't disagree:
+write them, so the owner, who did what and the history can't disagree:
 
 ```js
 appointment.attribution: {      // current state
   startedAt, startedBy          // never cleared, except by a discard
   ownerId                       // who has it now; cleared when it ends
-  practitionerId, authorisedAt  // IR(ME)R practitioner: who authorised imaging, and when
-  operatorId, operatorOtherName // IR(ME)R operator: who took the images
+  authorisedBy, authorisedAt    // who authorised imaging, and when
+  imagesTakenBy,                // who is taking, or took, the images: a user id,
+  imagesTakenByOtherName        //   or the name of someone who isn't a user
   endedAt, endedBy              // cleared if the end is undone
 }
 appointment.activityLog: [      // history; only grows
@@ -233,22 +234,30 @@ appointment.activityLog: [      // history; only grows
   the owner, so a paused appointment keeps whoever paused it and anyone else
   resuming it takes it over. Ending it clears the owner; undoing the end gives
   it back to the last owner in the log if it is in progress again.
-- **Practitioner.** Set once, by whoever first presses "Complete all and
+- **Authorised by.** Set once, by whoever first presses "Complete all and
   authorise imaging" (`authorise-imaging-answer`). Pressing it again, or
   revisiting the page, by anyone, doesn't change it. An appointment stopped
-  before then has no practitioner; who stopped it is `endedBy`.
-- **Operator.** Recorded when imaging starts (images arrive, or manual images
-  are recorded), even when it is the current user. Choosing someone in
-  "Change operator" sets it straight away, to a user (`operatorId`) or
-  someone who isn't one (`operatorOtherName`); imaging starting then keeps
-  them. Choosing yourself before imaging starts leaves it unchosen, so a
-  take over still records whoever takes the images. It can only be changed
-  while the appointment is in progress
-  (`canChangeOperator`). Until it is recorded, pages show the current user.
+  before then has no `authorisedBy`; who stopped it is `endedBy`.
+- **Images taken by.** Recorded when imaging starts (images arrive, or manual
+  images are recorded), even when it is the current user. Choosing someone in
+  "Change who is taking the images" sets it straight away, to a user
+  (`imagesTakenBy`) or someone who isn't one (`imagesTakenByOtherName`);
+  imaging starting then keeps them. Choosing yourself before imaging starts
+  leaves it unchosen, so a take over still records whoever takes the images.
+  It can only be changed while the appointment is in progress
+  (`canChangeImagesTakenBy`). Until it is recorded, pages show the current
+  user.
+- **IR(ME)R roles.** Everyone who works on an appointment (confirming
+  identity, authorising, taking the images) is an IR(ME)R operator, so roles
+  aren't stored or shown: the attribution records what each person did.
+  Authorising is usually an operator acting under guidelines written by the
+  IR(ME)R practitioner, who isn't at the appointment.
+  `getAppointmentMammographerIds` lists everyone who worked on it, so it is
+  also the list of operators.
 - **Log entry types:** `checked_in`, `check_in_undone`, `started`,
   `identity_confirmed`, `imaging_authorised`, `imaging_started`
-  (details: the operator), `operator_changed` (details: the new and previous
-  operator), `paused`, `resumed`, `discarded`, `ended` and `end_undone`
+  (details: who is taking the images), `images_taken_by_changed` (details:
+  who is taking them now and who was before), `paused`, `resumed`, `discarded`, `ended` and `end_undone`
   (details: the status). Status changes write check-in and ending entries
   through `updateAppointmentStatus`; the workflow routes call the other
   helpers.
@@ -259,8 +268,8 @@ unsaved edits. They update the working copy too, so the page agrees.
 
 Read them through the display helpers in
 [app/lib/utils/roles-and-permissions.js](../app/lib/utils/roles-and-permissions.js):
-`getAppointmentOwnerId` and `isOwnedByCurrentUser`, `getOperatorName`,
-`getAppointmentMammographerSummary` (everyone with their roles) and
+`getAppointmentOwnerId` and `isOwnedByCurrentUser`, `getImagesTakenByName`,
+`getAppointmentMammographerSummary` (everyone with what they did) and
 `getAppointmentMammographerNames` (names, most relevant first).
 
 ## Episodes
@@ -314,7 +323,7 @@ An episode carries its own record of the images its round produced:
 `episode.mammograms`, one entry per image set, oldest first:
 
 ```js
-{ takenDate, appointmentId, breastScreeningUnitId, locationId, viewCount, operatorId? }
+{ takenDate, appointmentId, breastScreeningUnitId, locationId, viewCount, imagesTakenBy? }
 ```
 
 `updateAppointmentStatus` writes an entry the moment an appointment reaches a
@@ -326,7 +335,7 @@ deriving "were they screened" from appointment timing: a missed appointment
 still has timing, and must never look like someone's last mammogram.
 
 Historic episodes hold one entry with no `appointmentId` or `locationId`. They
-also carry the `operatorId` for the mammographer who took the images, since
+also carry `imagesTakenBy`, the mammographer who took the images, since
 there is no appointment record to look it up from. A technical recall adds a
 second entry when the re-screen happens; one entry per image set is also the
 skeleton the reading-cases model (a future piece of work) hangs off.

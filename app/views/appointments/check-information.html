@@ -23,7 +23,7 @@
 
 {% set activeTab = 'review' %}
 {% set showReviewAfterImagingReminder = appointment.workflowStatus['review-breast-features-after-imaging'] == 'yes' %}
-{% set operatorChangeHref = (appointmentUrl + "/change-operator") | urlWithReferrer(referrerChain | appendReferrer(currentUrl)) %}
+{% set imagesTakenByChangeHref = (appointmentUrl + "/change-images-taken-by") | urlWithReferrer(referrerChain | appendReferrer(currentUrl)) %}
 
 
 

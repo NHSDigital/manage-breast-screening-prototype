@@ -1,11 +1,11 @@
 // app/lib/utils/appointment-attribution.js
 //
 // Who did what on an appointment. Two fields, written only by the helpers
-// here, so the owner, the roles and the log can't disagree:
+// here, so the owner, who did what and the log can't disagree:
 //
 // - attribution: the current state. Who started it (never cleared), who owns
-//   it now (cleared when it ends), the practitioner who authorised imaging,
-//   the operator taking the images, and who ended it (cleared on an undo)
+//   it now (cleared when it ends), who authorised imaging, who is taking the
+//   images, and who ended it (cleared on an undo)
 // - activityLog: the history. Entries of { type, userId, timestamp, details }
 //   that only ever grow, so an undo or a change keeps the original
 //
@@ -50,13 +50,13 @@ const recordAttribution = (
 }
 
 /**
- * Whether the operator for an appointment can be changed. Only while it is
- * in progress, not once it has ended.
+ * Whether who is taking the images for an appointment can be changed. Only
+ * while it is in progress, not once it has ended.
  *
  * @param {object} appointment - Appointment object
- * @returns {boolean} Whether the operator can be changed
+ * @returns {boolean} Whether who is taking the images can be changed
  */
-const canChangeOperator = (appointment) => {
+const canChangeImagesTakenBy = (appointment) => {
   return appointment?.status === 'in_progress'
 }
 
@@ -206,8 +206,7 @@ const recordIdentityConfirmed = (data, appointmentId) => {
 }
 
 /**
- * Record the current user authorising imaging, making them the practitioner.
- * Set once: a revisit or a second press, by anyone, doesn't change it.
+ * Record the current user authorising imaging. Set once: a revisit or a second press, by anyone, doesn't change it.
  *
  * @param {object} data - Session data
  * @param {string} appointmentId - Appointment ID
@@ -225,7 +224,7 @@ const recordImagingAuthorised = (data, appointmentId) => {
   const userId = data.currentUser?.id
   return recordAttribution(data, appointmentId, {
     attribution: {
-      practitionerId: userId,
+      authorisedBy: userId,
       authorisedAt: getSimulatedNow().toISOString()
     },
     entries: [buildEntry('imaging_authorised', userId)]
@@ -234,8 +233,9 @@ const recordImagingAuthorised = (data, appointmentId) => {
 
 /**
  * Record imaging starting, when images arrive or manual images are
- * recorded. Whoever was chosen as operator stays the operator; if nobody
- * was, the current user is. Recorded once per start of the appointment.
+ * recorded. Whoever was chosen to take the images stays chosen; if nobody
+ * was, the current user is taking them. Recorded once per start of the
+ * appointment.
  *
  * @param {object} data - Session data
  * @param {string} appointmentId - Appointment ID
@@ -248,75 +248,76 @@ const recordImagingStarted = (data, appointmentId) => {
   )
   if (appointment?.status !== 'in_progress' || hasStarted) return null
 
-  const { operatorId, operatorOtherName } = appointment.attribution || {}
-  const operator =
-    operatorId || operatorOtherName
+  const { imagesTakenBy, imagesTakenByOtherName } =
+    appointment.attribution || {}
+  const takingImages =
+    imagesTakenBy || imagesTakenByOtherName
       ? {
-          operatorId: operatorId || null,
-          operatorOtherName: operatorOtherName || null
+          imagesTakenBy: imagesTakenBy || null,
+          imagesTakenByOtherName: imagesTakenByOtherName || null
         }
-      : { operatorId: data.currentUser?.id, operatorOtherName: null }
+      : { imagesTakenBy: data.currentUser?.id, imagesTakenByOtherName: null }
 
   return recordAttribution(data, appointmentId, {
-    attribution: operator,
-    entries: [buildEntry('imaging_started', data.currentUser?.id, operator)]
+    attribution: takingImages,
+    entries: [buildEntry('imaging_started', data.currentUser?.id, takingImages)]
   })
 }
 
 /**
- * Change the operator of an in-progress appointment, to a user or to
- * someone who isn't one. The log keeps the previous operator.
+ * Change who is taking the images for an in-progress appointment, to a user
+ * or to someone who isn't one. The log keeps who it was before.
  *
  * @param {object} data - Session data
  * @param {string} appointmentId - Appointment ID
- * @param {object} operator - The new operator
- * @param {string} [operator.operatorId] - User id, for a user
- * @param {string} [operator.operatorOtherName] - Full name, for someone who isn't a user
+ * @param {object} takingImages - Who is now taking the images
+ * @param {string} [takingImages.imagesTakenBy] - User id, for a user
+ * @param {string} [takingImages.imagesTakenByOtherName] - Full name, for someone who isn't a user
  * @returns {object | null} Updated appointment, or null if not changed
  */
-const changeOperator = (
+const changeImagesTakenBy = (
   data,
   appointmentId,
-  { operatorId = null, operatorOtherName = null }
+  { imagesTakenBy = null, imagesTakenByOtherName = null }
 ) => {
   const appointment = getAppointment(data, appointmentId)
-  if (!canChangeOperator(appointment)) return null
+  if (!canChangeImagesTakenBy(appointment)) return null
 
-  // Before imaging starts, choosing yourself leaves the operator unchosen,
-  // so whoever starts imaging still becomes the operator (say after a take
-  // over)
+  // Before imaging starts, choosing yourself leaves it unchosen, so whoever
+  // starts imaging is recorded as taking the images (say after a take over)
   const hasImagingStarted = getEntriesSinceStart(appointment).some(
     (entry) => entry.type === 'imaging_started'
   )
-  if (!hasImagingStarted && operatorId === data.currentUser?.id) {
-    operatorId = null
+  if (!hasImagingStarted && imagesTakenBy === data.currentUser?.id) {
+    imagesTakenBy = null
   }
 
   const attribution = appointment.attribution || {}
-  const previousOperatorId = attribution.operatorId || null
-  const previousOperatorOtherName = attribution.operatorOtherName || null
+  const previousImagesTakenBy = attribution.imagesTakenBy || null
+  const previousImagesTakenByOtherName =
+    attribution.imagesTakenByOtherName || null
   if (
-    previousOperatorId === operatorId &&
-    previousOperatorOtherName === operatorOtherName
+    previousImagesTakenBy === imagesTakenBy &&
+    previousImagesTakenByOtherName === imagesTakenByOtherName
   ) {
     return null
   }
 
   return recordAttribution(data, appointmentId, {
-    attribution: { operatorId, operatorOtherName },
+    attribution: { imagesTakenBy, imagesTakenByOtherName },
     entries: [
-      buildEntry('operator_changed', data.currentUser?.id, {
-        operatorId,
-        operatorOtherName,
-        previousOperatorId,
-        previousOperatorOtherName
+      buildEntry('images_taken_by_changed', data.currentUser?.id, {
+        imagesTakenBy,
+        imagesTakenByOtherName,
+        previousImagesTakenBy,
+        previousImagesTakenByOtherName
       })
     ]
   })
 }
 
 module.exports = {
-  canChangeOperator,
+  canChangeImagesTakenBy,
   getStatusChangeAttributionUpdates,
   recordAppointmentStarted,
   recordAppointmentPaused,
@@ -325,5 +326,5 @@ module.exports = {
   recordIdentityConfirmed,
   recordImagingAuthorised,
   recordImagingStarted,
-  changeOperator
+  changeImagesTakenBy
 }

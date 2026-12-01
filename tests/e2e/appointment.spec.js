@@ -44,9 +44,9 @@ const checkIn = async (page, appointment) => {
  * Walk the imaging and completion steps that both journeys share
  *
  * @param {import('@playwright/test').Page} page - Playwright page
- * @param {string} [operatorId] - Different mammographer to nominate as operator
+ * @param {string} [imagesTakenBy] - Different mammographer to record as taking the images
  */
-const takeImagesAndComplete = async (page, operatorId) => {
+const takeImagesAndComplete = async (page, imagesTakenBy) => {
   await expect(
     page.getByRole('heading', { name: 'Take mammogram images' })
   ).toBeVisible()
@@ -61,16 +61,16 @@ const takeImagesAndComplete = async (page, operatorId) => {
     page.getByRole('heading', { name: 'Check information' })
   ).toBeVisible()
 
-  if (operatorId) {
+  if (imagesTakenBy) {
     const mammographerModal = await clickLinkToOpenModal(
       page,
-      'Change operator'
+      'Change who took the images'
     )
-    const operatorRadio = mammographerModal.locator(
-      `input[name="appointment[operatorTemp][userId]"][value="${operatorId}"]`
+    const imagesTakenByRadio = mammographerModal.locator(
+      `input[name="appointment[imagesTakenByTemp][userId]"][value="${imagesTakenBy}"]`
     )
-    await revealInModal(operatorRadio)
-    await operatorRadio.check()
+    await revealInModal(imagesTakenByRadio)
+    await imagesTakenByRadio.check()
     await mammographerModal.getByRole('button', { name: 'Save' }).click()
     await expectModalClosed(mammographerModal)
   }
@@ -81,8 +81,8 @@ const takeImagesAndComplete = async (page, operatorId) => {
 }
 
 test.describe('Screening appointment', () => {
-  test('shows each role against whoever did it', () => {
-    const [practitioner, operator] = users
+  test('shows what each person did', () => {
+    const [authoriser, imager] = users
     const summarise = (appointment) =>
       getAppointmentMammographerSummary.call(
         { ctx: { data: { users } } },
@@ -94,63 +94,67 @@ test.describe('Screening appointment', () => {
     expect(
       summarise({
         attribution: {
-          practitionerId: practitioner.id,
-          operatorId: practitioner.id
+          authorisedBy: authoriser.id,
+          imagesTakenBy: authoriser.id
         },
-        activityLog: [{ type: 'started', userId: practitioner.id }]
+        activityLog: [
+          { type: 'started', userId: authoriser.id },
+          { type: 'imaging_started', userId: authoriser.id }
+        ]
       })
     ).toEqual({
       label: 'Mammographer',
       people: [
         {
-          id: practitioner.id,
-          name: nameOf(practitioner),
-          roles: ['Practitioner', 'Operator']
+          id: authoriser.id,
+          name: nameOf(authoriser),
+          actions: ['authorised imaging', 'took images']
         }
       ]
     })
 
-    // The practitioner pauses and someone else takes over to take the images
+    // One person authorises and pauses, and someone else takes over to take
+    // the images
     expect(
       summarise({
         attribution: {
-          practitionerId: practitioner.id,
-          operatorId: operator.id
+          authorisedBy: authoriser.id,
+          imagesTakenBy: imager.id
         },
         activityLog: [
-          { type: 'started', userId: practitioner.id },
-          { type: 'paused', userId: practitioner.id },
-          { type: 'resumed', userId: operator.id }
+          { type: 'started', userId: authoriser.id },
+          { type: 'paused', userId: authoriser.id },
+          { type: 'resumed', userId: imager.id }
         ]
       })
     ).toEqual({
       label: 'Mammographers',
       people: [
         {
-          id: practitioner.id,
-          name: nameOf(practitioner),
-          roles: ['Practitioner']
+          id: authoriser.id,
+          name: nameOf(authoriser),
+          actions: ['authorised imaging']
         },
-        { id: operator.id, name: nameOf(operator), roles: ['Operator'] }
+        { id: imager.id, name: nameOf(imager), actions: ['taking images'] }
       ]
     })
 
-    // An operator who isn't a user
+    // Someone who isn't a user taking the images
     expect(
       summarise({
         attribution: {
-          practitionerId: practitioner.id,
-          operatorOtherName: 'Alex Locum'
+          authorisedBy: authoriser.id,
+          imagesTakenByOtherName: 'Alex Locum'
         },
-        activityLog: [{ type: 'started', userId: practitioner.id }]
+        activityLog: [{ type: 'started', userId: authoriser.id }]
       }).people
     ).toEqual([
       {
-        id: practitioner.id,
-        name: nameOf(practitioner),
-        roles: ['Practitioner']
+        id: authoriser.id,
+        name: nameOf(authoriser),
+        actions: ['authorised imaging']
       },
-      { id: null, name: 'Alex Locum', roles: ['Operator'] }
+      { id: null, name: 'Alex Locum', actions: ['taking images'] }
     ])
   })
 
@@ -290,8 +294,7 @@ test.describe('Screening appointment', () => {
     await expect(mammographerRow).toContainText(
       `${users[0].firstName} ${users[0].lastName}`
     )
-    await expect(mammographerRow).not.toContainText('(Practitioner)')
-    await expect(mammographerRow).not.toContainText('(Operator)')
+    await expect(mammographerRow).not.toContainText('(')
   })
 
   test('goes straight through with nothing to record', async ({ page }) => {
@@ -300,11 +303,11 @@ test.describe('Screening appointment', () => {
     const { clinic, appointment, shortName } = findTodayAppointment({
       index: 1
     })
-    const operator = users.find(
+    const imager = users.find(
       (user) =>
         user.id !== users[0].id && user.permissions.includes('implantImaging')
     )
-    if (!operator) {
+    if (!imager) {
       throw new Error(
         'Seed data needs another mammographer with implant imaging permission'
       )
@@ -328,7 +331,7 @@ test.describe('Screening appointment', () => {
       .first()
       .click()
 
-    await takeImagesAndComplete(page, operator.id)
+    await takeImagesAndComplete(page, imager.id)
 
     await expect(page).toHaveURL(new RegExp(`/clinics/${clinic.id}`))
     await expect(page.getByText(`${shortName} has been screened`)).toBeVisible()
@@ -339,10 +342,10 @@ test.describe('Screening appointment', () => {
       .locator('.nhsuk-summary-list__row')
       .filter({ has: page.getByText('Mammographers', { exact: true }) })
     await expect(mammographersRow).toContainText(
-      `${users[0].firstName} ${users[0].lastName} (Practitioner)`
+      `${users[0].firstName} ${users[0].lastName} (authorised imaging)`
     )
     await expect(mammographersRow).toContainText(
-      `${operator.firstName} ${operator.lastName} (Operator)`
+      `${imager.firstName} ${imager.lastName} (took images)`
     )
 
     await page.goto(`/clinics/${clinic.id}/complete`)
@@ -359,7 +362,7 @@ test.describe('Screening appointment', () => {
       )
     ).toHaveCSS('display', 'block')
     await expect(completedColumn).toContainText(
-      `${users[0].firstName} ${users[0].lastName} (you), ${operator.firstName} ${operator.lastName}`
+      `${users[0].firstName} ${users[0].lastName} (you), ${imager.firstName} ${imager.lastName}`
     )
   })
 

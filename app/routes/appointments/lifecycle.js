@@ -28,7 +28,7 @@ const {
   getBilateralMastectomySuccessMessage
 } = require('../../lib/utils/mastectomy')
 const {
-  changeOperator,
+  changeImagesTakenBy,
   recordAppointmentDiscarded,
   recordAppointmentPaused,
   recordAppointmentResumed,
@@ -274,7 +274,7 @@ module.exports = (router) => {
     }
   )
 
-  // Authorise imaging, making the current user the practitioner unless
+  // Authorise imaging, recording the current user as authorising it unless
   // someone already has
   router.post(
     '/clinics/:clinicId/appointments/:appointmentId/authorise-imaging-answer',
@@ -290,31 +290,31 @@ module.exports = (router) => {
     }
   )
 
-  // Change the operator from the in-page modal, then return to the page it
-  // was opened from with a success banner if it actually changed
+  // Change who is taking the images from the in-page modal, then return to
+  // the page it was opened from with a success banner if it actually changed
   router.post(
-    '/clinics/:clinicId/appointments/:appointmentId/change-operator-answer',
+    '/clinics/:clinicId/appointments/:appointmentId/change-images-taken-by-answer',
     (req, res) => {
       const { clinicId, appointmentId } = req.params
       const data = req.session.data
       const appointmentUrl = `/clinics/${clinicId}/appointments/${appointmentId}`
 
-      const operatorTemp = data.appointment?.operatorTemp || {}
-      const selectedUserId = operatorTemp.userId
-      const otherName = (operatorTemp.otherName || '').toString().trim()
+      const imagesTakenByTemp = data.appointment?.imagesTakenByTemp || {}
+      const selectedUserId = imagesTakenByTemp.userId
+      const otherName = (imagesTakenByTemp.otherName || '').toString().trim()
 
       const errors = []
       if (!selectedUserId) {
         errors.push({
           text: 'Select who is taking the images',
-          name: 'appointment[operatorTemp][userId]',
-          href: '#operatorUserId'
+          name: 'appointment[imagesTakenByTemp][userId]',
+          href: '#imagesTakenByUserId'
         })
       } else if (selectedUserId === 'other' && !otherName) {
         errors.push({
-          text: "Enter the operator's full name",
-          name: 'appointment[operatorTemp][otherName]',
-          href: '#operatorOtherName'
+          text: 'Enter their full name',
+          name: 'appointment[imagesTakenByTemp][otherName]',
+          href: '#imagesTakenByOtherName'
         })
       }
 
@@ -324,39 +324,51 @@ module.exports = (router) => {
         // the referrer chain has to be carried by hand
         return res.redirect(
           urlWithReferrer(
-            `${appointmentUrl}/change-operator`,
+            `${appointmentUrl}/change-images-taken-by`,
             req.query.referrerChain
           )
         )
       }
 
       // Clear the transient modal fields so they don't leak into other forms
-      delete data.appointment.operatorTemp
+      delete data.appointment.imagesTakenByTemp
 
       // Until someone is chosen or imaging starts, the current user is shown
-      // as the operator, so choosing yourself then changes nothing on screen
-      const previous = getAppointment(data, appointmentId)?.attribution || {}
-      const previousShownOperatorId =
-        previous.operatorId ||
-        (previous.operatorOtherName ? null : data.currentUser?.id)
-      const operator =
+      // as taking the images, so choosing yourself then changes nothing on
+      // screen
+      const savedAppointment = getAppointment(data, appointmentId)
+      const previous = savedAppointment?.attribution || {}
+      const imagesTaken =
+        savedAppointment?.workflowStatus?.['take-images'] === 'completed'
+      const previousShownImagesTakenBy =
+        previous.imagesTakenBy ||
+        (previous.imagesTakenByOtherName ? null : data.currentUser?.id)
+      const takingImages =
         selectedUserId === 'other'
-          ? { operatorId: null, operatorOtherName: otherName }
-          : { operatorId: selectedUserId, operatorOtherName: null }
+          ? { imagesTakenBy: null, imagesTakenByOtherName: otherName }
+          : { imagesTakenBy: selectedUserId, imagesTakenByOtherName: null }
 
-      const updatedAppointment = changeOperator(data, appointmentId, operator)
-      const isShownOperatorChanged =
-        operator.operatorId !== (previousShownOperatorId || null) ||
-        operator.operatorOtherName !== (previous.operatorOtherName || null)
+      const updatedAppointment = changeImagesTakenBy(
+        data,
+        appointmentId,
+        takingImages
+      )
+      const isShownImagesTakenByChanged =
+        takingImages.imagesTakenBy !== (previousShownImagesTakenBy || null) ||
+        takingImages.imagesTakenByOtherName !==
+          (previous.imagesTakenByOtherName || null)
 
-      if (updatedAppointment && isShownOperatorChanged) {
+      if (updatedAppointment && isShownImagesTakenByChanged) {
         const selectedUser = (data.users || []).find(
           (user) => user.id === selectedUserId
         )
-        const operatorName = selectedUser
+        const takingImagesName = selectedUser
           ? formatUserName(selectedUser)
           : otherName
-        req.flash('success', `Operator has been changed to ${operatorName}`)
+        req.flash(
+          'success',
+          `Who ${imagesTaken ? 'took' : 'is taking'} the images has been changed to ${takingImagesName}`
+        )
       }
 
       const returnUrl = getReturnUrl(

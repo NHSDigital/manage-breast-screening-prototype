@@ -263,28 +263,30 @@ const isOwnedByCurrentUser = function (appointment) {
 }
 
 /**
- * Get the display name of an appointment's operator, the person taking the
- * images: a user, or someone who isn't one. The operator is recorded when
- * imaging starts, or earlier if someone is chosen.
+ * Get the display name of whoever is taking, or took, an appointment's
+ * images: a user, or someone who isn't one. Recorded when imaging starts, or
+ * earlier if someone is chosen.
  *
  * @param {object} appointment - Appointment object
  * @param {object} [options] - Display options, as accepted by getUsername
- * @returns {string} Operator's name, or '' if none is recorded yet
+ * @returns {string} Their name, or '' if nobody is recorded yet
  * @example
- * {{ (appointment | getOperatorName) or (currentUser.id | getUsername) }}
+ * {{ (appointment | getImagesTakenByName) or (currentUser.id | getUsername) }}
  */
-const getOperatorName = function (appointment, options = {}) {
-  const { operatorId, operatorOtherName } = appointment?.attribution || {}
-  if (operatorId) {
-    return getUsername.call(this, operatorId, options)
+const getImagesTakenByName = function (appointment, options = {}) {
+  const { imagesTakenBy, imagesTakenByOtherName } =
+    appointment?.attribution || {}
+  if (imagesTakenBy) {
+    return getUsername.call(this, imagesTakenBy, options)
   }
-  return operatorOtherName || ''
+  return imagesTakenByOtherName || ''
 }
 
 /**
- * Get the ids of every user involved in an appointment: the practitioner
- * (who authorised imaging), the operator (who took the images), then anyone
- * else who owned it since it was last started, in the order they took it on
+ * Get the ids of every user who worked on an appointment since it was last
+ * started: who authorised imaging, who is taking the images, then anyone
+ * else who owned it, in the order they took it on. Under IR(ME)R they are
+ * all operators, so this is also the list of operators.
  *
  * @param {object} appointment - Appointment object
  * @returns {Array<string>} User ids, without repeats
@@ -296,52 +298,64 @@ const getAppointmentMammographerIds = (appointment) => {
     .map((entry) => entry.userId)
   return [
     ...new Set(
-      [attribution.practitionerId, attribution.operatorId, ...ownerIds].filter(
+      [attribution.authorisedBy, attribution.imagesTakenBy, ...ownerIds].filter(
         Boolean
       )
     )
   ]
 }
 
-// Everyone involved in an appointment with their IR(ME)R roles, in the order
-// of getAppointmentMammographerIds. An operator who isn't a user has a name
-// and no id, and comes after the practitioner.
+// Everyone who worked on an appointment with what they did, in the order of
+// getAppointmentMammographerIds. Someone taking the images who isn't a user
+// has a name and no id, and comes after whoever authorised imaging.
 const getAppointmentPeople = function (appointment, options = {}) {
   const attribution = appointment?.attribution || {}
+  const hasImagingStarted = getEntriesSinceStart(appointment).some(
+    (entry) => entry.type === 'imaging_started'
+  )
+  const imagesAction = hasImagingStarted ? 'took images' : 'taking images'
+
   const people = getAppointmentMammographerIds(appointment).map((id) => ({
     id,
     name: getUsername.call(this, id, options),
-    roles: [
-      ...(id === attribution.practitionerId ? ['Practitioner'] : []),
-      ...(id === attribution.operatorId ? ['Operator'] : [])
-    ]
+    hasAuthorised: id === attribution.authorisedBy,
+    isTakingImages: id === attribution.imagesTakenBy
   }))
 
-  if (!attribution.operatorId && attribution.operatorOtherName) {
-    const otherOperator = {
+  if (!attribution.imagesTakenBy && attribution.imagesTakenByOtherName) {
+    const otherPerson = {
       id: null,
-      name: attribution.operatorOtherName,
-      roles: ['Operator']
+      name: attribution.imagesTakenByOtherName,
+      hasAuthorised: false,
+      isTakingImages: true
     }
-    people.splice(attribution.practitionerId ? 1 : 0, 0, otherOperator)
+    people.splice(attribution.authorisedBy ? 1 : 0, 0, otherPerson)
   }
 
-  return people
+  return people.map((person) => ({
+    ...person,
+    actions: [
+      ...(person.hasAuthorised ? ['authorised imaging'] : []),
+      ...(person.isTakingImages ? [imagesAction] : [])
+    ]
+  }))
 }
 
 /**
- * Get everyone involved in an appointment, with their roles, for showing in
- * full: the practitioner, the operator, then anyone else who owned it.
- * Someone with both roles is listed once.
+ * Get everyone who worked on an appointment, with what they did, for
+ * showing in full: who authorised imaging, who is taking the images, then
+ * anyone else who owned it. Someone who did both is listed once.
  *
  * @param {object} appointment - Appointment object
  * @param {object} [options] - Display options, as accepted by getUsername
- * @returns {{label: string, people: Array<{id: (string|null), name: string, roles: Array<string>}>}} Display label and people with their roles
+ * @returns {{label: string, people: Array<{id: (string|null), name: string, actions: Array<string>}>}} Display label and people with what they did
  * @example
  * {{ appointment | getAppointmentMammographerSummary({ identifyCurrentUser: true }) }}
  */
 const getAppointmentMammographerSummary = function (appointment, options = {}) {
-  const people = getAppointmentPeople.call(this, appointment, options)
+  const people = getAppointmentPeople
+    .call(this, appointment, options)
+    .map(({ id, name, actions }) => ({ id, name, actions }))
   return {
     label: people.length === 1 ? 'Mammographer' : 'Mammographers',
     people
@@ -349,9 +363,9 @@ const getAppointmentMammographerSummary = function (appointment, options = {}) {
 }
 
 /**
- * Get the names of everyone involved in an appointment, most relevant first,
- * for tight spaces: the operator, the practitioner, then anyone else who
- * owned it. Take the first for a single name.
+ * Get the names of everyone who worked on an appointment, most relevant
+ * first, for tight spaces: who is taking the images, who authorised imaging,
+ * then anyone else who owned it. Take the first for a single name.
  *
  * @param {object} appointment - Appointment object
  * @param {object} [options] - Display options, as accepted by getUsername
@@ -367,8 +381,8 @@ const getAppointmentMammographerNames = function (appointment, options = {}) {
     if (options.currentUserFirst && person.id && person.id === currentUserId) {
       return 0
     }
-    if (person.roles.includes('Operator')) return 1
-    if (person.roles.includes('Practitioner')) return 2
+    if (person.isTakingImages) return 1
+    if (person.hasAuthorised) return 2
     return 3
   }
   // Array sort is stable, so people of the same rank keep their order
@@ -393,7 +407,7 @@ module.exports = {
   isCurrentUser,
   getAppointmentOwnerId,
   isOwnedByCurrentUser,
-  getOperatorName,
+  getImagesTakenByName,
   getAppointmentMammographerIds,
   getAppointmentMammographerSummary,
   getAppointmentMammographerNames,

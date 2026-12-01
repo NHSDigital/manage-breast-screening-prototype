@@ -3,7 +3,7 @@
 ---
 **Auto-generated** — do not edit manually.
 
-- **Generated:** 2026-11-30 12:52 UTC
+- **Generated:** 2026-12-01 14:49 UTC
 - **Source:** `app/lib/utils/` and `app/filters/`
 - **Regenerate:** `npm run docs`
 
@@ -21,7 +21,7 @@
 | `participants.js` | Participant lookups and derived data: full/short names, age, clinic history, and risk level. | 170 |
 | `users.js` | Staff user names as ‘Firstname Lastname’, and sorting lists of users by first name | 191 |
 | `appointment-data.js` | Appointment lookups and mutations in session data | 202 |
-| `appointment-attribution.js` | Who did what on an appointment: the only writers of `attribution` (owner, practitioner, operator, start and end) and `activityLog` | 217 |
+| `appointment-attribution.js` | Who did what on an appointment: the only writers of `attribution` (owner, who authorised imaging, who is taking the images, start and end) and `activityLog` | 217 |
 | `episodes.js` | Episode lookups and stage changes | 236 |
 | `clinics.js` | Clinic filtering by time period, slot formatting, and opening hours calculation. | 276 |
 | `reading-cases.js` | A reading case is one set of mammograms being read, held on the episode as episode.readingCases[] | 296 |
@@ -218,20 +218,20 @@ Appointment lookups and mutations in session data. Includes the temp appointment
 
 `app/lib/utils/appointment-attribution.js`
 
-Who did what on an appointment: the only writers of `attribution` (owner, practitioner, operator, start and end) and `activityLog`. Writes build on the saved record, so they never save unsaved edits.
+Who did what on an appointment: the only writers of `attribution` (owner, who authorised imaging, who is taking the images, start and end) and `activityLog`. Writes build on the saved record, so they never save unsaved edits.
 
 | Function | Description | Line |
 |---|---|---|
-| `canChangeOperator(appointment)` | Whether the operator for an appointment can be changed. Only while it is | 52 |
+| `canChangeImagesTakenBy(appointment)` | Whether who is taking the images for an appointment can be changed. Only | 52 |
 | `getStatusChangeAttributionUpdates(appointment, newStatus, userId)` | The attribution changes and log entries a status change brings, for | 63 |
 | `recordAppointmentStarted(data, appointmentId)` | Record the current user starting an appointment, making them its owner. | 120 |
 | `recordAppointmentPaused(data, appointmentId)` | Record the current user pausing an appointment. They stay its owner, so | 141 |
 | `recordAppointmentResumed(data, appointmentId)` | Record the current user resuming an appointment, making them its owner | 157 |
 | `recordAppointmentDiscarded(data, appointmentId)` | Record the current user discarding an appointment. It goes back to not | 172 |
 | `recordIdentityConfirmed(data, appointmentId)` | Record the current user confirming the participant's identity, once per | 188 |
-| `recordImagingAuthorised(data, appointmentId)` | Record the current user authorising imaging, making them the practitioner. | 208 |
-| `recordImagingStarted(data, appointmentId)` | Record imaging starting, when images arrive or manual images are | 235 |
-| `changeOperator(data, appointmentId, operator, [operator.operatorId], [operator.operatorOtherName])` | Change the operator of an in-progress appointment, to a user or to | 266 |
+| `recordImagingAuthorised(data, appointmentId)` | Record the current user authorising imaging. Set once: a revisit or a second press, by anyone, doesn't change it. | 208 |
+| `recordImagingStarted(data, appointmentId)` | Record imaging starting, when images arrive or manual images are | 234 |
+| `changeImagesTakenBy(data, appointmentId, takingImages, [takingImages.imagesTakenBy], [takingImages.imagesTakenByOtherName])` | Change who is taking the images for an in-progress appointment, to a user | 267 |
 
 ### episodes.js
 
@@ -662,10 +662,10 @@ User role checks. Use these instead of comparing role strings directly.
 | `getEntriesSinceStart(appointment)` | Get an appointment's activity log entries since it was last started, so | 219 |
 | `getAppointmentOwnerId(appointment)` | Get the id of the user who owns an appointment now: whoever last started, — e.g. `{{ appointment \| getAppointmentOwnerId \| getUsername }}` | 239 |
 | `isOwnedByCurrentUser(appointment)` | Check if the current user owns an appointment | 252 |
-| `getOperatorName(appointment, [options])` | Get the display name of an appointment's operator, the person taking the — e.g. `{{ (appointment \| getOperatorName) or (currentUser.id \| getUsername) }}` | 265 |
-| `getAppointmentMammographerIds(appointment)` | Get the ids of every user involved in an appointment: the practitioner | 284 |
-| `getAppointmentMammographerSummary(appointment, [options])` | Get everyone involved in an appointment, with their roles, for showing in — e.g. `{{ appointment \| getAppointmentMammographerSummary({ identifyCurrentUser: true }) }}` | 332 |
-| `getAppointmentMammographerNames(appointment, [options], [options.currentUserFirst])` | Get the names of everyone involved in an appointment, most relevant first, — e.g. `{{ appointment \| getAppointmentMammographerNames({ identifyCurrentUser: true, currentUserFirst: true }) \| join(", ") }}` | 351 |
+| `getImagesTakenByName(appointment, [options])` | Get the display name of whoever is taking, or took, an appointment's — e.g. `{{ (appointment \| getImagesTakenByName) or (currentUser.id \| getUsername) }}` | 265 |
+| `getAppointmentMammographerIds(appointment)` | Get the ids of every user who worked on an appointment since it was last | 285 |
+| `getAppointmentMammographerSummary(appointment, [options])` | Get everyone who worked on an appointment, with what they did, for — e.g. `{{ appointment \| getAppointmentMammographerSummary({ identifyCurrentUser: true }) }}` | 344 |
+| `getAppointmentMammographerNames(appointment, [options], [options.currentUserFirst])` | Get the names of everyone who worked on an appointment, most relevant — e.g. `{{ appointment \| getAppointmentMammographerNames({ identifyCurrentUser: true, currentUserFirst: true }) \| join(", ") }}` | 365 |
 
 ### filter-list.js
 

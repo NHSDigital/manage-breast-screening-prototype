@@ -29,16 +29,16 @@
     value: appointment.workflowStatus['review-breast-features-after-imaging']
   }) }}
 
-  {# Once imaging is authorised, pressing the button again doesn't change the practitioner #}
+  {# Once imaging is authorised, pressing the button again doesn't change who authorised it #}
   {% set continueButtonText = "Next section" if appointment.attribution.authorisedAt else "Complete all and authorise imaging" %}
-  {% include "_includes/continue-with-operator.njk" %}
+  {% include "_includes/continue-with-images-taken-by.njk" %}
 
   <hr class="nhsuk-section-break nhsuk-section-break--m nhsuk-section-break--visible">
 
   {% include "_includes/medical-information/index.njk" %}
 
   <div class="nhsuk-form-group">
-    {% include "_includes/continue-with-operator.njk" %}
+    {% include "_includes/continue-with-images-taken-by.njk" %}
 
     <div class="nhsuk-u-margin-top-6">
       {% include "screening-cannot-proceed-link.njk" %}

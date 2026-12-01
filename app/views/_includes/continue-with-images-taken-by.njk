@@ -1,0 +1,60 @@
+{# app/views/_includes/continue-with-images-taken-by.njk #}
+
+{#
+  Who is taking the images for an in-progress appointment, alongside the
+  button that continues the workflow.
+
+  Until imaging is authorised, where the current user cannot image this
+  participant themselves and nobody else has been chosen to take the images,
+  the workflow is blocked until someone with implant imaging training is
+  chosen.
+
+  Set continueButtonText before including.
+#}
+
+{% set imagesTakenByChangeHref = (appointmentUrl + "/change-images-taken-by") | urlWithReferrer(referrerChain | appendReferrer(currentUrl)) %}
+
+{% set imagesTakenBySomeoneElse = appointment.attribution.imagesTakenByOtherName
+  or (appointment.attribution.imagesTakenBy and appointment.attribution.imagesTakenBy != currentUser.id) %}
+
+{% set needsSomeoneElseToTakeImages = not appointment.attribution.authorisedAt
+  and not (currentUser | canUserScreenAppointment(appointment))
+  and not imagesTakenBySomeoneElse %}
+
+{% if needsSomeoneElseToTakeImages %}
+
+  {% set insetTextHtml %}
+    <p>Due to {{ appointment | getImplantImagingReason }} you do not have the relevant permissions to take all the mammograms required for this appointment. Change who is taking the images to someone who can take them, or {{ link({ text: "exit the appointment", href: (appointmentUrl + "/exit-appointment") | urlWithReferrer(referrerChain) }) | trim | safe }}.</p>
+  {% endset %}
+
+  {{ insetText({
+    html: insetTextHtml
+  }) }}
+
+  <div class="nhsuk-grid-row">
+    <div class="nhsuk-grid-column-two-thirds">
+      <div class="nhsuk-button-group">
+        {{ button({
+          text: "Change who is taking the images",
+          href: imagesTakenByChangeHref,
+          classes: "nhsuk-u-margin-bottom-1"
+        } | openInModal) }}
+      </div>
+    </div>
+  </div>
+
+{% else %}
+
+  {% set imagesTakenByName = (appointment | getImagesTakenByName) or (currentUser.id | getUsername) %}
+
+  <div class="nhsuk-grid-row">
+    <div class="nhsuk-grid-column-two-thirds">
+      {{ button({
+        text: continueButtonText,
+        classes: "nhsuk-u-margin-bottom-1 js-complete-all-sections"
+      }) }}
+      <p class="nhsuk-u-margin-top-2">Taking images: <span class="nhsuk-u-font-weight-bold">{{ imagesTakenByName }}</span> ({{ link({ text: "change", href: imagesTakenByChangeHref } | openInModal) | trim | safe }})</p>
+    </div>
+  </div>
+
+{% endif %}

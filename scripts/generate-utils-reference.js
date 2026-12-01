@@ -51,7 +51,7 @@ const FILE_META = {
   'app/lib/utils/appointment-attribution.js': {
     label: 'appointment-attribution.js',
     description:
-      'Who did what on an appointment: the only writers of `attribution` (owner, practitioner, operator, start and end) and `activityLog`. Writes build on the saved record, so they never save unsaved edits.'
+      'Who did what on an appointment: the only writers of `attribution` (owner, who authorised imaging, who is taking the images, start and end) and `activityLog`. Writes build on the saved record, so they never save unsaved edits.'
   },
   'app/lib/utils/episodes.js': {
     label: 'episodes.js',

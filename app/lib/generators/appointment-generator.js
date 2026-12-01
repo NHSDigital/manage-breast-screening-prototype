@@ -70,8 +70,8 @@ const getCompletedWorkflowSteps = (workflowStatus = {}) =>
 // Attribution and activity log in the shape the appointment workflow records
 // them (see app/lib/utils/appointment-attribution.js). One mammographer does
 // everything: starts it, does each step given (spread between the start and
-// the end, pause or `untilAt`), and pauses or ends it. They are practitioner
-// and operator when it gets that far.
+// the end, pause or `untilAt`), and pauses or ends it. They authorise imaging
+// and take the images when it gets that far.
 const buildAttribution = ({
   mammographerId,
   startedAt,
@@ -96,25 +96,26 @@ const buildAttribution = ({
 
   const lastAt = endedAt || pausedAt || untilAt || startedAt
   const durationSeconds = Math.max(lastAt.diff(startedAt, 'second'), 0)
-  WORKFLOW_STEPS.filter((step) => steps.includes(step.type)).forEach(
-    (step) => {
-      const stepAt = startedAt.add(
-        Math.round(durationSeconds * step.at),
-        'second'
-      )
-      if (step.type === 'imaging_authorised') {
-        attribution.practitionerId = mammographerId
-        attribution.authorisedAt = stepAt.toISOString()
-        activityLog.push(entry(step.type, stepAt))
-      } else if (step.type === 'imaging_started') {
-        const operator = { operatorId: mammographerId, operatorOtherName: null }
-        Object.assign(attribution, operator)
-        activityLog.push(entry(step.type, stepAt, operator))
-      } else {
-        activityLog.push(entry(step.type, stepAt))
+  WORKFLOW_STEPS.filter((step) => steps.includes(step.type)).forEach((step) => {
+    const stepAt = startedAt.add(
+      Math.round(durationSeconds * step.at),
+      'second'
+    )
+    if (step.type === 'imaging_authorised') {
+      attribution.authorisedBy = mammographerId
+      attribution.authorisedAt = stepAt.toISOString()
+      activityLog.push(entry(step.type, stepAt))
+    } else if (step.type === 'imaging_started') {
+      const takingImages = {
+        imagesTakenBy: mammographerId,
+        imagesTakenByOtherName: null
       }
+      Object.assign(attribution, takingImages)
+      activityLog.push(entry(step.type, stepAt, takingImages))
+    } else {
+      activityLog.push(entry(step.type, stepAt))
     }
-  )
+  })
 
   if (pausedAt) {
     activityLog.push(entry('paused', pausedAt))
