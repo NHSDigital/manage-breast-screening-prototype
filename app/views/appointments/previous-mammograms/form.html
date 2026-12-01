@@ -23,27 +23,15 @@
 
   {% set bsuHtml %}
 
-    {% set selectItems = [{
-      value: "",
-      text: "",
-      selected: true,
-      disabled: true
-    }] %}
-
-
-    {% for bsu in data.allBreastScreeningUnits %}
-      {% set selectItems = selectItems | push({
-        value: bsu,
-        text: bsu
-      }) %}
-    {% endfor %}
-
-    {{ select({
-      id: "bsu",
+    {{ textarea({
       name: "appointment[previousMammogramTemp][bsu]",
-      label: "Select a unit",
-      items: selectItems,
-      value: appointment.previousMammogramTemp.bsu
+      rows: "2",
+      label: {
+        text: "Location",
+        _classes: "nhsuk-label--s"
+      },
+      value: appointment.previousMammogramTemp.bsu,
+      hint: "Include the clinic or hospital name, or any location details"
     }) }}
 
   {% endset %}
