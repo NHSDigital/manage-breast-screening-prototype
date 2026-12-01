@@ -243,7 +243,7 @@
   {% endset %}
 
   {# Only show the detail row if we have data, or if not hiding empty rows #}
-  {% set breastAssessmentLabel = "Outcome details" if isOutcome else "Detailed opinion" %}
+  {% set breastAssessmentLabel = "Outcome details" if isOutcome else "Opinion details" %}
   {% if not hideEmptyRows or hasBreastAssessment %}
     {% set rows = rows | push({
       key: {

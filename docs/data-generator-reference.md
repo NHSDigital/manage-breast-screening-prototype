@@ -33,7 +33,7 @@ generate-seed-data.js (main orchestrator)
   │     └─> medical-information/ generators (for completed and in-progress
   │           appointments)
   │           ├─> symptoms-generator.js
-  │           ├─> breast-density-factors-generator.js
+  │           ├─> hrt-pregnancy-and-breastfeeding-generator.js
   │           ├─> other-medical-information-generator.js
   │           ├─> breast-features-generator.js
   │           └─> medical-history-generator.js
@@ -343,8 +343,8 @@ For complex data with multiple sub-generators, use an umbrella generator to orch
 
 const { generateSymptoms } = require('./medical-information/symptoms-generator')
 const {
-  generateBreastDensityFactors
-} = require('./medical-information/breast-density-factors-generator')
+  generateHrtPregnancyAndBreastfeeding
+} = require('./medical-information/hrt-pregnancy-and-breastfeeding-generator')
 // ... other generators
 
 const generateMedicalInformation = (options = {}) => {
@@ -369,11 +369,11 @@ const generateMedicalInformation = (options = {}) => {
   }
 
   // Sub-generators can return several keys at once, merged into the parent object
-  const breastDensityFactors = generateBreastDensityFactors({
+  const hrtPregnancyAndBreastfeeding = generateHrtPregnancyAndBreastfeeding({
     probabilityOfHrt: probabilityOfHRT
   })
 
-  Object.assign(medicalInfo, breastDensityFactors)
+  Object.assign(medicalInfo, hrtPregnancyAndBreastfeeding)
 
   // Only return if we generated anything
   return medicalInfo
@@ -516,7 +516,7 @@ app/lib/generators/
 ├── medical-information-generator.js  # Umbrella generator
 ├── medical-information/              # Sub-generators
 │   ├── symptoms-generator.js
-│   ├── breast-density-factors-generator.js
+│   ├── hrt-pregnancy-and-breastfeeding-generator.js
 │   └── medical-history-generator.js
 └── [new]-generator.js                # New generators here
 ```

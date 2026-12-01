@@ -3,7 +3,7 @@
 ---
 **Auto-generated** — do not edit manually.
 
-- **Generated:** 2026-12-01 15:33 UTC
+- **Generated:** 2026-12-01 16:02 UTC
 - **Source:** `app/lib/utils/` and `app/filters/`
 - **Regenerate:** `npm run docs`
 
@@ -224,14 +224,14 @@ Who did what on an appointment: the only writers of `attribution` (owner, who au
 |---|---|---|
 | `canChangeImagesTakenBy(appointment)` | Whether who is taking the images for an appointment can be changed. Only | 53 |
 | `getStatusChangeAttributionUpdates(appointment, newStatus, userId)` | The attribution changes and log entries a status change brings, for | 64 |
-| `recordAppointmentStarted(data, appointmentId)` | Record the current user starting an appointment, making them its owner. | 122 |
-| `recordAppointmentPaused(data, appointmentId)` | Record the current user pausing an appointment. They stay its owner, so | 143 |
-| `recordAppointmentResumed(data, appointmentId)` | Record the current user resuming an appointment, making them its owner | 159 |
-| `recordAppointmentDiscarded(data, appointmentId)` | Record the current user discarding an appointment. It goes back to not | 174 |
-| `recordIdentityConfirmed(data, appointmentId)` | Record the current user confirming the participant's identity, once per | 190 |
-| `recordImagingAuthorised(data, appointmentId)` | Record the current user authorising imaging. Set once: a revisit or a second press, by anyone, doesn't change it. | 210 |
-| `recordImagingStarted(data, appointmentId)` | Record imaging starting, when images arrive or manual images are | 236 |
-| `changeImagesTakenBy(data, appointmentId, takingImages, [takingImages.imagesTakenBy], [takingImages.imagesTakenByOtherName])` | Change who is taking the images for an in-progress appointment, to a user | 269 |
+| `recordAppointmentStarted(data, appointmentId)` | Record the current user starting an appointment, making them its owner. | 124 |
+| `recordAppointmentPaused(data, appointmentId)` | Record the current user pausing an appointment. They stay its owner, so | 145 |
+| `recordAppointmentResumed(data, appointmentId)` | Record the current user resuming an appointment, making them its owner | 161 |
+| `recordAppointmentDiscarded(data, appointmentId)` | Record the current user discarding an appointment. It goes back to not | 176 |
+| `recordIdentityConfirmed(data, appointmentId)` | Record the current user confirming the participant's identity, once per | 192 |
+| `recordImagingAuthorised(data, appointmentId)` | Record the current user authorising imaging. Set once: a revisit or a second press, by anyone, doesn't change it. | 212 |
+| `recordImagingStarted(data, appointmentId)` | Record imaging starting, when images arrive or manual images are | 238 |
+| `changeImagesTakenBy(data, appointmentId, takingImages, [takingImages.imagesTakenBy], [takingImages.imagesTakenByOtherName])` | Change who is taking the images for an in-progress appointment, to a user | 271 |
 
 ### episodes.js
 
@@ -475,11 +475,11 @@ Summarise medical history items, symptoms, breast features, and other clinical i
 | `summariseBreastFeature(feature)` | Summarise a single breast feature into a concise string | 443 |
 | `summariseBreastFeatures(features)` | Summarise all breast features into an array of summary strings | 465 |
 | `getPregnancyAndBreastfeeding(medicalInformation)` | Read the pregnancy and breastfeeding answers off an appointment's medical | 521 |
-| `getBreastDensityFactors(medicalInformation)` | Read the breast density factors off an appointment's medical information | 540 |
-| `summarisePregnancyAndBreastfeeding(medicalInformation)` | Summarise the pregnancy and breastfeeding answers into an array of labels | 567 |
-| `summariseBreastDensityFactors(medicalInformation)` | Summarise breast density factors into an array of summary strings | 589 |
-| `summariseHrt(medicalInformation)` | Summarise the HRT answer, including the year if one was recorded | 603 |
-| `summariseOtherMedicalInformation(medicalInformation)` | Summarise the free-text other medical information, truncating if long | 629 |
+| `getHrtPregnancyAndBreastfeeding(medicalInformation)` | Read the HRT, pregnancy and breastfeeding answers off an appointment's medical information | 540 |
+| `summarisePregnancyAndBreastfeeding(medicalInformation)` | Summarise the pregnancy and breastfeeding answers into an array of labels | 579 |
+| `summariseHrtPregnancyAndBreastfeeding(medicalInformation)` | Summarise the HRT, pregnancy and breastfeeding answers into an array of summary strings | 601 |
+| `summariseHrt(medicalInformation)` | Summarise the HRT answer, including the year if one was recorded | 615 |
+| `summariseOtherMedicalInformation(medicalInformation)` | Summarise the free-text other medical information, truncating if long | 641 |
 
 ### mastectomy.js
 

@@ -1,6 +1,6 @@
-{# app/views/_includes/forms/breast-density-factors.njk #}
+{# app/views/_includes/forms/hrt-pregnancy-and-breastfeeding.njk #}
 {#
-  Breast density factors - HRT, pregnancy and breastfeeding.
+  HRT, pregnancy and breastfeeding.
 
   HRT is shown inline rather than on a sub-page, so when edits are allowed the
   inputs render directly and save themselves as they're changed (see the
@@ -14,8 +14,8 @@
   gets its own page instead.
 #}
 
-{% set breastDensityFactors = appointment.medicalInformation | getBreastDensityFactors %}
-{% set pregnancyAndBreastfeeding = breastDensityFactors.pregnancyAndBreastfeeding %}
+{% set hrtPregnancyAndBreastfeeding = appointment.medicalInformation | getHrtPregnancyAndBreastfeeding %}
+{% set pregnancyAndBreastfeeding = hrtPregnancyAndBreastfeeding.pregnancyAndBreastfeeding %}
 
 {% set hrtQuestion = "Are they currently taking HRT?" %}
 
@@ -28,7 +28,7 @@
     label: "Approximate year started",
     classes: "nhsuk-input--width-4",
     inputmode: "numeric",
-    value: breastDensityFactors.hrt.yearStarted
+    value: hrtPregnancyAndBreastfeeding.hrt.yearStarted
   }) }}
 {% endset %}
 
@@ -39,7 +39,7 @@
     label: "Approximate year stopped, if previously taken",
     classes: "nhsuk-input--width-4",
     inputmode: "numeric",
-    value: breastDensityFactors.hrt.yearStopped
+    value: hrtPregnancyAndBreastfeeding.hrt.yearStopped
   }) }}
 {% endset %}
 
@@ -47,7 +47,7 @@
   {{ radios({
     small: true,
     name: "appointment[medicalInformation][hrt][status]",
-    value: breastDensityFactors.hrt.status,
+    value: hrtPregnancyAndBreastfeeding.hrt.status,
     fieldset: {
       legend: {
         text: hrtQuestion + " (optional)",
@@ -74,7 +74,7 @@
 {% endset %}
 
 {% set hrtSummaryHtml %}
-  <p>{{ breastDensityFactors.hrtSummary or "Not answered" }}</p>
+  <p>{{ hrtPregnancyAndBreastfeeding.hrtSummary or "Not answered" }}</p>
 {% endset %}
 
 {% set pregnancyAndBreastfeedingSummaryHtml %}
@@ -101,7 +101,7 @@
   ]
 } if allowEdits %}
 
-{% set breastDensityRows = [
+{% set hrtPregnancyAndBreastfeedingRows = [
   {
     key: {
       text: "HRT (hormone replacement therapy)"
@@ -113,7 +113,7 @@
 ] %}
 
 {% if pregnancyAndBreastfeeding.values | length %}
-  {% set breastDensityRows = breastDensityRows | push({
+  {% set hrtPregnancyAndBreastfeedingRows = hrtPregnancyAndBreastfeedingRows | push({
     key: {
       text: "Pregnancy and breastfeeding"
     },
@@ -124,14 +124,12 @@
   }) %}
 {% endif %}
 
-{# The autosave finds the list by its save URL, and takes the factor count from
-   here so it can't disagree with what the server stored #}
+{# The autosave finds the list by its save URL #}
 {{ summaryList({
-  rows: breastDensityRows,
+  rows: hrtPregnancyAndBreastfeedingRows,
   lastRowBorder: false,
   attributes: {
-    "data-breast-density-factors-save-url": contextUrl + "/medical-information/hrt-save",
-    "data-breast-density-factor-count": pregnancyAndBreastfeeding.values | length
+    "data-hrt-save-url": contextUrl + "/medical-information/hrt-save"
   }
 }) }}
 

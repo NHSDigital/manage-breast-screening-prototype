@@ -158,18 +158,18 @@
     }
   }) }}
 
-  {# Breast density factors card #}
-  {% set breastDensityFactorsHtml %}
-    {% include "_includes/forms/breast-density-factors.njk" %}
+  {# HRT, pregnancy and breastfeeding card #}
+  {% set hrtPregnancyAndBreastfeedingHtml %}
+    {% include "_includes/forms/hrt-pregnancy-and-breastfeeding.njk" %}
   {% endset %}
 
   {{ card({
     heading: {
-      text: "Breast density factors",
+      text: "HRT, pregnancy and breastfeeding",
       level: 2
     },
     feature: true,
-    descriptionHtml: breastDensityFactorsHtml
+    descriptionHtml: hrtPregnancyAndBreastfeedingHtml
   }) }}
 
   {# Other medical information card #}
