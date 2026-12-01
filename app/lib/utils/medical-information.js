@@ -538,29 +538,41 @@ const getPregnancyAndBreastfeeding = (medicalInformation) => {
 }
 
 /**
- * Read the breast density factors off an appointment's medical information
+ * Read the HRT, pregnancy and breastfeeding answers off an appointment's medical information
  *
- * Breast density factors are a display grouping rather than a stored object -
- * they pull together the separately stored HRT answer and pregnancy and
- * breastfeeding answers.
+ * This is a display grouping rather than a stored object - it pulls together
+ * the separately stored HRT answer and pregnancy and breastfeeding answers.
  *
  * @param {Object} medicalInformation - The medicalInformation object from appointment
- * @returns {{hrt: Object, hrtSummary: string|null, pregnancyAndBreastfeeding: Object, count: number, summaries: Array<string>}}
+ * @returns {{hrt: Object, hrtSummary: string|null, pregnancyAndBreastfeeding: Object, count: number, summaries: Array<string>, contentsSummary: string}}
  */
-const getBreastDensityFactors = (medicalInformation) => {
+const getHrtPregnancyAndBreastfeeding = (medicalInformation) => {
   const hrt = medicalInformation?.hrt || {}
   const pregnancyAndBreastfeeding =
     getPregnancyAndBreastfeeding(medicalInformation)
+  // Every recorded answer counts, a "no" to HRT included - recently stopping
+  // matters as much as currently taking it
+  const count = (hrt.status ? 1 : 0) + pregnancyAndBreastfeeding.values.length
+
+  let contentsSummary = 'No breast density factors added'
+  if (count === 1)
+  {
+    contentsSummary = '1 breast density factor added'
+  }
+  else if (count > 1)
+  {
+    contentsSummary = `${count} breast density factors added`
+  }
 
   return {
     hrt,
     hrtSummary: summariseHrt(medicalInformation),
     pregnancyAndBreastfeeding,
-    // Every recorded answer counts, a "no" to HRT included - recently stopping
-    // matters as much as currently taking it. Use this to decide whether to
-    // show the section at all, and for the "n added" line
-    count: (hrt.status ? 1 : 0) + pregnancyAndBreastfeeding.values.length,
-    summaries: summariseBreastDensityFactors(medicalInformation)
+    // Use this to decide whether to show the section at all
+    count,
+    summaries: summariseHrtPregnancyAndBreastfeeding(medicalInformation),
+    // The line shown on the section's expander while it's closed
+    contentsSummary
   }
 }
 
@@ -587,12 +599,12 @@ const summarisePregnancyAndBreastfeeding = (medicalInformation) => {
 }
 
 /**
- * Summarise breast density factors into an array of summary strings
+ * Summarise the HRT, pregnancy and breastfeeding answers into an array of summary strings
  *
  * @param {Object} medicalInformation - The medicalInformation object from appointment
  * @returns {Array<string>} Array of summary strings
  */
-const summariseBreastDensityFactors = (medicalInformation) => {
+const summariseHrtPregnancyAndBreastfeeding = (medicalInformation) => {
   const hrtSummary = summariseHrt(medicalInformation)
 
   return (hrtSummary ? [hrtSummary] : []).concat(
@@ -658,9 +670,9 @@ module.exports = {
   summariseSymptoms,
   summariseBreastFeature,
   summariseBreastFeatures,
-  getBreastDensityFactors,
+  getHrtPregnancyAndBreastfeeding,
   getPregnancyAndBreastfeeding,
-  summariseBreastDensityFactors,
+  summariseHrtPregnancyAndBreastfeeding,
   summarisePregnancyAndBreastfeeding,
   summariseHrt,
   summariseOtherMedicalInformation

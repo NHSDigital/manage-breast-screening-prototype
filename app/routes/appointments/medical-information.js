@@ -4,6 +4,9 @@
 // features, and the has-relevant-information / review answers.
 
 const { getReturnUrl, modalBreakout } = require('../../lib/utils/referrers')
+const {
+  getHrtPregnancyAndBreastfeeding
+} = require('../../lib/utils/medical-information')
 
 module.exports = (router) => {
   // Auto-save the HRT answer as it's changed
@@ -11,13 +14,18 @@ module.exports = (router) => {
   // HRT is edited in place on the review page rather than on a sub-page with
   // its own submit, so there's no form post to carry it. The fields are named
   // against the appointment, so auto-store-data has already written them to
-  // the temp appointment by the time this runs - the route exists only to give
-  // the fetch something to post to that doesn't render a whole page. Without
-  // JavaScript the surrounding form's submit saves the same fields the same way.
+  // the temp appointment by the time this runs - the route exists to give the
+  // fetch something to post to that doesn't render a whole page, and to send
+  // back the section's updated summary line. Without JavaScript the
+  // surrounding form's submit saves the same fields the same way.
   router.post(
     '/clinics/:clinicId/appointments/:appointmentId/medical-information/hrt-save',
     (req, res) => {
-      res.status(204).send()
+      const { contentsSummary } = getHrtPregnancyAndBreastfeeding(
+        req.session.data.appointment?.medicalInformation
+      )
+
+      res.json({ contentsSummary })
     }
   )
 

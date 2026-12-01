@@ -1,7 +1,7 @@
-// app/lib/generators/medical-information/breast-density-factors-generator.js
+// app/lib/generators/medical-information/hrt-pregnancy-and-breastfeeding-generator.js
 
 /**
- * Generate breast density factors
+ * Generate HRT, pregnancy and breastfeeding answers
  *
  * Replaces the old separate HRT and pregnancy/breastfeeding generators. The
  * question is now a simple yes/no for HRT plus a checkbox group for pregnancy
@@ -16,7 +16,7 @@
  * @param {number} [options.probabilityOfBeingAsked=0.8] - Chance the question was asked at all
  * @returns {object} Object with hrt and pregnancyAndBreastfeeding, either may be absent
  */
-const generateBreastDensityFactors = (options = {}) => {
+const generateHrtPregnancyAndBreastfeeding = (options = {}) => {
   const {
     probabilityOfHrt = 0.3,
     probabilityOfPregnancyBreastfeeding = 0.05,
@@ -63,5 +63,5 @@ const generateBreastDensityFactors = (options = {}) => {
 }
 
 module.exports = {
-  generateBreastDensityFactors
+  generateHrtPregnancyAndBreastfeeding
 }

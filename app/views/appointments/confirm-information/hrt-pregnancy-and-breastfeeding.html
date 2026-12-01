@@ -1,8 +1,8 @@
-{# app/views/appointments/confirm-information/breast-density-factors.html #}
+{# app/views/appointments/confirm-information/hrt-pregnancy-and-breastfeeding.html #}
 
 {% extends 'layout-appointment.html' %}
 
-{% set pageHeading = "Review breast density factors" %}
+{% set pageHeading = "Review HRT, pregnancy and breastfeeding" %}
 {% set showNavigation = false %}
 {% set activeWorkflowStep = 'check-information' %}
 {% set hideBackLink = true %}
@@ -11,7 +11,7 @@
 
 {% set gridColumn = "nhsuk-grid-column-full" %}
 
-{% set scrollTo = "breast-density-factors" %}
+{% set scrollTo = "hrt-pregnancy-and-breastfeeding" %}
 
 {% block pageContent %}
 
@@ -24,17 +24,17 @@
 
   <h1>{{ pageHeading }}</h1>
 
-  {% set breastDensityFactorsHtml %}
-    {% include "_includes/forms/breast-density-factors.njk" %}
+  {% set hrtPregnancyAndBreastfeedingHtml %}
+    {% include "_includes/forms/hrt-pregnancy-and-breastfeeding.njk" %}
   {% endset %}
 
   {{ card({
     heading: {
-      text: "Breast density factors",
+      text: "HRT, pregnancy and breastfeeding",
       level: 2
     },
     feature: true,
-    descriptionHtml: breastDensityFactorsHtml
+    descriptionHtml: hrtPregnancyAndBreastfeedingHtml
   }) }}
 
   <div class="nhsuk-form-group">

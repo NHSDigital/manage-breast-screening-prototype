@@ -3,7 +3,7 @@
 ---
 **Auto-generated** — do not edit manually.
 
-- **Generated:** 2026-11-26 16:15 UTC
+- **Generated:** 2026-12-01 10:22 UTC
 - **Source:** `app/lib/utils/` and `app/filters/`
 - **Regenerate:** `npm run docs`
 
@@ -455,11 +455,11 @@ Summarise medical history items, symptoms, breast features, and other clinical i
 | `summariseBreastFeature(feature)` | Summarise a single breast feature into a concise string | 443 |
 | `summariseBreastFeatures(features)` | Summarise all breast features into an array of summary strings | 465 |
 | `getPregnancyAndBreastfeeding(medicalInformation)` | Read the pregnancy and breastfeeding answers off an appointment's medical | 521 |
-| `getBreastDensityFactors(medicalInformation)` | Read the breast density factors off an appointment's medical information | 540 |
-| `summarisePregnancyAndBreastfeeding(medicalInformation)` | Summarise the pregnancy and breastfeeding answers into an array of labels | 567 |
-| `summariseBreastDensityFactors(medicalInformation)` | Summarise breast density factors into an array of summary strings | 589 |
-| `summariseHrt(medicalInformation)` | Summarise the HRT answer, including the year if one was recorded | 603 |
-| `summariseOtherMedicalInformation(medicalInformation)` | Summarise the free-text other medical information, truncating if long | 629 |
+| `getHrtPregnancyAndBreastfeeding(medicalInformation)` | Read the HRT, pregnancy and breastfeeding answers off an appointment's medical information | 540 |
+| `summarisePregnancyAndBreastfeeding(medicalInformation)` | Summarise the pregnancy and breastfeeding answers into an array of labels | 576 |
+| `summariseHrtPregnancyAndBreastfeeding(medicalInformation)` | Summarise the HRT, pregnancy and breastfeeding answers into an array of summary strings | 598 |
+| `summariseHrt(medicalInformation)` | Summarise the HRT answer, including the year if one was recorded | 612 |
+| `summariseOtherMedicalInformation(medicalInformation)` | Summarise the free-text other medical information, truncating if long | 638 |
 
 ### mastectomy.js
 

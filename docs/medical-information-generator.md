@@ -8,7 +8,7 @@ The prototype generates seed data to populate a breast screening management syst
 
 - **Medical history** (breast cancer, mastectomy, implants, etc.) - ✅ _implemented (all 7 types)_
 - **Symptoms** (lumps, pain, nipple changes, etc.) - ✅ _implemented_
-- **Breast density factors** (HRT, pregnancy, breastfeeding) - ✅ _implemented_
+- **HRT, pregnancy and breastfeeding** - ✅ _implemented_
 - **Other medical information** (freetext) - ✅ _implemented_
 - **Breast features** (moles, scars, etc.) - ✅ _implemented_
 
@@ -68,7 +68,7 @@ app/lib/generators/
 ├── medical-information-generator.js              # ✅ Umbrella generator for all medical info
 ├── medical-information/                          # ✅ Subfolder for medical info generators
 │   ├── symptoms-generator.js                     # ✅ Generates symptoms
-│   ├── breast-density-factors-generator.js       # ✅ Generates HRT, pregnancy and breastfeeding data
+│   ├── hrt-pregnancy-and-breastfeeding-generator.js # ✅ Generates HRT, pregnancy and breastfeeding data
 │   ├── other-medical-information-generator.js    # ✅ Generates freetext medical info
 │   ├── breast-features-generator.js              # ✅ Generates breast features
 │   └── medical-history-generator.js              # ✅ Generates medical history
@@ -183,15 +183,15 @@ module.exports = {
 
 **Integration:** Called from umbrella generator for completed appointments only.
 
-### Breast density factors generator
+### HRT, pregnancy and breastfeeding generator
 
-**File:** `app/lib/generators/medical-information/breast-density-factors-generator.js`
+**File:** `app/lib/generators/medical-information/hrt-pregnancy-and-breastfeeding-generator.js`
 
 Replaces the separate HRT and pregnancy/breastfeeding generators. The question is now a simple yes/no for HRT plus a checkbox group for pregnancy and breastfeeding, so the generated data is just as simple.
 
 **Key features:**
 
-- Generates the factors that affect breast density: HRT, pregnancy and breastfeeding
+- Generates HRT, pregnancy and breastfeeding answers, which can affect breast density
 - 80% default probability the question was asked at all — if it wasn't, `hrt` is left unset, so summaries can distinguish “not answered” from a recorded “no”
 - 30% default probability of currently taking HRT
 - 5% default probability of being pregnant or breastfeeding (appropriate for the screening age group), split 70/30 towards breastfeeding
@@ -200,7 +200,7 @@ Replaces the separate HRT and pregnancy/breastfeeding generators. The question i
 **Options:**
 
 ```javascript
-generateBreastDensityFactors({
+generateHrtPregnancyAndBreastfeeding({
   probabilityOfHrt: 0.3,                      // Chance of currently taking HRT
   probabilityOfPregnancyBreastfeeding: 0.05,  // Chance of being pregnant or breastfeeding
   probabilityOfBeingAsked: 0.8                // Chance the question was asked at all
@@ -1099,18 +1099,18 @@ if (isCompleted(appointmentStatus)) {
    - Generates realistic symptom data matching form structure
 
 6. ✅ **Implemented HRT generator:**
-   - Since merged into `app/lib/generators/medical-information/breast-density-factors-generator.js`
+   - Since merged into `app/lib/generators/medical-information/hrt-pregnancy-and-breastfeeding-generator.js`
    - 30% default probability
    - Conditional fields based on HRT status
    - Data matches form structure exactly
 
 7. ✅ **Implemented pregnancy and breastfeeding generator:**
-   - Since merged into `app/lib/generators/medical-information/breast-density-factors-generator.js`
+   - Since merged into `app/lib/generators/medical-information/hrt-pregnancy-and-breastfeeding-generator.js`
    - 5% default probability (appropriate for screening age group)
    - Smart conditional logic (pregnant → not breastfeeding, etc.)
    - Data matches form structure exactly
 
-   _Both of these were later replaced by the breast density factors generator when the questions were redesigned into a single yes/no plus a checkbox group._
+   _Both of these were later replaced by the HRT, pregnancy and breastfeeding generator when the questions were redesigned into a single yes/no plus a checkbox group._
 
 8. ✅ **Implemented other medical information generator:**
    - Created `app/lib/generators/medical-information/other-medical-information-generator.js`
@@ -1141,7 +1141,7 @@ None outstanding — all seven medical history types are implemented with weight
 
 - `app/lib/generators/medical-information-generator.js` - ✅ Umbrella generator (orchestrator)
 - `app/lib/generators/medical-information/symptoms-generator.js` - ✅ Symptoms generator
-- `app/lib/generators/medical-information/breast-density-factors-generator.js` - ✅ Breast density factors generator (HRT, pregnancy, breastfeeding)
+- `app/lib/generators/medical-information/hrt-pregnancy-and-breastfeeding-generator.js` - ✅ HRT, pregnancy and breastfeeding generator
 - `app/lib/generators/medical-information/other-medical-information-generator.js` - ✅ Other medical info generator
 - `app/lib/generators/medical-information/breast-features-generator.js` - ✅ Breast features generator
 - `app/lib/generators/medical-information/medical-history-generator.js` - ✅ Medical history generator (all 7 types)
@@ -1153,8 +1153,8 @@ None outstanding — all seven medical history types are implemented with weight
 ### Routes & Views (for reference)
 
 - `app/routes/appointments/` - Routes that handle medical information (shows expected data structure)
-- `app/views/_includes/forms/breast-density-factors.njk` - Breast density factors form fields
-- `app/views/appointments/confirm-information/breast-density-factors.html` - Breast density factors edit and review page
+- `app/views/_includes/forms/hrt-pregnancy-and-breastfeeding.njk` - HRT, pregnancy and breastfeeding form fields
+- `app/views/appointments/confirm-information/hrt-pregnancy-and-breastfeeding.html` - HRT, pregnancy and breastfeeding edit and review page
 - `app/routes/appointments/medical-information.js` and `app/routes/appointments/medical-history.js` - Routes that handle medical information (show expected data structure)
 - `app/views/appointments/medical-information/other-medical-information.html` - Other medical info form template
 - `app/views/appointments/medical-information/record-breast-features.html` - Breast features diagram interface
