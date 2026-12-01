@@ -54,15 +54,10 @@
 {% endset %}
 
 {% set unknownLocationConditionalHtml %}
-  {{ textarea({
+  {{ input({
     name: "appointment[medicalHistoryTemp][locationUnknownLocationDetails]",
     value: appointment.medicalHistoryTemp.locationUnknownLocationDetails,
-    rows: "2",
-    label: {
-      text: treatmentLocationUnknownDetailsLabel or "Location",
-      _classes: "nhsuk-label--s"
-    },
-    hint: "Include the clinic or hospital name, or any location details"
+    label: treatmentLocationUnknownDetailsLabel or "Provide details"
   }) }}
 {% endset %}
 
