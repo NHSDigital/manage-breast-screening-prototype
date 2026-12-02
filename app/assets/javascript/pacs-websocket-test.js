@@ -136,7 +136,7 @@ class PacsWebSocketTest {
     this.socket.addEventListener('error', () => {
       // The browser gives no detail for security reasons; the close event follows
       this.record(
-        'Socket error (the browser hides the reason; check the viewer is running, the port, and whether this page may reach ws://localhost)'
+        'Socket error (the browser hides the reason; check the viewer is running and the port, and that local network access is allowed for this site: look for a prompt or an icon in the address bar, and the console)'
       )
     })
 
