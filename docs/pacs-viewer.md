@@ -2,6 +2,8 @@
 
 The PACS viewer simulates a Picture Archiving and Communication System on a separate monitor, displaying mammogram images for the current participant during image reading.
 
+For how appointments get their images across the prototype, and the real images being added, see [mammogram-images.md](mammogram-images.md).
+
 ---
 
 ## Overview
@@ -24,6 +26,35 @@ This prototype simulates that behaviour using:
 
 - **Manual**: Click "Open PACS viewer" link in header navigation (visible during reading workflow)
 - **Auto-open**: If `autoOpenPacsViewer` setting is enabled, viewer opens automatically when entering reading workflow
+- **From an issue**: "Open study in PACS" on an issue page opens the viewer for that issue's images (see [issues.md](issues.md#images-on-the-issue-page))
+
+### Screens
+
+Most units read on two portrait monitors side by side. The `pacsScreens` setting chooses:
+
+- **Two** (default): the viewer opens on the left half of the screen as screen 1 (`/reading/mammogram-viewer`), then opens screen 2 (`?screen=2`, window name `mammogram-viewer-2`) on the right half. Browsers allow one pop-up per click, so screen 1 opens screen 2 itself; if that is blocked, an “Open screen 2” button appears in screen 1's header. Screen 2 gets its study and layout from screen 1. Closing either with “Close viewer” closes both.
+- **One**: a single landscape window showing screen 1 and screen 2 side by side. Opening it closes any screen 2 left over from two-screen mode.
+
+“Use one screen” or “Use two screens” in the viewer header switches mode. It saves the setting through the URL, then reloads the viewer, resizing the window and opening or closing screen 2. Layout, prior and image choices are kept across the reload (in `sessionStorage`). Screen 2's button asks screen 1 to switch, since screen 1 does the work. The reading page updates its `pacs-viewer-screens` meta, so reopening the viewer uses the new size. Changing the setting elsewhere takes effect when the viewer next loads. The two screens also compare their Priors layout, Current layout and view order settings: if they loaded with different ones, the screen that loaded first reloads, keeping its study and layout.
+
+### Layouts (hanging protocol)
+
+| Layout  | Screen 1                                                               | Screen 2                     | Shown                                 |
+| ------- | ---------------------------------------------------------------------- | ---------------------------- | ------------------------------------- |
+| Priors  | On the side: current study, right and left side by side, in view order | The prior, the same way      | First, when there are priors          |
+| Priors  | On top: first view in view order, prior above current                  | The other view, the same way | First, when there are priors          |
+| Current | By breast: right breast, first view in view order on top               | Left breast, the same way    | First, when there are none            |
+| Current | By view: first view in view order, right and left side by side         | The other view, the same way | First, when there are none            |
+| MLO     | RMLO                                                                   | LMLO                         |                                       |
+| CC      | RCC                                                                    | LCC                          |                                       |
+| RMLO    | Current RMLO                                                           | Prior RMLO                   | When current and a prior have an RMLO |
+| LMLO    | Current LMLO                                                           | Prior LMLO                   | When current and a prior have an LMLO |
+| RCC     | Current RCC                                                            | Prior RCC                    | When current and a prior have an RCC  |
+| LCC     | Current LCC                                                            | Prior LCC                    | When current and a prior have an LCC  |
+
+Header buttons or ← → switch layout, in both screens at once. Right-breast images sit against the right edge of their panel and left-breast images against the left, so a left and right pair is bookmatched; in the single-view layouts current and prior are the same breast, so they sit against the same edge. Every panel is labelled with its view, and its study date (“Nov 2026”) on a second line, the same for current and prior images. Current panels have a blue outline and prior panels a yellow one. Layouts are in `LAYOUTS` in the viewer script. The “Priors layout” and “Current layout” settings choose between the two arrangements of Priors and Current, read when the viewer loads. Both arrangements of each follow `mammogramViewOrder`: CC first puts CCs on top, or on screen 1.
+
+Pages give the viewer their study with `_includes/images/pacs-viewer-meta.njk`, included in the head after setting `viewerAppointment`, `viewerParticipant` and `viewerAutoOpen`. The reading layout and the issue page use it.
 
 ### Communication Flow
 
@@ -53,11 +84,36 @@ When the viewer opens (manually or auto), it requests current participant data:
 
 ### Viewer Features
 
-- **Zoom**: Click any image in the main grid to view fullscreen; click or press Escape to close
-- **Keyboard navigation**: Arrow keys cycle through zoomed images (ordered by breast: right then left). When not zoomed, left arrow opens first right breast image, right arrow opens first left breast image.
-- **Opinion shortcuts**: Press N (normal), T (technical recall), or R (recall for assessment) to trigger the corresponding opinion on the reading page - works even when PACS viewer is focused
-- **Additional images**: When a case has repeat/retake images, "View additional images" button appears; modal shows all attempts with labels
-- **Debug mode**: Press 'd' to toggle debug bar showing set ID, tag, description, and context flags
+- **Zoom**: Click an image to open it fullscreen at 4 times the fitted size, centred on the point clicked. Zoomed in, the image can be panned until any point of it, even its edge, is at the centre. Click again (without dragging), press Escape or use the Close button to close
+- **Zoom in and pan**: In the fullscreen view, scroll the mouse wheel or pinch on a trackpad to zoom towards the pointer, or press + and - to zoom on the centre, up to 8 times the fitted size; 0 goes back to fit. Drag to pan. A small indicator shows the zoom level (“Fit” or a percentage of the fitted size). Moving to another image opens it fitted. If a set has a full-resolution file for an image (real images do), it's loaded the first time that image is zoomed in
+- **Keyboard navigation**: In the grid, ← → change layout. Fullscreen, ← → move through the images on this screen, in layout order; they don't pan.
+- **Opinion shortcuts**: Press N (normal), D (normal, but add details), T (technical recall), or R (recall for assessment) to trigger the corresponding opinion on the reading page - works even when PACS viewer is focused. When the participant has symptoms, plain Normal is not offered: “Normal, and add details” replaces it, and both N and D trigger it
+- **Additional images**: A panel whose view has more than one image (a repeat, or extra images of a large breast), in the current study or a prior, shows the latest with numbered buttons (“1”, “2 (latest)”) to flick between them in place, so a prior stays alongside. The label says which (“RMLO (1 of 2)”). The choice holds across layouts, fullscreen and both screens, and resets for the next participant. Implant displaced views (RCCID, LCCID) show as extra images of their CC, after its own images, with buttons such as “2 (ID)”; the panel opens on the CC
+- **Priors**: When the participant has earlier studies, the Priors layout and the single-view layouts (RMLO, LMLO, RCC, LCC) compare the current study with one of them, the most recent by default. Buttons in the header (“Prior: 3 years ago”, with the date on hover, newest on the left) choose which, up to `config.reading.maxPriorStudiesInViewer` (3) priors; [ and ] step newer or older, matching the buttons. The buttons only show in layouts with priors; [ or ] from another layout switches to Priors. A single-view layout is offered when the current study and at least one prior have that view; if the chosen prior doesn't, its panel shows “No image”. When there are no priors, the header says “No priors” and none of these layouts are offered. Fullscreen, [ and ] show the same view from a newer or older study at the same zoom and position, skipping studies without that view. A new participant always opens on the default layout and most recent prior
+- **Debug mode**: Press 'i' to toggle debug bar showing set ID, tag, description, and context flags
+
+#### Keyboard shortcuts
+
+| Key        | Where      | Does                                                                         |
+| ---------- | ---------- | ---------------------------------------------------------------------------- |
+| ← →        | Grid       | Previous or next layout, on both screens                                     |
+| ← →        | Fullscreen | Previous or next image on this screen                                        |
+| + -        | Fullscreen | Zoom in or out                                                               |
+| 0          | Fullscreen | Back to fit                                                                  |
+| [ ]        | Grid       | Newer ([) or older (]) prior, or back to Priors from a layout without priors |
+| [ ]        | Fullscreen | Same view from a newer ([) or older (]) study                                |
+| Escape     | Fullscreen | Close                                                                        |
+| N, D, T, R | Anywhere   | Opinion shortcuts, sent to the reading page                                  |
+| i          | Anywhere   | Toggle the debug bar                                                         |
+
+Full-resolution images reach the viewer as `fullPaths`, a map from display path to full path, in the `mammogram-full-paths` meta tag. Only real image sets have them (`fullPaths` in `app/lib/real-images.js`).
+
+Priors reach the viewer as `priors` in the `mammogram-priors` meta tag, from `getPriorImagesForAppointment()` in `app/lib/utils/mammogram-images.js`. Each has a `label` (“3 years ago”), `dateText` (“Dec 2023”), `paths`, `allPaths`, `hasAdditionalImages` and `fullPaths`.
+
+- **Real images**: the case's own earlier studies from the pack, dated back from the appointment by the gap between the studies. They don't follow the participant's generated screening history.
+- **Diagrams**: one for each mammogram in the participant's earlier episodes (historic or not), on its date, showing a normal set other than the current one, with matching implants. Seeded by participant and date, so the same each time.
+
+Priors show even when the case is waiting for priors to be requested (`appointment.previousMammograms`); the two aren't linked yet.
 
 ---
 
@@ -68,9 +124,9 @@ When the viewer opens (manually or auto), it requests current participant data:
 - **Diagrams**: `app/assets/images/mammogram-diagrams/`
   - Complete sets: `set-XX/` folders with 4 views
   - Image library: `image-library/` folder with individual images
-- **Real images** (future): `app/assets/images/mammogram-sets/`
+- **Real images**: a pack outside the app, served by the `/real-images/` route, image reading only. See [mammogram-images.md](mammogram-images.md#showing-a-pack-in-the-prototype)
 
-Each complete set contains four views: `rcc.png`, `lcc.png`, `rmlo.png`, `lmlo.png`
+Each complete set contains four views: `rcc.png`, `lcc.png`, `rmlo.png`, `lmlo.png`. Sets with implants can also have implant displaced views, `rccid.png` and `lccid.png`, which are only used when present. Composite sets can define `rccid` and `lccid` in `views` the same way. Implant displaced views aren't annotated.
 
 ### Manifest
 
@@ -139,7 +195,9 @@ When no context requires hard filtering, sets are selected using weighted random
 
 ### Missing Views
 
-If a mammogram view is missing from `appointment.mammogramData.views`, the viewer shows "No image" placeholder for that panel. The image selection system filters paths to only include views present in the appointment's mammogram data.
+If a mammogram view is missing from `appointment.mammogramData.views`, the viewer shows a no-entry symbol in that panel, labelled “No image” for screen readers. The image selection system filters paths to only include views present in the appointment's mammogram data.
+
+A view that wasn't expected (for example after a mastectomy, see `getExpectedViews` in [data-conventions.md](data-conventions.md#expected-views)) looks the same: a real PACS knows nothing of medical history, so it wouldn't explain why. Set selection also avoids sets with an abnormal or technical finding on a breast with no images (`notImagedSides` in the context).
 
 ### Composite Sets
 
@@ -169,10 +227,9 @@ First element is the initial (failed) attempt, last element is the final (used) 
 
 When sets have arrays for views (repeat scenarios), the viewer:
 
-1. Shows the latest (last) image in the main grid
-2. Displays "View additional images" button
-3. Modal shows all attempts labelled "Attempt 1", "Attempt 2", "Latest"
-4. Click any image in the modal to zoom
+1. Shows the latest (last) image in the panel
+2. Adds numbered buttons to the panel, one per image, to show an earlier one in its place
+3. Adds “(1 of 2)” after the view in the panel and fullscreen labels
 
 ---
 
@@ -180,23 +237,27 @@ When sets have arrays for views (repeat scenarios), the viewer:
 
 ### User Settings (`data.settings`)
 
-| Setting              | Default      | Description                                                        |
-| -------------------- | ------------ | ------------------------------------------------------------------ |
-| `debugMode`          | `'false'`    | Show debug info (tags like Has repeat, Imperfect, etc.)            |
-| `mammogramViewOrder` | `'cc-first'` | View order: `'cc-first'` (CC on top) or `'mlo-first'` (MLO on top) |
+| Setting              | Default      | Description                                                                                                                                       |
+| -------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `debugMode`          | `'false'`    | Show debug info (tags like Has repeat, Imperfect, etc.)                                                                                           |
+| `mammogramViewOrder` | `'cc-first'` | View order on reading pages: `'cc-first'` (CC on top) or `'mlo-first'` (MLO on top). In the viewer, sets the order of views in Priors and Current |
 
 ### User Settings (`data.settings.reading`)
 
-| Setting              | Default   | Description                                     |
-| -------------------- | --------- | ----------------------------------------------- |
-| `autoOpenPacsViewer` | `'false'` | Auto-open viewer when entering reading workflow |
+| Setting              | Default       | Description                                                                                               |
+| -------------------- | ------------- | --------------------------------------------------------------------------------------------------------- |
+| `autoOpenPacsViewer` | `'false'`     | Auto-open viewer when entering reading workflow                                                           |
+| `pacsScreens`        | `'two'`       | `'two'` windows, one per monitor, or `'one'` landscape window                                             |
+| `pacsPriorsLayout`   | `'side'`      | Priors layout: `'side'` (current on screen 1, prior on screen 2) or `'top'` (prior above current)         |
+| `pacsCurrentLayout`  | `'by-breast'` | Current layout: `'by-breast'` (a breast per screen) or `'by-view'` (CCs on one screen, MLOs on the other) |
 
 ### Hard Config (`config.reading`)
 
-| Setting                | Default                                                                  | Description                             |
-| ---------------------- | ------------------------------------------------------------------------ | --------------------------------------- |
-| `mammogramImageSource` | `'diagrams'`                                                             | Image source: `'diagrams'` or `'real'`  |
-| `mammogramTagWeights`  | `{ normal: 0.7, abnormal: 0.15, indeterminate: 0.1, technical: 0.05 }` | Distribution weights for image set tags |
+| Setting                   | Default                                                                | Description                                                                                                                                                                                |
+| ------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mammogramImageSource`    | `'diagrams'`                                                           | Default image source: `'diagrams'` or `'real'` (`MAMMOGRAM_IMAGE_SOURCE`). The "Mammogram images" setting overrides it per session. Use `getMammogramImageSource()` rather than reading it |
+| `mammogramTagWeights`     | `{ normal: 0.7, abnormal: 0.15, indeterminate: 0.1, technical: 0.05 }` | Distribution weights for image set tags                                                                                                                                                    |
+| `maxPriorStudiesInViewer` | `3`                                                                    | How many priors the viewer offers, the most recent                                                                                                                                         |
 
 ---
 
@@ -207,8 +268,9 @@ When sets have arrays for views (repeat scenarios), the viewer:
 | File                                         | Purpose                                                                  |
 | -------------------------------------------- | ------------------------------------------------------------------------ |
 | `app/lib/utils/mammogram-images.js`          | Image selection utility (weighted seeded random, path generation)        |
+| `app/lib/real-images.js`                     | Reads a real image pack and finds its image files for `/real-images/`    |
 | `app/assets/javascript/mammogram-channel.js` | BroadcastChannel communication (broadcast, listen, ping/pong, auto-open) |
-| `app/views/reading/mammogram-viewer.html`    | Viewer page (dark theme, 2×2 grid, placeholder states)                   |
+| `app/views/reading/mammogram-viewer.html`    | Viewer page (dark theme, layouts, screens, zoom, placeholder states)     |
 
 ### Integration Points
 
@@ -220,11 +282,11 @@ When sets have arrays for views (repeat scenarios), the viewer:
 
 ### Data Files
 
-| File                                                 | Purpose                                          |
-| ---------------------------------------------------- | ------------------------------------------------ |
-| `app/assets/images/mammogram-diagrams/manifest.json` | Image set metadata (90 sets)                     |
-| `app/data/session-data-defaults.js`                  | `autoOpenPacsViewer` setting default             |
-| `app/config.js`                                      | `mammogramImageSource` and `mammogramTagWeights` |
+| File                                                 | Purpose                                                                     |
+| ---------------------------------------------------- | --------------------------------------------------------------------------- |
+| `app/assets/images/mammogram-diagrams/manifest.json` | Image set metadata (90 sets)                                                |
+| `app/data/session-data-defaults.js`                  | PACS viewer setting defaults                                                |
+| `app/config.js`                                      | `mammogramImageSource`, `mammogramTagWeights` and `maxPriorStudiesInViewer` |
 
 ### Scripts
 
@@ -303,7 +365,9 @@ The `scripts/process-mammogram-images.sh` script processes individual mammogram 
 ## Future Enhancements
 
 - [ ] Test/verify probability distribution (debug route to sample many appointments)
-- [ ] Real mammogram images integration (local gitignored folder)
+- [ ] Hiding priors while a case is waiting for them
+- [ ] Layouts for more than one prior
+- [ ] Settings for screen order
 - [ ] Annotation inheritance for composite sets (abnormality markers)
 - [ ] Breast features alignment (moles, scars visible in mammograms)
 
@@ -321,19 +385,13 @@ The following planned features have been implemented:
 - [x] **Context-aware selection**: Symptoms, implants, imperfect images, repeats
 - [x] **Side preference**: Abnormalities matched to symptom side (70% probability)
 - [x] **View filtering**: Only show views present in mammogram data
-- [x] **Additional images**: Support for repeat/retake scenarios with modal viewer
-- [x] **Debug display**: Press 'd' in viewer to see set info and context flags
+- [x] **Additional images**: Support for repeat/retake scenarios, chosen per panel
+- [x] **Debug display**: Press 'i' in viewer to see set info and context flags
 - [x] **Repeat sets**: 7 composite sets with `hasRepeat: true` flag
 
 ### Real Mammogram Images
 
-Real mammogram images cannot be committed to the public repo. Strategy:
-
-- Store in a gitignored local folder (e.g., `app/assets/images/mammogram-sets/`)
-- Create a manifest file (`manifest.json`) in that folder, same structure as diagrams
-- Existing config `mammogramImageSource: 'diagrams' | 'real'` already supports switching
-- Code already looks for manifest in appropriate folder based on source
-- Document the expected folder structure so images can be added locally
+The viewer shows a real image pack in image reading when one is configured, loading full-resolution images when zoomed in, with each case's earlier studies as priors. See [mammogram-images.md](mammogram-images.md#showing-a-pack-in-the-prototype). Packs can't go in `app/assets`, which is served without the password check.
 
 ### Richer Manifest Metadata
 
@@ -494,4 +552,3 @@ Options:
 ## To do
 
 Don't show implant images where implants have been removed
-bird's eye viewer doens't update when moving between participant - reset to normal view

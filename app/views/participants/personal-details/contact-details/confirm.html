@@ -1,4 +1,4 @@
-
+{# app/views/participants/personal-details/contact-details/confirm.html #}
 {% extends 'layout-app.html' %}
 
 
@@ -29,7 +29,7 @@
 
   <h1 class="nhsuk-heading-l">
     <span class="nhsuk-caption-m">
-      {{ participant | getFullNameReversed }}
+      {{ participant | getShortNameReversed }}
     </span>
     {{ pageHeading }}
   </h1>
@@ -42,13 +42,12 @@
     value: "Contact details updated successfully"
   }) }}
 
-  {{ button({
-    text: "Confirm changes"
-  }) }}
-
-  <p>
-    <a href="{{participantUrl}}">Cancel and return to participant</a>
-  </p>
+  <div class="nhsuk-button-group">
+    {{ button({
+      text: "Confirm changes"
+    }) }}
+    <a href="{{ participantUrl }}" class="nhsuk-link nhsuk-link--no-visited-state">Cancel and return to participant</a>
+  </div>
 
 
 {% endblock %}

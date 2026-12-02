@@ -13,12 +13,12 @@
 {# The modal layout wraps content in a data-form-action container - this wires
    both adopt buttons to the adopt endpoint; the clicked button carries the
    reader id #}
-{% set formAction = "./arbitration-adopt-read" %}
+{% set formAction = "./arbitration-adopt-read" | urlWithReferrer(referrerChain) %}
 
 {% block pageContent %}
 
   <span class="nhsuk-caption-l">
-    {{ participant | getFullNameReversed }}
+    {{ participant | getShortNameReversed }}
   </span>
   <h1 class="nhsuk-heading-l">{{ pageHeading }}</h1>
 

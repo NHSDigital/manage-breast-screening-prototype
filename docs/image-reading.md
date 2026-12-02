@@ -28,7 +28,7 @@ The image reading section allows radiologists to review mammogram images from sc
 - Clinic-based reading workflows
 - First/second read opinion tracking (double-reading requirement)
 - Annotation system for marking abnormalities (several UI modes via `annotationsMode`)
-- Skip and defer functionality, with progress tracking
+- Skipping cases and raising issues, with progress tracking
 - Keyboard shortcuts on the opinion page, usable from both the reading page and the PACS viewer window
 
 ---
@@ -47,13 +47,11 @@ app/
 │   └── prior-mammograms.js           # Prior mammogram utilities
 ├── views/
 │   ├── reading/
-│   │   ├── index-simple.html        # Reading dashboard/home (default layout)
-│   │   ├── index-complex.html       # Reading dashboard/home (via settings.reading.indexLayout)
+│   │   ├── index.html               # Reading dashboard/home
 │   │   ├── clinics.html             # Clinic list view
 │   │   ├── session.html             # Session view with appointment list
 │   │   ├── skipped-review.html      # End-of-session page when skipped cases remain
 │   │   ├── no-more-cases.html       # Shown when a session has no readable cases left
-│   │   ├── deferred.html            # Deferred cases list
 │   │   ├── history.html             # Reading history
 │   │   ├── reading-statistics.html  # Reading statistics dashboard
 │   │   ├── create-custom-session.html # Custom session creation (card commented out on the homepage)
@@ -70,7 +68,7 @@ app/
 │   │   │   ├── annotation.html      # Add/edit annotations
 │   │   │   ├── annotate-v2.html     # Newer annotation UI (image-based modes)
 │   │   │   ├── confirm-abnormal.html
-│   │   │   ├── defer-case.html      # Defer a case out of the reading queue
+│   │   │   ├── raise-issue.html     # Raise an issue on the case, holding it out of reading
 │   │   │   ├── medical-information.html  # Full medical information view
 │   │   │   ├── recommended-assessment.html  # Recommended assessment step
 │   │   │   ├── compare.html         # Second-reader comparison page
@@ -117,7 +115,8 @@ episode.readingCases = [
         readType: 'first' | 'second' | 'arbitration',
         readNumber: 1,
         timestamp: '2026-01-15T10:30:00.000Z',
-        // For abnormal opinions, includes per-breast data:
+        // For abnormal opinions, includes per-breast data. A breast with no
+        // images (for example after a mastectomy) has no entry:
         left: {
           breastAssessment: 'normal' | 'clinical' | 'abnormal',
           comment: 'optional text',
@@ -126,7 +125,7 @@ episode.readingCases = [
         right: { ... }
       }
     ],
-    deferral, deferralHistory
+    arbitration: { releasedAt, releasedBy }   // once released into arbitration
   }
 ]
 ```
@@ -231,15 +230,21 @@ data.readingSessions = {
     targetSize: 25,                        // desired final size (clinic sessions: however many eligible appointments exist)
     clinicId: null,  // Only for clinic sessions
     createdAt: '2025-01-15T10:00:00.000Z',
+    createdBy: 'userId',                   // who started it - the reader it counts as open for
     endedAt: null,                         // set when the session is ended; absent while it is live
     endedBy: null,
+    workedAppointmentIds: [...],           // set on ending: the cases worked in the session
     skippedAppointments: ['appointment3'],
     filters: { hasSymptoms, includeAwaitingPriors, complexOnly }
   }
 }
 ```
 
-**Ending a session**: a session is ended either by working it through or via "End session" on the overview (`/reading/session/:id/end`), which offers to finalise any outstanding reads first. `endedAt`/`endedBy` record the act; an ended session refuses resume, top-up and case navigation, and its overview lists only the cases worked in it. Ending one with nothing recorded discards it. Clinic sessions are never ended - their cases are shared work.
+**Session state**: `getSessionState(data, session, userId)` is the one answer to whether a session is complete, and the dashboards, overviews, history and start guards all use it. A session is `in_progress` until it reaches its target, runs out of cases, or is ended. It is then `complete`, unless reads only finalise by hand (`finalisationDelay` `'never'`, the default) and some of the user's are still unfinalised, in which case it is `awaiting_finalisation`. Where reads finalise themselves, outstanding ones don't hold a session open. An ended session is always complete: resolving an issue on one of its cases later makes the case available to new sessions, not this one.
+
+**One open session at a time**: `getOpenSessionForUser(data, userId, kind)` finds the session a reader has to complete before starting another of the same kind (`reading` or `arbitration`): one that is theirs (they started it, `createdBy`, or are on its arbitration panel), with their own work in it (a read or arbitration outcome, a priors request or issue they raised, or a skip), that isn't complete. `/reading/create-session` and the arbitration setup pages send the reader back to it. Clinic sessions never count. An arbitration session counts for everyone on its panel. Starting a session discards the reader's untouched ones of that kind.
+
+**Ending a session**: a session is ended either by working it through or via "End session" on the overview (`/reading/session/:id/end`), which offers to finalise any outstanding reads first - or, where reads only finalise by hand, finalises them as part of ending. A worked-through session only ends once every read in it is finalised; until then it isn't ended (it shows as awaiting finalisation under Manual only, or complete where reads finalise themselves), so resolving an issue or undoing a priors request puts it back in progress. `endedAt`/`endedBy` record the act; an ended session refuses resume, top-up and case navigation, and its overview lists only the cases worked in it. Ending records those cases as `workedAppointmentIds`, so resolving an issue or undoing a priors request afterwards still keeps the case open in the session. Ending one with nothing recorded discards it. Clinic sessions are never ended - their cases are shared work.
 
 **Lazy sessions**: When `data.settings.reading.lazySessions === 'true'` (default), non-clinic sessions start with only the first appointment. `topUpSession()` is called after each read or skip to add the next eligible appointment, growing the session one case at a time up to `targetSize`. Clinic sessions are always fully populated at creation.
 
@@ -250,7 +255,7 @@ data.readingSessions = {
 ### URL Structure
 
 ```
-/reading                              # Dashboard (index-simple or index-complex via settings)
+/reading                              # Dashboard
 /reading/clinics                      # Clinic list (redirects to /mine)
 /reading/clinics/mine                 # Clinics with cases user can read
 /reading/clinics/all                  # All clinics
@@ -264,8 +269,6 @@ data.readingSessions = {
 /reading/priors/:filter               # Filter: all | not-requested | pending | requested | resolved
 /reading/priors/update-status         # POST: Update mammogram request status (accepts returnTo)
 /reading/create-session               # Creates session from query params, redirects to first appointment
-/reading/deferred                     # Deferred cases list
-/reading/deferred/undo                # POST: Undo a deferral
 /reading/session/:sessionId           # Session overview (redirects to view)
 /reading/session/:sessionId/resume    # Resume at the next readable appointment
 /reading/session/:sessionId/skipped-review  # End-of-session page when skipped cases remain
@@ -284,8 +287,9 @@ data.readingSessions = {
 /reading/session/:sessionId/appointments/:appointmentId/save-opinion             # POST: Persist read, advance session
 /reading/session/:sessionId/appointments/:appointmentId/request-priors-answer    # POST: Record prior requests, advance session
 /reading/session/:sessionId/appointments/:appointmentId/undo-priors              # GET/POST: Undo user's pending prior requests
-/reading/session/:sessionId/appointments/:appointmentId/defer-case-answer        # POST: Defer case out of the queue
-/reading/session/:sessionId/appointments/:appointmentId/undo-defer               # POST: Undo a deferral
+/reading/session/:sessionId/appointments/:appointmentId/raise-issue              # GET: Raise an issue form (answers in data.issueTemp.raise)
+/reading/session/:sessionId/appointments/:appointmentId/raise-issue-answer       # POST: Create the issue, withdraw the user's read, advance session
+/reading/session/:sessionId/appointments/:appointmentId/withdraw-issue/:issueId  # GET/POST: Withdraw an issue the user raised (resolves it as raised in error)
 /reading/session/:sessionId/appointments/:appointmentId/annotation/add           # Clear temp, redirect to annotation form
 /reading/session/:sessionId/appointments/:appointmentId/annotation/edit/:annotationId  # Load annotation into temp, redirect to form
 /reading/session/:sessionId/appointments/:appointmentId/annotation/save          # POST: Save annotation with validation
@@ -322,6 +326,7 @@ The base appointment URL (`/appointments/:appointmentId`) auto-redirects:
 - **Not read yet, no priors pending**: Redirects to `/opinion` (clears `imageReadingTemp`)
 - **Already read**: Redirects to `/existing-read` (shows saved read with change option)
 - **Awaiting priors** (any mammogram has `requestStatus` = `'pending'` or `'requested'`): Redirects to `/existing-read` (shows priors status)
+- **Episode has an open issue**: Redirects to `/existing-read` (shows the issue)
 
 ### Normal opinion flow (first reader, or second reader with off/no comparison)
 
@@ -346,6 +351,16 @@ If user selects "Normal – add details": opinion normalised to `normal`, `wants
     [add annotation] → /annotation/add → /annotation → POST /annotation/save → back to details
     → POST /opinion-details-complete → /review → POST /save-opinion
 ```
+
+### Cases without a standard set of images
+
+Some appointments don't expect all four views, for example after a mastectomy on one side (see [expected views](data-conventions.md#expected-views)). Reading follows the images taken:
+
+- The warning callout (`_includes/mastectomy-imaging-warning.njk`) says which images to expect and why, from `getExpectedViews`
+- Reading pages say "Not imaged" for views that weren't expected, distinct from "No image" for a missing view: the opinion thumbnails, annotate page, technical recall and recall for assessment. Screening pages say "Not expected". The PACS viewer shows the same no-image symbol as for a missing view, as a PACS knows nothing of medical history
+- A case is only tagged "Incomplete" (and so complex) when the mammographer recorded "Not all mammograms taken" and an expected view is missing (`hasIncompleteMammography`). What the mammographer recorded, with their reasons, still shows in the image warnings either way
+- A breast with no images gets no opinion on the recall for assessment page, so a read has no `left` or `right` for it, and the read summary shows "Not imaged"
+- Technical recall offers views that were taken or expected, so a missing expected view can be recalled
 
 ### Second-reader comparison
 
@@ -374,12 +389,16 @@ On `/compare`, the second reader can:
 /existing-read → /undo-priors → rolls back 'pending' requests, redirects to /opinion
 ```
 
+Requesting priors replaces any decision already given on the case, as raising an issue does: the user's read, or the arbitration outcome in an arbitration session.
+
 ### Returning to Existing Read
 
 ```
 /existing-read - View saved read; also shown for awaiting-priors cases
     [Change link] → /opinion (pre-populated from saved read) → normal flow
 ```
+
+The existing-read page's change links are the only thing that starts a referrer chain in the decision flow. Every step after them - forms, redirects, validation errors, compare, adopt and the review page's own change links - carries that chain along unchanged, and `save-opinion` returns to the existing read only when it is present. Without it, saving moves on to the next case.
 
 ---
 
@@ -427,17 +446,17 @@ Templates receive via `res.locals`:
 
 All of these except `writeReading` (which is in `reading.js`) live in `app/lib/utils/reading-cases.js`.
 
-- `getReadingMetadata(readingCase, settings)` - Returns `{ readCount, uniqueReaderCount, firstReadComplete, secondReadComplete, isDiscordant, opinions, state, outcome }` (computed on demand). `getAppointmentReadingMetadata(data, appointment)` is the appointment-shaped wrapper.
+- `getReadingMetadata(readingCase, settings, issuePeriods)` - Returns `{ readCount, uniqueReaderCount, firstReadComplete, secondReadComplete, isDiscordant, opinions, state, outcome }` (computed on demand). `getAppointmentReadingMetadata(data, appointment)` is the appointment-shaped wrapper.
 - `getReadsAsArray(appointment)` - Returns reads sorted by readNumber (or timestamp fallback)
 - `getReadForUser(appointment, userId)` - Get this user's read object
 - `getOtherReads(appointment, userId)` - Get reads from other users (for comparison)
 - `writeReading(data, appointment, userId, reading, sessionId)` - Saves a read onto the appointment's case, settles readNumber and readType, removes from skipped list
 - `areReadsDiscordant(readA, readB)` - Compares opinions, TR views, and RFA breast assessments
 - `willGoToArbitration(readA, readB, settings)` - Policy-aware: always true if discordant; may be true for concordant non-normal depending on `settings.reading.arbitration.policy`
-- `getReadingCaseState(readingCase, settings, now)` - Where the case has got to: `awaiting_first_read` | `awaiting_second_read` | `awaiting_finalisation` | `awaiting_arbitration` | `in_arbitration` | `concluded`
-- `getReadingCaseOutcome(readingCase, settings, now)` - What it found: `normal` | `technical_recall` | `recall_for_assessment`, or `null` while reading is still under way. The arbitration read, where there is one, is the deciding read.
-- `isReadFinalised(read, settings, now)` - Whether a read is finalised: explicitly (`finalisedAt`) or automatically once `settings.reading.finalisationDelay` minutes have passed since the read (`'0'` immediate, `'never'` manual only)
-- `getReadingCaseStatus(readingCase, settings, now)` - The facts for status displays: `{ state, finalised, willArbitrate, provisionalOutcome }` - `willArbitrate` is `willGoToArbitration` asked as soon as two reads exist, so "awaiting finalisation, then arbitration" is one state with a destination
+- `getReadingCaseState(readingCase, settings, issuePeriods)` - Where the case has got to: `awaiting_first_read` | `awaiting_second_read` | `awaiting_finalisation` | `awaiting_arbitration` | `in_arbitration` | `concluded`
+- `getReadingCaseOutcome(readingCase, settings, issuePeriods)` - What it found: `normal` | `technical_recall` | `recall_for_assessment`, or `null` while reading is still under way. The arbitration read, where there is one, is the deciding read.
+- `isReadFinalised(read, settings, issuePeriods)` - Whether a read is finalised: explicitly (`finalisedAt`) or automatically once `settings.reading.finalisationDelay` minutes have passed since the read, not counting time the episode was held by an issue (`'0'` immediate, `'never'` manual only)
+- `getReadingCaseStatus(readingCase, settings, issuePeriods)` - The facts for status displays: `{ state, finalised, willArbitrate, provisionalOutcome }` - `willArbitrate` is `willGoToArbitration` asked as soon as two reads exist, so "awaiting finalisation, then arbitration" is one state with a destination
 - `getComparisonInfo(appointment, secondReadData, userId, settings)` - Returns comparison data for second reader, or `false` if not applicable
 - `shouldShowComparePage(appointment, secondReadData, userId, settings)` - Boolean: whether to show compare page given timing/filter settings
 
@@ -471,6 +490,13 @@ All of these except `writeReading` (which is in `reading.js`) live in `app/lib/u
 - `topUpSession(data, sessionId)` - Adds next eligible appointment if session is below target size
 - `endSession(data, sessionId, userId)` - Ends a session, if it isn't ended already
 - `isSessionEnded(session)` - Whether a session has been ended
+- `getSessionState(data, session, userId, progress)` - `in_progress`, `awaiting_finalisation` or `complete`
+- `getOpenSessionForUser(data, userId, kind)` - The user's open reading or arbitration session, if any
+- `discardUntouchedSessions(data, userId, kind)` - Removes the user's sessions with no work in them
+- `wasWorkedInSession(data, session, appointment, userId)` - Whether a case carries work the session is judged by
+- `sessionHasWork(data, session, userId)` - Whether the user has done any work in a session
+- `isUsersSession(session, userId)` - Whether the user started a session or is on its arbitration panel
+- `topUpSessionUntilWorkable(data, session, userId)` - Tops a lazy session up until it has a case to work on
 - `getReadingSession(data, sessionId)` - Retrieves session
 - `getOrCreateClinicSession(data, clinicId)` - Gets/creates clinic-based session (keyed by clinicId)
 - `getFirstReadableAppointmentInSession(data, sessionId, userId)` - First appointment user can read
@@ -484,7 +510,10 @@ All of these except `writeReading` (which is in `reading.js`) live in `app/lib/u
 
 Appointment-shaped, so they take `data` to resolve the case:
 
-- `canUserReadAppointment(data, appointment, userId)` - User can read (not already read, not awaiting priors, not deferred, under max reads)
+- `canUserReadAppointment(data, appointment, userId)` - User can read (not already read, not awaiting priors, no open issue on the episode, under max reads)
+- `canArbitrateAppointment(data, appointment)` - Case can be arbitrated now (not already arbitrated, no open issue on the episode, not awaiting priors)
+- `hasOpenIssueOnEpisode(data, appointment)` - The appointment's episode has an open issue, which holds its case out of reading and arbitration
+- `getReadingCaseIssuePeriods(data, readingCase)` - The periods the case's episode was held by an issue, which the finalisation checks take so held time does not count (see [Issues in reading](#issues-in-reading))
 - `userHasReadAppointment(data, appointment, userId)` - User has already read
 
 ### reading-cases.js — Boolean Checks
@@ -492,10 +521,9 @@ Appointment-shaped, so they take `data` to resolve the case:
 Case-shaped, and pure:
 
 - `caseHasReads(readingCase)` - Has any reads
-- `isCaseDeferred(readingCase)` - Case has an active deferral
-- `isCaseInArbitration(readingCase)` - Released into arbitration (nothing does this yet)
-- `caseNeedsFirstRead(readingCase)`, `caseNeedsSecondRead(readingCase)`, `caseNeedsArbitration(readingCase, settings)`
-- `canUserReadCase(readingCase, userId)`, `userHasReadCase(readingCase, userId)`
+- `isCaseInArbitration(readingCase)` - Released into arbitration
+- `caseNeedsFirstRead(readingCase)`, `caseNeedsSecondRead(readingCase)`, `caseNeedsArbitration(readingCase, settings, issuePeriods)`
+- `canUserReadCase(readingCase, userId, options)`, `userHasReadCase(readingCase, userId)` - `options.episodeHasOpenIssue` is passed in by the caller, as issues live outside the case
 
 ### prior-mammograms.js
 
@@ -529,7 +557,7 @@ Each appointment needs two independent reads:
 
 ### Reading Metadata
 
-`getReadingMetadata(readingCase, settings)` calculates (computed on demand, not stored):
+`getReadingMetadata(readingCase, settings, issuePeriods)` calculates (computed on demand, not stored):
 
 - `readCount` - Total reads
 - `uniqueReaderCount` - Different readers
@@ -553,19 +581,26 @@ Use in templates: `{% set allReads = appointment | getReadsAsArray %}`
 
 Reading behavior is configured via:
 
+The complex reading dashboard settings modal controls the default session size
+for both reading and arbitration, and the global dark-mode preference.
+
 **User settings** (in `data.settings.reading`):
 
 - `confirmNormal` - Require confirmation for normal results
 - `confirmTechnicalRecall`, `confirmRecallForAssessment` - Require confirmation for those opinions
 - `showRemaining` - Show remaining counts
 - `autoOpenPacsViewer` - Auto-open PACS viewer when entering reading workflow (once per session)
+- `pacsScreens` - PACS viewer screens: `'two'` (default, a window per monitor) | `'one'` (one landscape window). See [pacs-viewer.md](pacs-viewer.md#screens)
+- `pacsPriorsLayout` - PACS viewer Priors layout: `'side'` (default, current on screen 1, prior on screen 2) | `'top'` (prior above current). See [pacs-viewer.md](pacs-viewer.md#layouts-hanging-protocol)
+- `pacsCurrentLayout` - PACS viewer Current layout: `'by-breast'` (default, a breast per screen) | `'by-view'` (CCs on one screen, MLOs on the other). See [pacs-viewer.md](pacs-viewer.md#layouts-hanging-protocol)
 - `enableOpinionDelay` - Enforce lockout period before shortcuts/buttons become active
 - `annotationsMode` - Annotation UI variant: `'without-images'` | `'with-images-simple'` (default) | `'with-images'` | `'with-images-progressive'`
-- `indexLayout` - Reading dashboard layout: `'simple'` (default) | `'complex'`
 - `secondReaderComparison` - When to show compare page: `'early'` | `'late'` | `'off'` (default)
 - `compareWhen` - Which cases trigger compare: `'non_normal'` (default) | `'discordant_only'`
 - `lazySessions` - Build sessions lazily one case at a time: `'true'` (default) | `'false'`
-- `defaultSessionSize` - Default session size (default: 25)
+- `defaultSessionSize` - Default session size for reading and arbitration
+  sessions (default: 25; dashboard options: 10, 25, 50 or 100)
+- `mammogramImageSource` - Mammogram images: `'diagrams'` | `'real'` (real only takes effect when a pack is present; see [mammogram-images.md](mammogram-images.md)). Defaults to `config.reading.mammogramImageSource`
 
 **Arbitration settings** (in `settings.reading.arbitration`):
 
@@ -580,7 +615,7 @@ Reading behavior is configured via:
 
 - `priorityThreshold` - Days until "due soon"
 - `urgentThreshold` - Days until "urgent"
-- `mammogramImageSource` - Image source: `'diagrams'` or `'real'`
+- `mammogramImageSource` - Default for the `mammogramImageSource` setting: `'diagrams'` or `'real'` (`MAMMOGRAM_IMAGE_SOURCE`)
 - `mammogramViewOrder` - View display order: `'cc-first'` or `'mlo-first'`
 - `mammogramTagWeights` - Distribution weights for image set tags (normal/abnormal/indeterminate/technical)
 
@@ -631,21 +666,29 @@ Prior mammograms are generated at seed time in `appointment-generator.js` using 
 - Within a session, awaiting-priors cases show their status on `/existing-read`
 - `/reading/priors` is a management view (for co-ordinators) showing all pending requests filterable by status
 - Readers can undo their own `pending` requests via `/undo-priors`
+- The priors dashboard's rows link to the case's priors tab (`/reading/cases/:caseId/priors`); the row cells and their in-place update script are shared includes under `_includes/priors/`
 
 ---
 
-## Deferred cases
+## Issues in reading
 
-A reader can defer a case out of the reading queue (for example to raise it with a colleague) rather than skip or read it.
+An open issue on a case's episode holds the case out of reading and arbitration until someone resolves it. Issues are their own collection, not a field on the case: see [issues.md](issues.md) for the model and where else they are raised and shown. Reading asks `hasOpenIssue` of the episode, so an issue raised at the appointment or on the episode page holds the case too.
 
-- Deferral is stored on the reading case: `readingCase.deferral = { deferredAt, deferredBy, reason }`
-- Deferring removes any existing read by that user — a deferral withdraws a prior opinion
-- `isCaseDeferred(readingCase)` (in `lib/utils/reading-cases.js`) checks for an active deferral
-- `getDeferredCases(data)` / `getResolvedDeferrals(data)` (in `lib/utils/reading.js`) build the lists the deferred cases page shows
-- Deferred cases are excluded from reading; `/reading/deferred` lists them, and a deferral can be undone (via `/reading/deferred/undo` or the per-case `/undo-defer` route), returning the case to the queue
-- The workflow's `defer-case.html` step collects an optional reason (`deferralReason`)
-- The deferred list's cards link to the reading case page (`/reading/cases/:caseId`), which shows the deferral and offers the unflag action itself (`/reading/deferred/undo` accepts a `returnTo` path)
-- Similarly the priors dashboard's rows link to the case's priors tab (`/reading/cases/:caseId/priors`); the row cells and their in-place update script are shared includes under `_includes/priors/`
+### Raising an issue during reading
+
+"Raise an issue" on the opinion and arbitration outcome pages opens `workflow/raise-issue.html` (in a modal where modals are on). It works like giving an opinion:
+
+- It is the reader's outcome for the case. `raise-issue-answer` withdraws any decision already given in the session (`withoutRead`: the user's read, or the arbitration outcome in an arbitration session), then creates the issue with `raisedFrom: 'reading'`, linked to the case and its appointment, episode and participant
+- The session counts the case as settled for that reader, takes it off the skipped list, tops up and moves on to the next readable case (or the skipped-case review, session overview or no-more-cases page), with an "Issue raised" banner on the next case
+- `/existing-read` shows the issue in place of an opinion. The person who raised it can "Withdraw issue", which resolves it as `raised_in_error` and returns the case to reading
+- If the second reader raises it, the first read stays on the case untouched
+
+### While the issue is open
+
+- **Reading and arbitration**: `canUserReadAppointment`, session top-up and `filterAppointmentsByNeedsArbitration` skip the case. In a session it counts towards the target (`openIssueCount` in `getSessionReadingProgress`) and the overview row shows the `has_issue` tag
+- **Case list**: the case keeps its state and stage, and shows under the "Issues and priors" filter as "Has an open issue", alongside awaiting priors
+- **Finalisation**: auto-finalisation is paused. The window resumes after resolution rather than jumping: time held by an open issue does not count, so a read with 55 minutes left when the issue was raised has 55 minutes once it is resolved. Manual finalisation is blocked and the finalise actions are hidden, because concluding the case would close the episode
+- **Pages**: the reading case page, its priors tab and every reading workflow page show the open-issues callout. The reading dashboard shows a count of held cases linking to `/review/issues`
 
 ---
 
@@ -657,7 +700,7 @@ The mammogram viewer simulates a PACS viewer on a separate monitor, displaying m
 
 - **BroadcastChannel API**: Communication between reading pages and viewer window (channel: `mammogram-viewer`)
 - **Image selection utility**: `app/lib/utils/mammogram-images.js` - weighted seeded random selection based on appointment ID
-- **Viewer page**: `app/views/reading/mammogram-viewer.html` - standalone dark-themed page with 2×2 grid
+- **Viewer page**: `app/views/reading/mammogram-viewer.html` - standalone dark-themed page showing layouts across one or two screens
 
 Reading workflow pages broadcast participant/image data to the viewer via `BroadcastChannel` (`mammogram-channel.js`). The viewer updates on each navigation; a ping/pong mechanism prevents duplicate windows from opening. A `clear` message is sent when leaving the workflow. The viewer can be opened manually (header nav link) or automatically on workflow entry if `autoOpenPacsViewer` is enabled.
 
@@ -667,5 +710,5 @@ Image sets are in `app/assets/images/mammogram-diagrams/` with a `manifest.json`
 
 - `app/lib/utils/mammogram-images.js` - Weighted seeded image selection
 - `app/assets/javascript/mammogram-channel.js` - BroadcastChannel communication
-- `app/views/reading/mammogram-viewer.html` - Standalone viewer page (dark theme, 2×2 grid)
+- `app/views/reading/mammogram-viewer.html` - Standalone viewer page (dark theme, layouts across one or two screens)
 - `app/assets/images/mammogram-diagrams/manifest.json` - Image set metadata

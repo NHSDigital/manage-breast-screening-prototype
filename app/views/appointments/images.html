@@ -1,10 +1,13 @@
-
+{# app/views/appointments/images.html #}
 {% extends 'layout-appointment.html' %}
+
+{% from "_includes/issues/raise-link.njk" import raiseIssueLink with context %}
 
 {% set gridColumn = "nhsuk-grid-column-full" %}
 
 {% set showNavigation = true %}
 {% set activeTab = 'images' %}
+{% set pageName = "Images" %}
 {% set allowEdits = false %}
 
 {% block pageContent %}
@@ -13,7 +16,7 @@
   {% set mammogramViews = appointment.mammogramData.views | getObjectValues %}
   {% set machineRoom = appointment.mammogramData.machineRoom %}
   {% set isManualEntry = appointment.mammogramData.isManualEntry %}
-  {% set mammogramImages = getImagesForAppointment(appointmentId, "diagrams", { appointment: appointment }) %}
+  {% set mammogramImages = getImagesForAppointment(appointmentId, getMammogramImageSource("screening"), { appointment: appointment }) %}
 
   {# Only show image thumbnails for automatic entry #}
   {% if not isManualEntry %}
@@ -27,11 +30,20 @@
   {% endset %}
 
   {{ card({
-    heading: "Mammogram details",
-    headingLevel: "2",
+    heading: {
+      text: "Mammogram details",
+      level: 2
+    },
     feature: true,
     descriptionHtml: mammogramDetailsHtml
   }) }}
+
+  {# The workflow side navigation has its own raise link #}
+  {% if not isAppointmentWorkflow %}
+    {{ raiseIssueLink("appointment", {
+      text: "Report a problem with these images"
+    }) }}
+  {% endif %}
 
 {% endblock %}
 

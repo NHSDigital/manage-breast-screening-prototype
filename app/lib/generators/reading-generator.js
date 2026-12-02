@@ -8,9 +8,11 @@ const { buildRead } = require('../utils/reading-cases')
 const {
   getSetById,
   getResolvedAnnotations,
-  getImageSetForAppointment
+  getImageSetForAppointment,
+  getMammogramImageSource
 } = require('../utils/mammogram-images')
 const generateId = require('../utils/id-generator')
+const { getImagedSides, getTakenViews } = require('../utils/expected-views')
 
 // Default alignment probability - how often reads match the image set's tag
 // This can be overridden by seed data profile settings
@@ -101,7 +103,9 @@ const generateSingleRead = (
   options = {}
 ) => {
   const setId = appointment.mammogramData?.selectedSetId
-  const set = setId ? getSetById(setId, 'diagrams') : null
+  const set = setId
+    ? getSetById(setId, getMammogramImageSource('screening'))
+    : null
 
   // Determine the opinion
   let opinion
@@ -173,6 +177,53 @@ const generateSingleRead = (
     const { left, right } = generateAbnormalData(appointment, set)
     read.left = left
     read.right = right
+  }
+
+  return limitReadToImagedBreasts(read, appointment)
+}
+
+/**
+ * Keep a generated read to the breasts and views that were imaged, as a
+ * reader can't give an opinion on a breast with no images, for example after
+ * a mastectomy
+ */
+const limitReadToImagedBreasts = (read, appointment) => {
+  const imagedSides = getImagedSides(appointment.mammogramData)
+  if (imagedSides.length === 0 || imagedSides.length === 2) return read
+
+  for (const side of ['left', 'right']) {
+    if (!imagedSides.includes(side)) delete read[side]
+  }
+
+  if (read.technicalRecall?.views) {
+    const takenViews = getTakenViews(appointment.mammogramData)
+    const views = Object.fromEntries(
+      Object.entries(read.technicalRecall.views).filter(([code]) =>
+        takenViews.includes(code)
+      )
+    )
+    if (Object.keys(views).length === 0) {
+      views[faker.helpers.arrayElement(takenViews)] = {
+        reason: faker.helpers.arrayElement(TECHNICAL_RECALL_REASONS),
+        additionalDetails: ''
+      }
+    }
+    read.technicalRecall = { ...read.technicalRecall, views }
+  }
+
+  // A recall for assessment needs an abnormal breast among those imaged
+  if (read.opinion === 'recall_for_assessment') {
+    const imagedSide = imagedSides[0]
+    if (read[imagedSide]?.breastAssessment !== 'abnormal') {
+      read[imagedSide] = {
+        ...read[imagedSide],
+        breastAssessment: 'abnormal',
+        annotations: [
+          ...(read[imagedSide]?.annotations || []),
+          generatePlaceholderAnnotation(imagedSide, null)
+        ]
+      }
+    }
   }
 
   return read
@@ -413,10 +464,11 @@ const addRead = (readingCase, appointment, reader, timestamp, options = {}) => {
     timestamp
   })
 
-  // A read old enough would have been finalised by now, so record it as such.
-  // Recent reads stay unfinalised - they are what the finalisation flow (and
-  // the awaiting_finalisation state) has to work on.
-  if (dayjs(timestamp).isBefore(dayjs().subtract(24, 'hour'))) {
+  // A read more than a couple of hours old would have been finalised by now -
+  // by hand at the end of its session, or by the finalisation delay - so
+  // record it as such. Recent reads stay unfinalised - they are what the
+  // finalisation flow (and the awaiting_finalisation state) has to work on.
+  if (dayjs(timestamp).isBefore(dayjs().subtract(2, 'hour'))) {
     read.finalisedAt = dayjs(timestamp)
       .add(faker.number.int({ min: 15, max: 45 }), 'minute')
       .toISOString()
@@ -495,7 +547,7 @@ const pickSecondOpinion = (
  */
 const getAppointmentSet = (appointment) => {
   const setId = appointment?.mammogramData?.selectedSetId
-  return setId ? getSetById(setId, 'diagrams') : null
+  return setId ? getSetById(setId, getMammogramImageSource('screening')) : null
 }
 
 // What the images look like behind an arbitration case. Most disagreements
@@ -560,10 +612,14 @@ const assignArbitrationImageSets = (appointments, limit) => {
     // Anything past the wanted mix keeps the set it was given
     if (!tag || !appointment.mammogramData) return
 
-    const set = getImageSetForAppointment(appointment.id, 'diagrams', {
-      appointment,
-      tag
-    })
+    const set = getImageSetForAppointment(
+      appointment.id,
+      getMammogramImageSource('screening'),
+      {
+        appointment,
+        tag
+      }
+    )
 
     if (set) appointment.mammogramData.selectedSetId = set.id
   })
@@ -1051,13 +1107,32 @@ const generateReadingData = (
           ? firstRead.opinion
           : pickSecondOpinion(firstRead, 0, getAppointmentSet(appointment))
 
-      addRead(
+      const secondRead = addRead(
         readingCase,
         appointment,
         thirdReader,
         dayjs().subtract(minutesAgo, 'minute').toISOString(),
         { forceOpinion: opinion, alignmentProbability }
       )
+
+      // A disagreement only reaches arbitration once both reads are finalised -
+      // by hand, where reads don't finalise themselves. Finalising records the
+      // release into the backlog, as finaliseReadOnCase does. The issue
+      // generator raises issues on the oldest of these, so the backlog has
+      // blocked rows as well as ones an arbitration session can offer.
+      if (secondRead.opinion !== firstRead.opinion) {
+        const finalisedAt = dayjs(secondRead.timestamp)
+          .add(faker.number.int({ min: 2, max: 10 }), 'minute')
+          .toISOString()
+        readingCase.reads.forEach((read) => {
+          read.finalisedAt = read.finalisedAt || finalisedAt
+          read.finalisedBy = read.finalisedBy || read.readerId
+        })
+        readingCase.arbitration = {
+          releasedAt: finalisedAt,
+          releasedBy: thirdReader.id
+        }
+      }
 
       minutesAgo -= 3
       count++
@@ -1066,93 +1141,6 @@ const generateReadingData = (
     console.log(
       `Added ${count} discordant second reads from clinics 5-6 for arbitration`
     )
-  }
-
-  // A COUPLE OF DEFERRED ARBITRATION CASES: discordant and released into the
-  // arbitration backlog, then deferred by an arbitrator. These stay in
-  // arbitration - deferral holds a case up without moving it back a stage - so
-  // they count towards the backlog while being blocked from an arbitration
-  // session.
-  if (clinics.length >= 7) {
-    const arbitrationDeferralReasons = [
-      'LCC and RCC images swapped. Needs correcting on PACS',
-      'Images appear to be from a different patient. Needs checking.'
-    ]
-
-    const deferredArbitrationCandidates = [clinics[5], clinics[6]]
-      .flatMap((clinic) => clinic.appointments)
-      .filter((appointment) => {
-        const readingCase = casesByAppointmentId.get(appointment.id)
-        if (!readingCase || readingCase.deferral) return false
-        const reads = readingCase.reads || []
-        // Two discordant reads - the shape that sends a case to arbitration
-        return reads.length === 2 && reads[0].opinion !== reads[1].opinion
-      })
-      .slice(0, 2)
-
-    deferredArbitrationCandidates.forEach((appointment, index) => {
-      const readingCase = casesByAppointmentId.get(appointment.id)
-
-      // Everything here follows the later read - a case can't be finalised,
-      // released or deferred before it was read
-      const lastReadAt = readingCase.reads
-        .map((read) => dayjs(read.timestamp))
-        .sort((a, b) => b.valueOf() - a.valueOf())[0]
-
-      const releasedAt = lastReadAt.add(5, 'minute').toISOString()
-
-      // Both original reads must be finalised for the case to have reached
-      // arbitration in the first place
-      readingCase.reads.forEach((read) => {
-        read.finalisedAt = read.finalisedAt || releasedAt
-        read.finalisedBy = read.finalisedBy || read.readerId
-      })
-
-      readingCase.arbitration = {
-        releasedAt,
-        releasedBy: secondReader.id
-      }
-
-      readingCase.deferral = {
-        deferredAt: lastReadAt.add(20 + index * 5, 'minute').toISOString(),
-        deferredBy: thirdReader.id,
-        reason: arbitrationDeferralReasons[index]
-      }
-    })
-
-    console.log(
-      `Deferred ${deferredArbitrationCandidates.length} cases already in arbitration`
-    )
-  }
-
-  // A COUPLE OF DEFERRED CASES: deferred by a reader with a reason, so the
-  // deferred list and the case view's deferral detail have real data behind
-  // them. Drawn from clinics[8]'s unread remainder, matching how deferral
-  // works in the flow (deferring after an opinion withdraws the read).
-  if (clinics.length >= 9) {
-    const clinic = clinics[8]
-    const deferralReasons = [
-      'Waiting for prior imaging to be uploaded',
-      'Needs discussion with colleague before reading'
-    ]
-
-    clinic.appointments
-      .filter((appointment) => !readAppointmentIds.has(appointment.id))
-      .slice(0, 2)
-      .forEach((appointment, index) => {
-        const readingCase = casesByAppointmentId.get(appointment.id)
-        if (!readingCase) return
-
-        readingCase.deferral = {
-          deferredAt: dayjs()
-            .subtract(3 + index, 'hour')
-            .toISOString(),
-          deferredBy: secondReader.id,
-          reason: deferralReasons[index]
-        }
-      })
-
-    console.log('Deferred 2 unread cases')
   }
 
   console.log(

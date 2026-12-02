@@ -19,20 +19,30 @@ Reference for people and coding assistants working on the prototype. The always-
 - [data-conventions.md](data-conventions.md) - the shared read-only seed data, working copies, update helpers, episodes and reading cases. Read before reading or changing participant, clinic, appointment or episode data.
 - [utils-filter-reference.md](utils-filter-reference.md) - generated list of every helper and Nunjucks filter. Check before writing data or display logic. Regenerate with `npm run docs`.
 - [data-generator-reference.md](data-generator-reference.md) - how seed data is generated and how to add or change a generator.
-- [medical-information-generator.md](medical-information-generator.md) - how medical history, symptoms, breast density factors and other medical information are generated and stored.
+- [medical-information-generator.md](medical-information-generator.md) - how medical history, symptoms, HRT, pregnancy and breastfeeding, and other medical information are generated and stored.
+- [issues.md](issues.md) - issues raised on a participant's record or images: the model, where they are raised and shown, what an open issue holds up, and the Review pages.
 
 ## Image reading
 
 - [image-reading.md](image-reading.md) - the reading section: sessions, cases, reads, arbitration, routes, layouts and data.
 - [pacs-viewer.md](pacs-viewer.md) - the simulated PACS viewer window and the mammogram image sets.
+- [mammogram-images.md](mammogram-images.md) - how appointments get their images, where images are shown, annotations, and the real images being added. Read before changing image sets or bringing in real images.
+
+## Project components
+
+- [components.md](components.md) - generated list of the project's own components, and when to use each rather than the NHS version. Regenerate with `npm run docs`.
+- [sass-modifiers.md](sass-modifiers.md) - project modifier classes that can be added to components.
 
 ## NHS Frontend
 
-- [nhs-frontend-component-reference.md](nhs-frontend-component-reference.md) - every NHS.UK Frontend macro with parameters and examples. Generated; use the table of contents.
-- [nhs-frontend-sass-reference.md](nhs-frontend-sass-reference.md) - every Sass mixin, function and variable. Generated; use the table of contents.
+- [nhsuk-frontend/index.md](nhsuk-frontend/index.md) - every NHS.UK Frontend component, with one file each for parameters and examples. Generated.
+- [nhsuk-frontend/utility-classes.md](nhsuk-frontend/utility-classes.md) - every `nhsuk-u-` class. Generated.
+- [nhsuk-frontend/sass-reference.md](nhsuk-frontend/sass-reference.md) - every Sass mixin, function and variable. Generated; use the table of contents.
 
 The conventions for using them are in `.github/instructions/nhs-frontend-guide.instructions.md` and `.github/instructions/nhs-prototype-kit-guide.instructions.md`.
 
-## Testing
+## Testing and review
 
 - [testing.md](testing.md) - the smoke suite (lint, route sweep, Playwright journeys), what it covers and how to add to it.
+- [review-checklist.md](review-checklist.md) - what to check before a change is merged, how to spot each problem in a diff, and past examples. Copilot's `review-changes` skill runs it.
+- [working-with-copilot.md](working-with-copilot.md) - how to use Copilot on this repo: one task per chat, reviewing before a pull request, and opening one.

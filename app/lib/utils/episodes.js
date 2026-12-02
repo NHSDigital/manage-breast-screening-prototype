@@ -9,10 +9,15 @@
 // back, because that means going through the episode.
 
 const dataStore = require('../data-store')
+const { recordChange } = require('../shared-data')
 const { getAppointment } = require('./appointment-data.js')
 const { getClinic } = require('./clinics.js')
 const { formatMonthYear } = require('./dates.js')
 const { isActive } = require('./status.js')
+const {
+  withRealImageReads,
+  withoutRealImageReads
+} = require('./real-image-reads.js')
 const {
   buildReadingCase,
   getReadingCases,
@@ -106,7 +111,10 @@ const EPISODE_STAGE_BY_READING_OUTCOME = {
  * @returns {boolean} True if this appointment produced images
  */
 const appointmentProducedImages = (appointment) => {
-  return EPISODE_STAGE_BY_APPOINTMENT_STATUS[appointment?.status]?.stage === 'reading'
+  return (
+    EPISODE_STAGE_BY_APPOINTMENT_STATUS[appointment?.status]?.stage ===
+    'reading'
+  )
 }
 
 /**
@@ -126,7 +134,10 @@ const buildMammogramEntry = (appointment, clinic) => {
   const views = appointment.mammogramData?.views || {}
 
   return {
-    takenDate: appointment.timing?.actualStartTime || appointment.timing?.startTime || null,
+    takenDate:
+      appointment.timing?.actualStartTime ||
+      appointment.timing?.startTime ||
+      null,
     appointmentId: appointment.id,
     breastScreeningUnitId: clinic?.breastScreeningUnitId || null,
     locationId: clinic?.locationId || null,
@@ -135,7 +146,7 @@ const buildMammogramEntry = (appointment, clinic) => {
 }
 
 /**
- * Record a changed episode so it persists for this session
+ * Record a changed episode so it persists across requests
  *
  * Mirrors recordAppointmentChange: the episodes array attached to `data` is rebuilt
  * from the shared store every request, so only records written into
@@ -145,16 +156,16 @@ const buildMammogramEntry = (appointment, clinic) => {
  * @param {object} episode - Whole replacement episode record
  */
 const recordEpisodeChange = (data, episode) => {
-  if (data._changes?.episodes) {
-    data._changes.episodes[episode.id] = episode
-  }
+  // Seeded reads shown with real case markers are saved as they were
+  recordChange(data, 'episodes', withoutRealImageReads(episode))
 }
 
 /**
  * Get an episode by ID
  *
  * Session changes first, then the shared store's id index, then a scan of
- * data.episodes for records that exist only in the passed data.
+ * data.episodes for records that exist only in the passed data. While real
+ * images are on, seeded reads mark the real case (see withRealImageReads).
  *
  * @param {object} data - Session data
  * @param {string} episodeId - Episode ID
@@ -163,12 +174,56 @@ const recordEpisodeChange = (data, episode) => {
 const getEpisode = (data, episodeId) => {
   if (!episodeId) return null
 
-  return (
+  return withRealImageReads(
+    data,
     data._changes?.episodes?.[episodeId] ??
-    dataStore.state.episodesById.get(episodeId) ??
-    data.episodes?.find((episode) => episode.id === episodeId) ??
-    null
+      dataStore.state.episodesById.get(episodeId) ??
+      data.episodes?.find((episode) => episode.id === episodeId) ??
+      null
   )
+}
+
+/**
+ * Whether an appointment's episode is the participant's first screening -
+ * shown as the "New" tag and "New to screening" filter on the clinic list
+ *
+ * @param {object} appointment - Appointment with an episodeId
+ * @param {object} data - Session data
+ * @returns {boolean} True if the appointment's episode is a first screening
+ */
+const isFirstScreening = (appointment, data) =>
+  Boolean(getEpisode(data, appointment?.episodeId)?.isFirstScreening)
+
+/**
+ * Whether an appointment's episode is the participant's last routine
+ * screening - shown as the "Final" tag and "Final screening invite" filter on
+ * the clinic list
+ *
+ * @param {object} appointment - Appointment with an episodeId
+ * @param {object} data - Session data
+ * @returns {boolean} True if the appointment's episode is a last screening
+ */
+const isLastScreening = (appointment, data) =>
+  Boolean(getEpisode(data, appointment?.episodeId)?.isLastScreening)
+
+/**
+ * Get a participant's screening programme status based on their episodes
+ *
+ * Returns 'new' if the participant's current or only episode is their first
+ * screening, 'final' if it is their last routine screening, or null if
+ * neither category applies (hidden when null)
+ *
+ * @param {object} data - Session data
+ * @param {string} participantId - Participant ID
+ * @returns {string | null} 'new', 'final', or null
+ */
+const getParticipantScreeningProgrammeStatus = (data, participantId) => {
+  const episodes = getEpisodesForParticipant(data, participantId)
+  const episode = getCurrentEpisode(data, participantId) || episodes.at(-1)
+  if (episode?.isFirstScreening) return 'new'
+  if (episode?.isLastScreening) return 'final'
+
+  return null
 }
 
 /**
@@ -273,7 +328,9 @@ const getReadingCaseById = (data, caseId) => {
   const episode = episodeId
     ? getEpisode(data, episodeId)
     : Object.values(data._changes?.episodes || {}).find((candidate) =>
-        getReadingCases(candidate).some((readingCase) => readingCase.id === caseId)
+        getReadingCases(candidate).some(
+          (readingCase) => readingCase.id === caseId
+        )
       )
 
   if (!episode) return null
@@ -313,11 +370,19 @@ const getEpisodeReadingCase = (episode) => {
  *
  * @param {object} episode - Episode object
  * @param {object} [settings] - Site settings object (data.settings)
+ * @param {Array} [issuePeriods] - When the episode had an open issue (see
+ *   getOpenIssuePeriods in issues.js)
  * @returns {string | null} The outcome, or null while reading is under way
  */
-const getEpisodeReadingOutcome = (episode, settings = {}) => {
+const getEpisodeReadingOutcome = (
+  episode,
+  settings = {},
+  issuePeriods = []
+) => {
   const latestCase = getLatestReadingCase(episode)
-  return latestCase ? getReadingCaseOutcome(latestCase, settings) : null
+  return latestCase
+    ? getReadingCaseOutcome(latestCase, settings, issuePeriods)
+    : null
 }
 
 /**
@@ -551,7 +616,7 @@ const getEpisodeOutcomeTagColour = (outcome) => {
 }
 
 /**
- * Update an episode, persisting the change for this session.
+ * Update an episode, persisting the change across requests.
  *
  * Build a whole replacement record - never mutate the one you read, it's
  * frozen (see docs/data-conventions.md).
@@ -656,7 +721,9 @@ const syncEpisodeMammogramsForAppointment = (data, appointment) => {
   if (!episode) return null
 
   const existing = episode.mammograms || []
-  const otherEntries = existing.filter((entry) => entry.appointmentId !== appointment.id)
+  const otherEntries = existing.filter(
+    (entry) => entry.appointmentId !== appointment.id
+  )
 
   if (!appointmentProducedImages(appointment)) {
     // No images from this appointment - drop its entry if it had one
@@ -694,7 +761,8 @@ const advanceEpisodeForAppointmentStatus = (data, appointment) => {
   const episode = getEpisode(data, appointment.episodeId)
   if (!episode) return null
 
-  const latestAppointmentId = episode.appointmentIds?.[episode.appointmentIds.length - 1]
+  const latestAppointmentId =
+    episode.appointmentIds?.[episode.appointmentIds.length - 1]
   if (latestAppointmentId && latestAppointmentId !== appointment.id) return null
 
   const destination = EPISODE_STAGE_BY_APPOINTMENT_STATUS[appointment.status]
@@ -740,6 +808,9 @@ module.exports = {
   appointmentProducedImages,
   buildMammogramEntry,
   getEpisode,
+  isFirstScreening,
+  isLastScreening,
+  getParticipantScreeningProgrammeStatus,
   getEpisodesForParticipant,
   getCurrentEpisode,
   getEpisodeAppointments,

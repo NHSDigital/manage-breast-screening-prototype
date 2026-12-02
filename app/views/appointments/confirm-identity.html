@@ -1,4 +1,4 @@
-{# app/views/appointments/identity #}
+{# app/views/appointments/confirm-identity.html #}
 
 {% extends 'layout-appointment.html' %}
 
@@ -10,7 +10,7 @@
 
 {% set referrerChain = currentUrl %}
 
-{% set formAction = "./review-medical-information" | getReturnUrl(referrerChain) %}
+{% set formAction = "./confirm-identity-answer" %}
 
 {% block pageContent %}
 
@@ -25,7 +25,7 @@
     <div class="nhsuk-form-group">
       {{ button({
         text: "Confirm identity" if appointment.workflowStatus['confirm-identity'] != 'completed' else "Next section",
-        classes: "nhsuk-u-margin-bottom-0"
+        classes: "nhsuk-u-margin-bottom-1"
       }) }}
     </div>
   {% endset %}
@@ -48,7 +48,9 @@
     
 
 
-    {% call appSummaryList() %}
+    {% call appSummaryList({
+      lastRowBorder: false
+    }) %}
       {% include "_includes/summary-lists/rows/nhs-number.njk" %}
       {% include "_includes/summary-lists/rows/full-name.njk" %}
       {# {% include "_includes/summary-lists/rows/gender.njk" %} #}
@@ -56,8 +58,8 @@
       {% include "_includes/summary-lists/rows/address.njk" %}
       {% include "_includes/summary-lists/rows/phone-numbers.njk" %}
       {% include "_includes/summary-lists/rows/email.njk" %}
-      {% set noBorder = true %}
       {% include "_includes/summary-lists/rows/ethnicity.njk" %}
+      {% include "_includes/summary-lists/rows/screening-status.njk" %}
       {# {% include "_includes/summary-lists/rows/gp.njk" %} #}
     {% endcall %}
   {% endcall %}

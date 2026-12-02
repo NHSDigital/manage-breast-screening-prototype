@@ -1,3 +1,4 @@
+// app/assets/sass/components/_modal.scss
 @use "nhsuk-frontend/dist/nhsuk/core" as *;
 
 $app-modal-width: 900px !default;
@@ -152,6 +153,6 @@ body.app-modal-open {
   margin-bottom: 0;
 
   .nhsuk-button:last-of-type {
-    margin-bottom: 0;
+    margin-bottom: $nhsuk-button-shadow-size;
   }
 }

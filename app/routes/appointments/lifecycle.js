@@ -6,7 +6,7 @@
 // episode along (see updateAppointmentStatus).
 
 const {
-  getFullName,
+  getShortName,
   saveTempParticipantToParticipant
 } = require('../../lib/utils/participants')
 const {
@@ -14,146 +14,162 @@ const {
   saveTempAppointmentToAppointment,
   updateAppointmentData
 } = require('../../lib/utils/appointment-data')
-const { updateAppointmentStatus } = require('../../lib/utils/appointment-status')
+const {
+  updateAppointmentStatus
+} = require('../../lib/utils/appointment-status')
 const {
   getReturnUrl,
   urlWithReferrer,
   modalBreakout
 } = require('../../lib/utils/referrers')
-const { captureSessionEndTime } = require('./shared')
+const {
+  OTHER_REASON,
+  PERMANENT_EXCLUSION,
+  getBilateralMastectomySuccessMessage
+} = require('../../lib/utils/mastectomy')
+const {
+  changeImagesTakenBy,
+  recordAppointmentDiscarded,
+  recordAppointmentPaused,
+  recordAppointmentResumed,
+  recordAppointmentStarted,
+  recordIdentityConfirmed,
+  recordImagingAuthorised
+} = require('../../lib/utils/appointment-attribution')
+const { formatUserName } = require('../../lib/utils/users')
+const { hasMissingExpectedViews } = require('../../lib/utils/expected-views')
+
+/**
+ * Save the work done so far and pause the appointment. Whoever pauses it
+ * stays its owner.
+ *
+ * @param {object} data - Session data
+ * @param {string} appointmentId - Appointment ID
+ */
+const pauseAppointment = (data, appointmentId) => {
+  saveTempAppointmentToAppointment(data)
+  saveTempParticipantToParticipant(data)
+
+  updateAppointmentStatus(data, appointmentId, 'paused')
+  recordAppointmentPaused(data, appointmentId)
+
+  delete data.appointment
+  delete data.participant
+}
 
 module.exports = (router) => {
   // Main route for starting a new appointment
-  router.get('/clinics/:clinicId/appointments/:appointmentId/start', (req, res) => {
-    const data = req.session.data
-    const appointment = getAppointment(data, req.params.appointmentId)
-    const currentUser = data.currentUser
-    const returnTo = req.query.returnTo // Used by /index so we can 'start' an appointment but then go to a different page.
-    delete data.returnTo // Clean up session - we're using query string explicitly here
+  router.get(
+    '/clinics/:clinicId/appointments/:appointmentId/start',
+    (req, res) => {
+      const data = req.session.data
+      const appointment = getAppointment(data, req.params.appointmentId)
+      const currentUser = data.currentUser
+      const returnTo = req.query.returnTo // Used by /index so we can 'start' an appointment but then go to a different page.
+      delete data.returnTo // Clean up session - we're using query string explicitly here
 
-    console.log(
-      `Starting appointment for appointment ${req.params.appointmentId} by user ${currentUser.id}`
-    )
+      console.log(
+        `Starting appointment for appointment ${req.params.appointmentId} by user ${currentUser.id}`
+      )
 
-    // Only allow starting appointments that haven't been started yet (scheduled or checked in, not paused or already in progress)
-    if (
-      appointment?.status === 'scheduled' ||
-      appointment?.status === 'checked_in'
-    ) {
-      // Update status to in progress
-      updateAppointmentStatus(data, req.params.appointmentId, 'in_progress')
+      // Only allow starting appointments that haven't been started yet (scheduled or checked in, not paused or already in progress)
+      if (
+        appointment?.status === 'scheduled' ||
+        appointment?.status === 'checked_in'
+      ) {
+        updateAppointmentStatus(data, req.params.appointmentId, 'in_progress', {
+          useSavedAppointment: true
+        })
+        recordAppointmentStarted(data, req.params.appointmentId)
+      }
 
-      // Store session details
-      updateAppointmentData(data, req.params.appointmentId, {
-        sessionDetails: {
-          startedAt: new Date().toISOString(),
-          startedBy: currentUser.id,
-          pausedAt: null,
-          pausedBy: null,
-          authors: []
-        }
-      })
+      // Parse and apply workflow status from query parameters
+      // This lets links in index.njk pre-complete certain sections
+      // Look for parameters like appointment[workflowStatus][section]=completed
+      if (req.query.appointment && req.query.appointment.workflowStatus) {
+        const workflowUpdates = req.query.appointment.workflowStatus
+        console.log('Applying workflow status updates:', workflowUpdates)
+
+        updateAppointmentData(data, req.params.appointmentId, {
+          workflowStatus: workflowUpdates
+        })
+      }
+
+      // Determine redirect destination
+      // This lets us deep link in to the flow whilst still going through this setup route
+      const defaultDestination = `/clinics/${req.params.clinicId}/appointments/${req.params.appointmentId}/confirm-identity`
+      const finalDestination = returnTo
+        ? `/clinics/${req.params.clinicId}/appointments/${req.params.appointmentId}/${returnTo}`
+        : defaultDestination
+
+      // Preserve all query string parameters except the ones consumed above.
+      // appointment[workflowStatus][...] arrives as a parsed object, so leaving it in
+      // would re-serialise as appointment=[object Object]
+      // Todo: could a library do this for us?
+      const queryParams = { ...req.query }
+      delete queryParams.returnTo
+      delete queryParams.appointment
+      const queryString = Object.keys(queryParams).length
+        ? '?' +
+          Object.entries(queryParams)
+            .map(([key, value]) =>
+              Array.isArray(value)
+                ? value
+                    .map(
+                      (v) =>
+                        `${encodeURIComponent(key)}=${encodeURIComponent(v)}`
+                    )
+                    .join('&')
+                : `${encodeURIComponent(key)}=${encodeURIComponent(value)}`
+            )
+            .join('&')
+        : ''
+
+      res.redirect(finalDestination + queryString)
     }
-
-    // Parse and apply workflow status from query parameters
-    // This lets links in index.njk pre-complete certain sections
-    // Look for parameters like appointment[workflowStatus][section]=completed
-    if (req.query.appointment && req.query.appointment.workflowStatus) {
-      const workflowUpdates = req.query.appointment.workflowStatus
-      console.log('Applying workflow status updates:', workflowUpdates)
-
-      updateAppointmentData(data, req.params.appointmentId, {
-        workflowStatus: workflowUpdates
-      })
-    }
-
-    // Determine redirect destination
-    // This lets us deep link in to the flow whilst still going through this setup route
-    const defaultDestination = `/clinics/${req.params.clinicId}/appointments/${req.params.appointmentId}/confirm-identity`
-    const finalDestination = returnTo
-      ? `/clinics/${req.params.clinicId}/appointments/${req.params.appointmentId}/${returnTo}`
-      : defaultDestination
-
-    // Preserve all query string parameters except the ones consumed above.
-    // appointment[workflowStatus][...] arrives as a parsed object, so leaving it in
-    // would re-serialise as appointment=[object Object]
-    // Todo: could a library do this for us?
-    const queryParams = { ...req.query }
-    delete queryParams.returnTo
-    delete queryParams.appointment
-    const queryString = Object.keys(queryParams).length
-      ? '?' +
-        Object.entries(queryParams)
-          .map(([key, value]) =>
-            Array.isArray(value)
-              ? value
-                  .map(
-                    (v) => `${encodeURIComponent(key)}=${encodeURIComponent(v)}`
-                  )
-                  .join('&')
-              : `${encodeURIComponent(key)}=${encodeURIComponent(value)}`
-          )
-          .join('&')
-      : ''
-
-    res.redirect(finalDestination + queryString)
-  })
+  )
 
   // Resume a paused appointment
-  router.get('/clinics/:clinicId/appointments/:appointmentId/resume', (req, res) => {
-    const data = req.session.data
-    const appointment = getAppointment(data, req.params.appointmentId)
-    const currentUser = data.currentUser
+  router.get(
+    '/clinics/:clinicId/appointments/:appointmentId/resume',
+    (req, res) => {
+      const data = req.session.data
+      const appointment = getAppointment(data, req.params.appointmentId)
+      const currentUser = data.currentUser
 
-    console.log(
-      `Resuming appointment for appointment ${req.params.appointmentId} by user ${currentUser.id}`
-    )
+      console.log(
+        `Resuming appointment for appointment ${req.params.appointmentId} by user ${currentUser.id}`
+      )
 
-    if (appointment?.status === 'paused') {
-      // Get existing session details
-      const existingDetails = appointment.sessionDetails || {}
+      if (appointment?.status === 'paused') {
+        // Start again from the saved records. Pausing saved the work done so
+        // far, possibly by another user, which this session's working copies
+        // won't have
+        delete data.appointment
+        delete data.participant
 
-      // Add resume action to a new authors array - the existing one belongs
-      // to the shared read-only appointment record, so must not be pushed to
-      const authors = [
-        ...(existingDetails.authors || []),
-        {
-          userId: currentUser.id,
-          action: 'resumed',
-          timestamp: new Date().toISOString()
-        }
-      ]
+        // Resuming makes this user the owner, taking it over if someone
+        // else paused it
+        updateAppointmentStatus(data, req.params.appointmentId, 'in_progress')
+        recordAppointmentResumed(data, req.params.appointmentId)
+      }
 
-      // Update status to in progress
-      updateAppointmentStatus(data, req.params.appointmentId, 'in_progress')
+      // Determine redirect destination
+      const defaultDestination = `/clinics/${req.params.clinicId}/appointments/${req.params.appointmentId}/confirm-identity`
+      const finalDestination = req.query.returnTo
+        ? `/clinics/${req.params.clinicId}/appointments/${req.params.appointmentId}/${req.query.returnTo}`
+        : defaultDestination
 
-      // Update session details - preserve original starter
-      updateAppointmentData(data, req.params.appointmentId, {
-        sessionDetails: {
-          startedAt: existingDetails.startedAt,
-          startedBy: existingDetails.startedBy,
-          pausedAt: null,
-          pausedBy: null,
-          authors: authors
-        }
-      })
+      // Preserve all query string parameters except returnTo (already used)
+      const queryParams = { ...req.query }
+      delete queryParams.returnTo
+      const queryString = Object.keys(queryParams).length
+        ? '?' + new URLSearchParams(queryParams).toString()
+        : ''
+
+      res.redirect(finalDestination + queryString)
     }
-
-    // Determine redirect destination
-    const defaultDestination = `/clinics/${req.params.clinicId}/appointments/${req.params.appointmentId}/confirm-identity`
-    const finalDestination = req.query.returnTo
-      ? `/clinics/${req.params.clinicId}/appointments/${req.params.appointmentId}/${req.query.returnTo}`
-      : defaultDestination
-
-    // Preserve all query string parameters except returnTo (already used)
-    const queryParams = { ...req.query }
-    delete queryParams.returnTo
-    const queryString = Object.keys(queryParams).length
-      ? '?' + new URLSearchParams(queryParams).toString()
-      : ''
-
-    res.redirect(finalDestination + queryString)
-  })
+  )
 
   // Exit appointment - handles discard, save, or cannot-proceed
   // Accepts both GET (with query param) and POST (with form data)
@@ -163,208 +179,142 @@ module.exports = (router) => {
       const { clinicId, appointmentId } = req.params
       const data = req.session.data
       const appointment = getAppointment(data, appointmentId)
-      const imagesTaken = data.imagesTaken
-      const pauseAction = data.pauseAction
+
+      // The exit answers are one-off actions, so their field names start with
+      // an underscore, which the kit doesn't store in the session, and they
+      // are read from this request. The header's discard link sends a query
+      const answers = { ...req.query, ...req.body }
+      const imagesTaken = answers._imagesTaken
+      const pauseAction = answers._pauseAction
+      const exitAction = answers._exitAction
 
       // Handle pause action from images-completed scenario
       if (pauseAction === 'yes') {
-        // Save changes and pause the appointment
-        saveTempAppointmentToAppointment(data)
-        saveTempParticipantToParticipant(data)
-
-        // Get existing session details to track authors
-        const existingDetails = appointment.sessionDetails || {}
-
-        // Add pause action to a new authors array - the existing one belongs
-        // to the shared read-only appointment record, so must not be pushed to
-        const authors = [
-          ...(existingDetails.authors || []),
-          {
-            userId: data.currentUser?.id,
-            action: 'paused',
-            timestamp: new Date().toISOString()
-          }
-        ]
-
-        // Update status to paused and record pause details
-        updateAppointmentStatus(data, appointmentId, 'paused')
-        updateAppointmentData(data, appointmentId, {
-          sessionDetails: {
-            startedAt: existingDetails.startedAt || null,
-            startedBy: existingDetails.startedBy || null,
-            pausedAt: new Date().toISOString(),
-            pausedBy: data.currentUser?.id || null,
-            authors: authors
-          }
-        })
-
-        // Clear temporary session data
-        delete data.appointment
-        delete data.participant
-        delete data.pauseAction
-        delete data.confirmedImagesWereTaken
+        pauseAppointment(data, appointmentId)
 
         // Redirect to appointment page with paused status
         return res.redirect(
-          modalBreakout(`/clinics/${clinicId}/appointments/${appointmentId}/appointment`)
-        )
-      }
-
-      // Handle the initial question about whether images were taken
-      if (imagesTaken === 'No') {
-        // No images taken - redirect back to exit page to offer choice
-        delete data.imagesTaken
-        // Store that we've confirmed no images to skip the question next time
-        data.confirmedNoImages = true
-        return res.redirect(
-          urlWithReferrer(
-            `/clinics/${clinicId}/appointments/${appointmentId}/exit-appointment`,
-            req.query.referrerChain
-          )
-        )
-      } else if (imagesTaken === 'Yes') {
-        // Images taken - redirect back to exit page which will show pause-only options
-        delete data.imagesTaken
-        data.confirmedImagesWereTaken = true
-        return res.redirect(
-          urlWithReferrer(
-            `/clinics/${clinicId}/appointments/${appointmentId}/exit-appointment`,
-            req.query.referrerChain
+          modalBreakout(
+            `/clinics/${clinicId}/appointments/${appointmentId}/appointment`
           )
         )
       }
 
-      // Handle the old exitAction flow for backwards compatibility
-      const exitAction = data.exitAction
+      // Answering whether images were taken shows the exit page again with the
+      // options for that answer: pause only if they were, all options if not
+      if (imagesTaken === 'No' || imagesTaken === 'Yes') {
+        return res.redirect(
+          urlWithReferrer(
+            `/clinics/${clinicId}/appointments/${appointmentId}/exit-appointment?_imagesTaken=${imagesTaken}`,
+            req.query.referrerChain
+          )
+        )
+      }
 
       // Only allow exiting if the appointment is currently in progress
       if (appointment?.status === 'in_progress') {
         if (exitAction === 'discard') {
-          // Discard changes - reset workflow and revert to checked in
-          delete data.appointment.workflowStatus
-
-          // Revert status back to checked in
-          updateAppointmentStatus(data, appointmentId, 'checked_in')
-
-          // Clear session details
-          updateAppointmentData(data, appointmentId, {
-            sessionDetails: {
-              startedAt: null,
-              startedBy: null
-            }
-          })
-
-          // Clear temporary session data without saving
+          // Discard changes. Drop the working copies first: the updates below
+          // build on data.appointment when it exists, which would save the
+          // edits being discarded
           delete data.appointment
           delete data.participant
 
-          // Clear the exit action and flags from session
-          delete data.exitAction
-          delete data.confirmedNoImages
-          delete data.confirmedImagesWereTaken
+          // Revert to checked in, reset the workflow and clear who started it
+          updateAppointmentStatus(data, appointmentId, 'checked_in')
+          updateAppointmentData(data, appointmentId, {
+            workflowStatus: undefined
+          })
+          recordAppointmentDiscarded(data, appointmentId)
 
           // Redirect to returnTo destination or appointment page
           const returnTo = data.returnTo
           delete data.returnTo
           const destination =
-            returnTo || `/clinics/${clinicId}/appointments/${appointmentId}/appointment`
+            returnTo ||
+            `/clinics/${clinicId}/appointments/${appointmentId}/appointment`
           return res.redirect(modalBreakout(destination))
         } else if (exitAction === 'cannot-proceed') {
           // Cannot proceed - redirect to attended-not-screened flow
-          delete data.exitAction
-          delete data.confirmedNoImages
-          delete data.confirmedImagesWereTaken
           return res.redirect(
             modalBreakout(
               `/clinics/${clinicId}/appointments/${appointmentId}/attended-not-screened-reason`
             )
           )
         } else if (exitAction === 'save') {
-          // Save changes and pause the appointment
-
-          // Save any temporary changes before leaving
-          saveTempAppointmentToAppointment(data)
-          saveTempParticipantToParticipant(data)
-
-          // Get existing session details to track authors
-          const existingDetails = appointment.sessionDetails || {}
-          const authors = existingDetails.authors || []
-
-          // Add current user's pause action to authors
-          authors.push({
-            userId: data.currentUser?.id,
-            action: 'paused',
-            timestamp: new Date().toISOString()
-          })
-
-          // Update status to paused and record pause details
-          updateAppointmentStatus(data, appointmentId, 'paused')
-          updateAppointmentData(data, appointmentId, {
-            sessionDetails: {
-              startedAt: existingDetails.startedAt || null,
-              startedBy: existingDetails.startedBy || null,
-              pausedAt: new Date().toISOString(),
-              pausedBy: data.currentUser?.id || null,
-              authors: authors
-            }
-          })
-
-          // Clear temporary session data (now safe since we've saved changes)
-          delete data.appointment
-          delete data.participant
-
-          // Clear the exit action and flags from session
-          delete data.exitAction
-          delete data.confirmedNoImages
-          delete data.confirmedImagesWereTaken
+          pauseAppointment(data, appointmentId)
 
           // Redirect to appointment page with paused status
           return res.redirect(
-            modalBreakout(`/clinics/${clinicId}/appointments/${appointmentId}/appointment`)
+            modalBreakout(
+              `/clinics/${clinicId}/appointments/${appointmentId}/appointment`
+            )
           )
         }
       }
 
-      // Clear the exit action and flags from session (in case status check failed)
-      delete data.exitAction
-      delete data.confirmedNoImages
-      delete data.confirmedImagesWereTaken
-
       // Fallback redirect
       res.redirect(
-        modalBreakout(`/clinics/${clinicId}/appointments/${appointmentId}/appointment`)
+        modalBreakout(
+          `/clinics/${clinicId}/appointments/${appointmentId}/appointment`
+        )
       )
     }
   )
 
-  // Change the authorised mammographer from the in-page modal, then return to
+  // Confirm the participant's identity, recording who confirmed it
+  router.post(
+    '/clinics/:clinicId/appointments/:appointmentId/confirm-identity-answer',
+    (req, res) => {
+      const { clinicId, appointmentId } = req.params
+      recordIdentityConfirmed(req.session.data, appointmentId)
+      res.redirect(
+        `/clinics/${clinicId}/appointments/${appointmentId}/review-medical-information`
+      )
+    }
+  )
+
+  // Authorise imaging, recording the current user as authorising it unless
+  // someone already has
+  router.post(
+    '/clinics/:clinicId/appointments/:appointmentId/authorise-imaging-answer',
+    (req, res) => {
+      const { clinicId, appointmentId } = req.params
+      recordImagingAuthorised(req.session.data, appointmentId)
+      res.redirect(
+        getReturnUrl(
+          `/clinics/${clinicId}/appointments/${appointmentId}/take-images`,
+          req.query.referrerChain
+        )
+      )
+    }
+  )
+
+  // Change who is taking the images from the in-page modal, then return to
   // the page it was opened from with a success banner if it actually changed
   router.post(
-    '/clinics/:clinicId/appointments/:appointmentId/change-authorised-mammographer-answer',
+    '/clinics/:clinicId/appointments/:appointmentId/change-images-taken-by-answer',
     (req, res) => {
       const { clinicId, appointmentId } = req.params
       const data = req.session.data
       const appointmentUrl = `/clinics/${clinicId}/appointments/${appointmentId}`
 
-      const authorisedMammographerTemp =
-        data.appointment?.authorisedMammographerTemp || {}
-      const selectedUserId = authorisedMammographerTemp.userId
-      const otherName = (authorisedMammographerTemp.otherName || '')
-        .toString()
-        .trim()
+      const imagesTakenByTemp = data.appointment?.imagesTakenByTemp || {}
+      const selectedUserId = imagesTakenByTemp.userId
+      const otherName = (imagesTakenByTemp.otherName || '').toString().trim()
 
       const errors = []
       if (!selectedUserId) {
         errors.push({
           text: 'Select who is taking the images',
-          name: 'appointment[authorisedMammographerTemp][userId]',
-          href: '#authorisedMammographerUserId'
+          name: 'appointment[imagesTakenByTemp][userId]',
+          href: '#imagesTakenByUserId'
         })
       } else if (selectedUserId === 'other' && !otherName) {
         errors.push({
-          text: "Enter the mammographer's full name",
-          name: 'appointment[authorisedMammographerTemp][otherName]',
-          href: '#authorisedMammographerOtherName'
+          text: 'Enter their full name',
+          name: 'appointment[imagesTakenByTemp][otherName]',
+          href: '#imagesTakenByOtherName'
         })
       }
 
@@ -374,46 +324,50 @@ module.exports = (router) => {
         // the referrer chain has to be carried by hand
         return res.redirect(
           urlWithReferrer(
-            `${appointmentUrl}/change-authorised-mammographer`,
+            `${appointmentUrl}/change-images-taken-by`,
             req.query.referrerChain
           )
         )
       }
 
-      const previousAuthorisedMammographerId =
-        data.appointment?.authorisedMammographerId
-      const previousAuthorisedMammographerOtherName =
-        data.appointment?.authorisedMammographerOtherName
-
-      if (selectedUserId === 'other') {
-        data.appointment.authorisedMammographerId = null
-        data.appointment.authorisedMammographerOtherName = otherName
-      } else {
-        // Nominating yourself is the same as no nomination at all
-        data.appointment.authorisedMammographerId =
-          selectedUserId === data.currentUser?.id ? null : selectedUserId
-        data.appointment.authorisedMammographerOtherName = null
-      }
-
       // Clear the transient modal fields so they don't leak into other forms
-      delete data.appointment.authorisedMammographerTemp
+      delete data.appointment.imagesTakenByTemp
 
-      const hasChanged =
-        data.appointment.authorisedMammographerId !==
-          (previousAuthorisedMammographerId || null) ||
-        data.appointment.authorisedMammographerOtherName !==
-          (previousAuthorisedMammographerOtherName || null)
+      // Until someone is chosen or imaging starts, the current user is shown
+      // as taking the images, so choosing yourself then changes nothing on
+      // screen
+      const savedAppointment = getAppointment(data, appointmentId)
+      const previous = savedAppointment?.attribution || {}
+      const imagesTaken =
+        savedAppointment?.workflowStatus?.['take-images'] === 'completed'
+      const previousShownImagesTakenBy =
+        previous.imagesTakenBy ||
+        (previous.imagesTakenByOtherName ? null : data.currentUser?.id)
+      const takingImages =
+        selectedUserId === 'other'
+          ? { imagesTakenBy: null, imagesTakenByOtherName: otherName }
+          : { imagesTakenBy: selectedUserId, imagesTakenByOtherName: null }
 
-      if (hasChanged) {
+      const updatedAppointment = changeImagesTakenBy(
+        data,
+        appointmentId,
+        takingImages
+      )
+      const isShownImagesTakenByChanged =
+        takingImages.imagesTakenBy !== (previousShownImagesTakenBy || null) ||
+        takingImages.imagesTakenByOtherName !==
+          (previous.imagesTakenByOtherName || null)
+
+      if (updatedAppointment && isShownImagesTakenByChanged) {
         const selectedUser = (data.users || []).find(
           (user) => user.id === selectedUserId
         )
-        const newAuthorisedMammographerName = selectedUser
-          ? `${selectedUser.lastName.toUpperCase()}, ${selectedUser.firstName}`
+        const takingImagesName = selectedUser
+          ? formatUserName(selectedUser)
           : otherName
         req.flash(
           'success',
-          `Authorised mammographer updated to ${newAuthorisedMammographerName}`
+          `Mammographer ${imagesTaken ? 'who took' : 'taking'} images has been changed to ${takingImagesName}`
         )
       }
 
@@ -438,7 +392,6 @@ module.exports = (router) => {
       `/clinics/${clinicId}/appointments/${appointmentId}/appointment${queryString}`
     )
   })
-
 
   // Handle screening completion
   // Todo - name this route better
@@ -470,7 +423,6 @@ module.exports = (router) => {
     }
   )
 
-
   // Handle screening completion
   router.post(
     '/clinics/:clinicId/appointments/:appointmentId/attended-not-screened-answer',
@@ -478,21 +430,21 @@ module.exports = (router) => {
       const { clinicId, appointmentId } = req.params
       const data = req.session.data
 
-      const participantName = getFullName(data.participant)
+      const participantName = getShortName(data.participant)
       const participantAppointmentUrl = `/clinics/${clinicId}/appointments/${appointmentId}`
 
-      const notScreenedReason = data.appointment.appointmentStopped.stoppedReason
-      const needsReschedule = data.appointment.appointmentStopped.needsReschedule
+      const notScreenedReason =
+        data.appointment.appointmentStopped.stoppedReason
+      const needsReschedule =
+        data.appointment.appointmentStopped.needsReschedule
       const otherDetails = data.appointment.appointmentStopped.otherDetails
+      // Checkboxes post an empty array when none are ticked
+      const hasNoReason = !notScreenedReason?.length
       const hasOtherReasonButNoDetails =
-        notScreenedReason?.includes('Other reason') && !otherDetails
+        notScreenedReason?.includes(OTHER_REASON) && !otherDetails
 
-      if (
-        !notScreenedReason ||
-        !needsReschedule ||
-        hasOtherReasonButNoDetails
-      ) {
-        if (!notScreenedReason) {
+      if (hasNoReason || !needsReschedule || hasOtherReasonButNoDetails) {
+        if (hasNoReason) {
           req.flash('error', {
             text: 'Select why this appointment has been stopped',
             name: 'appointment[appointmentStopped][stoppedReason]',
@@ -530,12 +482,6 @@ module.exports = (router) => {
           `/clinics/${clinicId}/appointments/${appointmentId}/cancel-or-reschedule-appointment/reschedule`
         )
       } else {
-        // Capture session end time only if appointment was started
-        const appointment = getAppointment(data, appointmentId)
-        if (appointment?.sessionDetails?.startedAt) {
-          captureSessionEndTime(data, appointmentId, data.currentUser.id)
-        }
-
         // Get participant info BEFORE saving (which clears temp data)
         saveTempAppointmentToAppointment(data)
         saveTempParticipantToParticipant(data)
@@ -549,6 +495,11 @@ module.exports = (router) => {
         } else if (needsReschedule === 'no-opt-out') {
           successMessage = `
     Appointment cancelled. An opt out request has been submitted for ${participantName}. <a href="${participantAppointmentUrl}" class="app-nowrap">View their appointment</a>`
+        } else if (needsReschedule === PERMANENT_EXCLUSION) {
+          successMessage = getBilateralMastectomySuccessMessage(
+            participantName,
+            participantAppointmentUrl
+          )
         }
 
         req.flash('success', { wrapWithHeading: successMessage })
@@ -559,79 +510,74 @@ module.exports = (router) => {
   )
 
   // Handle screening completion
-  router.post('/clinics/:clinicId/appointments/:appointmentId/complete', (req, res) => {
-    const { clinicId, appointmentId } = req.params
+  router.post(
+    '/clinics/:clinicId/appointments/:appointmentId/complete',
+    (req, res) => {
+      const { clinicId, appointmentId } = req.params
 
-    const data = req.session.data
-    const currentUser = data.currentUser
-    const participantName = getFullName(data.participant)
-    const participantAppointmentUrl = `/clinics/${clinicId}/appointments/${appointmentId}`
+      const data = req.session.data
+      const participantName = getShortName(data.participant)
+      const participantAppointmentUrl = `/clinics/${clinicId}/appointments/${appointmentId}`
 
-    // Store session end details
-    updateAppointmentData(data, appointmentId, {
-      sessionDetails: {
-        ...getAppointment(data, appointmentId).sessionDetails,
-        endedAt: new Date().toISOString(),
-        endedBy: currentUser.id
-      }
-    })
+      // Partially screened only when an expected view has no images (check before saving clears data.appointment)
+      const hasMissingViews = hasMissingExpectedViews(data.appointment)
 
-    // Determine status based on mammogram completeness (check before saving clears data.appointment)
-    const isIncompleteMammography =
-      data.appointment?.mammogramData?.isIncompleteMammography === 'yes'
+      saveTempAppointmentToAppointment(data)
+      saveTempParticipantToParticipant(data)
 
-    saveTempAppointmentToAppointment(data)
-    saveTempParticipantToParticipant(data)
+      updateAppointmentStatus(
+        data,
+        appointmentId,
+        hasMissingViews ? 'partially_screened' : 'complete'
+      )
 
-    updateAppointmentStatus(
-      data,
-      appointmentId,
-      isIncompleteMammography ? 'partially_screened' : 'complete'
-    )
-
-    const successMessage = `
+      const successMessage = `
     ${participantName} has been screened. <a href="${participantAppointmentUrl}" class="app-nowrap">View their appointment</a>`
 
-    req.flash('success', { wrapWithHeading: successMessage })
+      req.flash('success', { wrapWithHeading: successMessage })
 
-    res.redirect(`/clinics/${clinicId}`)
+      res.redirect(`/clinics/${clinicId}`)
 
-    // res.redirect(`/clinics/${clinicId}/appointments/${appointmentId}/appointment-complete`)
-  })
+      // res.redirect(`/clinics/${clinicId}/appointments/${appointmentId}/appointment-complete`)
+    }
+  )
 
   // Handle undo check in
-  router.get('/clinics/:clinicId/appointments/:appointmentId/undo-check-in', (req, res) => {
-    const { clinicId, appointmentId } = req.params
-    const data = req.session.data
-    const appointment = getAppointment(data, appointmentId)
+  router.get(
+    '/clinics/:clinicId/appointments/:appointmentId/undo-check-in',
+    (req, res) => {
+      const { clinicId, appointmentId } = req.params
+      const data = req.session.data
+      const appointment = getAppointment(data, appointmentId)
 
-    if (appointment && appointment.status === 'checked_in') {
-      const participantName = getFullName(data.participant)
+      if (appointment && appointment.status === 'checked_in') {
+        const participantName = getShortName(data.participant)
 
-      // Save changes
-      saveTempAppointmentToAppointment(data)
+        // Save changes
+        saveTempAppointmentToAppointment(data)
 
-      // Revert to scheduled status
-      updateAppointmentStatus(data, appointmentId, 'scheduled')
+        // Revert to scheduled status
+        updateAppointmentStatus(data, appointmentId, 'scheduled')
 
-      req.flash(
-        'success',
-        `${participantName} is no longer checked in for their appointment`
-      )
+        req.flash(
+          'success',
+          `${participantName} is no longer checked in for their appointment`
+        )
 
-      // Use referrer system to return to originating page
+        // Use referrer system to return to originating page
+        const returnUrl = getReturnUrl(
+          `/clinics/${clinicId}`,
+          req.query.referrerChain
+        )
+        return res.redirect(returnUrl)
+      }
+
+      // Use referrer system for fallback too
       const returnUrl = getReturnUrl(
-        `/clinics/${clinicId}`,
+        `/clinics/${clinicId}/appointments/${appointmentId}/appointment`,
         req.query.referrerChain
       )
-      return res.redirect(returnUrl)
+      res.redirect(returnUrl)
     }
-
-    // Use referrer system for fallback too
-    const returnUrl = getReturnUrl(
-      `/clinics/${clinicId}/appointments/${appointmentId}/appointment`,
-      req.query.referrerChain
-    )
-    res.redirect(returnUrl)
-  })
+  )
 }

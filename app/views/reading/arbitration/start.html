@@ -21,25 +21,30 @@
     <a href="/reading/cases?status=awaiting_arbitration" class="nhsuk-link--no-visited-state">View arbitration case list</a>
   </p>
 
+  {# Disagreements whose reads aren't finalised show in the case list but
+     haven't reached arbitration, so the count above leaves them out #}
+  {% if backlog.unfinalised %}
+    <p>{{ backlog.unfinalised }} more {{ "case is" if backlog.unfinalised == 1 else "cases are" }} waiting for {{ "its" if backlog.unfinalised == 1 else "their" }} reads to be finalised before {{ "it" if backlog.unfinalised == 1 else "they" }} can be arbitrated.</p>
+  {% endif %}
+
   {# Blocked cases stay in the backlog but arbitration can't offer them #}
   {% if backlog.blocked %}
     {{ insetText({
-      html: '<p>' ~ backlog.blocked ~ (" case is" if backlog.blocked == 1 else " cases are") ~ ' deferred or awaiting priors and cannot be arbitrated yet. <a href="/reading/cases?status=awaiting_arbitration&amp;blocked=deferred&amp;blocked=awaiting_priors" class="nhsuk-link--no-visited-state">View blocked cases</a></p>'
+      html: '<p>' ~ backlog.blocked ~ (" case is" if backlog.blocked == 1 else " cases are") ~ ' held by an issue or awaiting priors and cannot be arbitrated yet. <a href="/reading/cases?status=awaiting_arbitration&amp;blocked=has_issue&amp;blocked=awaiting_priors" class="nhsuk-link--no-visited-state">View blocked cases</a></p>'
     }) }}
   {% endif %}
 
   {# Checkbox shown conditionally when 'Just me' is selected #}
   {% set excludeOwnReadsHtml %}
     {{ checkboxes({
+      small: true,
       idPrefix: "exclude-own-reads",
       name: "arbitrationTemp[excludeOwnReads]",
       items: [
         {
           value: "yes",
           text: "Exclude cases I have read",
-          hint: {
-            text: ownReadsCount ~ " " ~ ("case" | pluralise(ownReadsCount)) ~ " will not be included in this session"
-          } if ownReadsCount else undefined,
+          hint: ownReadsCount ~ " " ~ ("case" | pluralise(ownReadsCount)) ~ " will not be included in this session" if ownReadsCount else undefined,
           checked: true
         }
       ]
@@ -47,6 +52,7 @@
   {% endset %}
 
   {{ radios({
+    small: true,
     idPrefix: "arbitration-mode",
     name: "arbitrationTemp[mode]",
     fieldset: {

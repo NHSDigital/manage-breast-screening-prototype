@@ -1,3 +1,4 @@
+{# app/views/appointments/special-appointment/confirm.html #}
 {% extends parentLayout or 'layout-appointment.html' %}
 
 {% set pageHeading = "Confirm special appointment requirements" %}
@@ -5,7 +6,8 @@
 {% set isNoLongerSpecialAppointment = appointment.specialAppointment.supportTypes | length === 0 %}
 
 {% if isNoLongerSpecialAppointment %}
-  {% set pageHeading = "Confirm " + (participant | getFullName) + " no longer needs additional support" %}
+  {% set pageHeading = "Confirm " + (participant | getShortName) + " no longer needs additional support" %}
+  {% set pageName = "Confirm participant no longer needs additional support" %}
 {% endif %}
 
 {% set gridColumn = "nhsuk-grid-column-two-thirds" %}
@@ -25,7 +27,7 @@
 
   <h1 class="nhsuk-heading-l">
     <span class="nhsuk-caption-m">
-      {{ participant | getFullNameReversed }}
+      {{ participant | getShortNameReversed }}
     </span>
     {{ pageHeading }}
   </h1>
@@ -41,12 +43,11 @@
       {% include "summary-lists/special-appointment/special-appointment.njk" %}
   {% endif %}
 
-  {{ button({
-    text: "Confirm"
-  }) }}
-
-  <p>
-    <a href="{{ appointmentUrl }}">Cancel and return to participant</a>
-  </p>
+  <div class="nhsuk-button-group">
+    {{ button({
+      text: "Confirm"
+    }) }}
+    <a href="{{ appointmentUrl }}" class="nhsuk-link nhsuk-link--no-visited-state">Cancel and return to participant</a>
+  </div>
 
 {% endblock %}

@@ -27,21 +27,21 @@
     {# Request timeline - what has happened to the request and when #}
     {% set requestTimelineHtml %}
       {% if mammogram.requestStatus == "received" %}
-        Requested {{ mammogram.requestedDate | formatDate("D MMMM YYYY") }}{% if mammogram.requestedBy %} by {{ mammogram.requestedBy | getUsername({ format: "short", identifyCurrentUser: true }) }}{% endif %}<br>
+        Requested {{ mammogram.requestedDate | formatDate("D MMMM YYYY") }}{% if mammogram.requestedBy %} by {{ mammogram.requestedBy | getUsername({ identifyCurrentUser: true }) }}{% endif %}<br>
         Received {{ mammogram.receivedDate | formatDate("D MMMM YYYY") }}
-      {% elif mammogram.requestStatus == "requested" %}
-        Requested {{ mammogram.requestedDate | formatDate("D MMMM YYYY") }}{% if mammogram.requestedBy %} by {{ mammogram.requestedBy | getUsername({ format: "short", identifyCurrentUser: true }) }}{% endif %}
-      {% elif mammogram.requestStatus == "pending" %}
-        Flagged for request {{ mammogram.requestedDate | formatDate("D MMMM YYYY") }}{% if mammogram.requestedBy %} by {{ mammogram.requestedBy | getUsername({ format: "short", identifyCurrentUser: true }) }}{% endif %}
-      {% elif (mammogram.requestStatus == "not_available" or mammogram.requestStatus == "not_needed") and mammogram.statusChangedDate %}
-        Updated {{ mammogram.statusChangedDate | formatDate("D MMMM YYYY") }}{% if mammogram.statusChangedBy %} by {{ mammogram.statusChangedBy | getUsername({ format: "short", identifyCurrentUser: true }) }}{% endif %}
+      {% elseif mammogram.requestStatus == "requested" %}
+        Requested {{ mammogram.requestedDate | formatDate("D MMMM YYYY") }}{% if mammogram.requestedBy %} by {{ mammogram.requestedBy | getUsername({ identifyCurrentUser: true }) }}{% endif %}
+      {% elseif mammogram.requestStatus == "pending" %}
+        Flagged for request {{ mammogram.requestedDate | formatDate("D MMMM YYYY") }}{% if mammogram.requestedBy %} by {{ mammogram.requestedBy | getUsername({ identifyCurrentUser: true }) }}{% endif %}
+      {% elseif (mammogram.requestStatus == "not_available" or mammogram.requestStatus == "not_needed") and mammogram.statusChangedDate %}
+        Updated {{ mammogram.statusChangedDate | formatDate("D MMMM YYYY") }}{% if mammogram.statusChangedBy %} by {{ mammogram.statusChangedBy | getUsername({ identifyCurrentUser: true }) }}{% endif %}
       {% endif %}
       {%- if mammogram.requestReason %}<br>Reason: {{ mammogram.requestReason }}{% endif %}
     {% endset %}
 
     {# Value: location, any additional details on their own line, then the request timeline #}
     {% set priorValueHtml %}
-      {{ mammogram | summarisePriorMammogram({ unitName: unit.name, includeDate: false, prefix: "Taken" }) }}
+      {{ mammogram | summarisePriorMammogram({ unitName: unit.name, includeDate: false, prefix: "Taken" }) | escape | nl2br }}
       {% if mammogram.otherDetails %}
         <br>{{ mammogram.otherDetails }}
       {% endif %}
@@ -57,7 +57,7 @@
       {% set priorActions = {
         items: [
           {
-            href: "./request-priors",
+            href: "./request-priors" | urlWithReferrer(referrerChain),
             text: "Request priors",
             visuallyHiddenText: "for this mammogram"
           } | openInModal

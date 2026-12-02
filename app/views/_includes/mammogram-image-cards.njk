@@ -5,30 +5,39 @@
   Requires parent to set:
   - mammogramViews: array from appointment.mammogramData.views | getObjectValues
   - mammogramImages: from getImagesForAppointment(...)
+  - appointment: used to mark views that weren't expected
 
   Optional:
   - thumbnailSize: "large" for bigger thumbnails (default is standard size)
   - hideAdditionalDetails: boolean - suppresses repeat/extra details in each view
 #}
 
-{# Build ordered standard views, respecting the mammogramViewOrder config #}
+{# Build ordered standard views, respecting the mammogramViewOrder config.
+   Implant displaced views follow their CC, and are optional: shown only when
+   taken #}
 {% if data.settings.mammogramViewOrder == 'mlo-first' %}
   {% set standardViews = [
     { side: 'right', viewShort: 'MLO', viewShortWithSide: 'RMLO' },
     { side: 'right', viewShort: 'CC', viewShortWithSide: 'RCC' },
+    { side: 'right', viewShort: 'CCID', viewShortWithSide: 'RCCID', optional: true },
     { side: 'left', viewShort: 'MLO', viewShortWithSide: 'LMLO' },
-    { side: 'left', viewShort: 'CC', viewShortWithSide: 'LCC' }
+    { side: 'left', viewShort: 'CC', viewShortWithSide: 'LCC' },
+    { side: 'left', viewShort: 'CCID', viewShortWithSide: 'LCCID', optional: true }
   ] %}
 {% else %}
   {% set standardViews = [
     { side: 'right', viewShort: 'CC', viewShortWithSide: 'RCC' },
+    { side: 'right', viewShort: 'CCID', viewShortWithSide: 'RCCID', optional: true },
     { side: 'right', viewShort: 'MLO', viewShortWithSide: 'RMLO' },
     { side: 'left', viewShort: 'CC', viewShortWithSide: 'LCC' },
+    { side: 'left', viewShort: 'CCID', viewShortWithSide: 'LCCID', optional: true },
     { side: 'left', viewShort: 'MLO', viewShortWithSide: 'LMLO' }
   ] %}
 {% endif %}
 
-{# Build view lists with placeholders for missing views #}
+{# Build view lists with placeholders for missing and not expected views #}
+{% set expectedViews = appointment | getExpectedViews %}
+{% set viewStates = appointment | getExpectedViewStates(appointment.mammogramData) %}
 {% set rightViews = [] %}
 {% set leftViews = [] %}
 {% for standardView in standardViews %}
@@ -39,17 +48,22 @@
     {% endif %}
   {% endfor %}
 
-  {% if not viewData %}
+  {% if standardView.optional and not viewData %}
+    {# Not taken, so not shown #}
+  {% elseif not viewData %}
     {% set viewData = {
       side: standardView.side,
       viewShort: standardView.viewShort,
       viewShortWithSide: standardView.viewShortWithSide,
       images: [],
-      isMissing: true
+      isMissing: true,
+      isNotExpected: viewStates[standardView.viewShortWithSide].state == "notExpected"
     } %}
   {% endif %}
 
-  {% if standardView.side == 'right' %}
+  {% if not viewData %}
+    {# Optional view not taken #}
+  {% elseif standardView.side == 'right' %}
     {% set rightViews = rightViews | push(viewData) %}
   {% else %}
     {% set leftViews = leftViews | push(viewData) %}
@@ -68,8 +82,10 @@
       </div>
     {% endset %}
     {{ card({
-      heading: "Right breast",
-      headingLevel: "2",
+      heading: {
+        text: "Right breast",
+        level: 2
+      },
       feature: true,
       descriptionHtml: rightViewsHtml
     }) }}
@@ -84,8 +100,10 @@
       </div>
     {% endset %}
     {{ card({
-      heading: "Left breast",
-      headingLevel: "2",
+      heading: {
+        text: "Left breast",
+        level: 2
+      },
       feature: true,
       descriptionHtml: leftViewsHtml
     }) }}

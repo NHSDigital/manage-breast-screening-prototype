@@ -8,8 +8,15 @@
 const { test, expect } = require('./helpers/fixtures')
 const { pinSettings, appointmentSettings } = require('./helpers/settings')
 const { findTodayAppointment } = require('./helpers/seed-data')
+const users = require('../../app/data/users')
+const {
+  getAppointmentMammographerSummary,
+  getEndedByLabel
+} = require('../../app/lib/utils/roles-and-permissions')
 const {
   clickToOpenModal,
+  clickLinkToOpenModal,
+  openFormModal,
   revealInModal,
   expectModalClosed,
   openSection,
@@ -38,8 +45,9 @@ const checkIn = async (page, appointment) => {
  * Walk the imaging and completion steps that both journeys share
  *
  * @param {import('@playwright/test').Page} page - Playwright page
+ * @param {string} [imagesTakenBy] - Different mammographer to record as taking the images
  */
-const takeImagesAndComplete = async (page) => {
+const takeImagesAndComplete = async (page, imagesTakenBy) => {
   await expect(
     page.getByRole('heading', { name: 'Take mammogram images' })
   ).toBeVisible()
@@ -53,16 +61,143 @@ const takeImagesAndComplete = async (page) => {
   await expect(
     page.getByRole('heading', { name: 'Check information' })
   ).toBeVisible()
+
+  if (imagesTakenBy) {
+    const mammographerModal = await clickLinkToOpenModal(
+      page,
+      'Change who took the images'
+    )
+    const imagesTakenByRadio = mammographerModal.locator(
+      `input[name="appointment[imagesTakenByTemp][userId]"][value="${imagesTakenBy}"]`
+    )
+    await revealInModal(imagesTakenByRadio)
+    await imagesTakenByRadio.check()
+    await mammographerModal.getByRole('button', { name: 'Save' }).click()
+    await expectModalClosed(mammographerModal)
+  }
+
   await page
     .getByRole('button', { name: 'Complete screening and return to clinic' })
     .click()
 }
 
 test.describe('Screening appointment', () => {
+  test('shows what each person did', () => {
+    const [authoriser, imager] = users
+    const summarise = (appointment) =>
+      getAppointmentMammographerSummary.call(
+        { ctx: { data: { users } } },
+        appointment
+      )
+    const nameOf = (user) => `${user.firstName} ${user.lastName}`
+
+    // One person authorises imaging and takes the images
+    expect(
+      summarise({
+        attribution: {
+          startedBy: authoriser.id,
+          authorisedBy: authoriser.id,
+          imagesTakenBy: authoriser.id
+        },
+        activityLog: [
+          { type: 'started', userId: authoriser.id },
+          { type: 'imaging_started', userId: authoriser.id }
+        ]
+      })
+    ).toEqual({
+      label: 'Mammographer',
+      people: [
+        {
+          id: authoriser.id,
+          name: nameOf(authoriser),
+          actions: ['authorised imaging', 'took images']
+        }
+      ]
+    })
+
+    // One person authorises and pauses, and someone else takes over to take
+    // the images
+    expect(
+      summarise({
+        attribution: {
+          startedBy: authoriser.id,
+          authorisedBy: authoriser.id,
+          imagesTakenBy: imager.id
+        },
+        activityLog: [
+          { type: 'started', userId: authoriser.id },
+          { type: 'paused', userId: authoriser.id },
+          { type: 'resumed', userId: imager.id }
+        ]
+      })
+    ).toEqual({
+      label: 'Mammographers',
+      people: [
+        {
+          id: authoriser.id,
+          name: nameOf(authoriser),
+          actions: ['authorised imaging']
+        },
+        { id: imager.id, name: nameOf(imager), actions: ['taking images'] }
+      ]
+    })
+
+    // Someone who isn't a user taking the images
+    expect(
+      summarise({
+        attribution: {
+          startedBy: authoriser.id,
+          authorisedBy: authoriser.id,
+          imagesTakenByOtherName: 'Alex Locum'
+        },
+        activityLog: [{ type: 'started', userId: authoriser.id }]
+      }).people
+    ).toEqual([
+      {
+        id: authoriser.id,
+        name: nameOf(authoriser),
+        actions: ['authorised imaging']
+      },
+      { id: null, name: 'Alex Locum', actions: ['taking images'] }
+    ])
+
+    // Started, then cancelled by someone else
+    expect(
+      summarise({
+        status: 'cancelled',
+        attribution: { startedBy: authoriser.id, endedBy: imager.id },
+        activityLog: [{ type: 'started', userId: authoriser.id }]
+      }).people
+    ).toEqual([
+      { id: authoriser.id, name: nameOf(authoriser), actions: [] },
+      {
+        id: imager.id,
+        name: nameOf(imager),
+        actions: ['cancelled appointment']
+      }
+    ])
+
+    // Never started: nobody worked on it, and who ended it has its own label
+    const cancelledBeforeStarting = {
+      status: 'cancelled',
+      attribution: { endedBy: imager.id },
+      activityLog: [{ type: 'ended', userId: imager.id }]
+    }
+    expect(summarise(cancelledBeforeStarting).people).toEqual([])
+    expect(getEndedByLabel(cancelledBeforeStarting)).toBe('Cancelled by')
+    expect(
+      getEndedByLabel({
+        status: 'cancelled',
+        attribution: { startedBy: authoriser.id, endedBy: imager.id }
+      })
+    ).toBe('')
+  })
+
   test('records medical history and a symptom, then completes', async ({
     page
   }) => {
-    const { clinic, appointment, fullName, fullNameReversed } = findTodayAppointment({ index: 0 })
+    const { clinic, appointment, participant, fullName, shortName } =
+      findTodayAppointment({ index: 0 })
 
     await pinSettings(page, appointmentSettings)
     await page.goto(`/clinics/${clinic.id}`)
@@ -81,7 +216,7 @@ test.describe('Screening appointment', () => {
     await expect(
       page.getByRole('heading', { name: 'Confirm identity' })
     ).toBeVisible()
-    await expect(page.getByText(fullNameReversed).first()).toBeVisible()
+    await expect(page.getByText(fullName).first()).toBeVisible()
     await page.getByRole('button', { name: 'Confirm identity' }).first().click()
 
     await expect(
@@ -102,12 +237,143 @@ test.describe('Screening appointment', () => {
     )
     await cancerLocation.evaluate((element) => element.click())
     await expect(cancerLocation).toBeChecked()
+
+    const lumpectomy = historyModal.locator(
+      'input[name="appointment[medicalHistoryTemp][procedures]"][value="Lumpectomy"]'
+    )
+    await lumpectomy.evaluate((element) => element.click())
+    await expect(lumpectomy).toBeChecked()
+
     const saveButton = historyModal.getByRole('button', { name: 'Save' })
     await revealInModal(saveButton)
+    await saveButton.click()
+    await expect(
+      historyModal.getByText('Select which breast for lumpectomy')
+    ).toBeVisible()
+
+    const lumpectomySide = historyModal.locator(
+      'input[name="appointment[medicalHistoryTemp][lumpectomySide]"][value="Right"]'
+    )
+    await revealInModal(lumpectomySide)
+    await lumpectomySide.check()
+
+    const treatmentLocation = historyModal.locator(
+      'input[name="appointment[medicalHistoryTemp][location]"][value="At an NHS clinic or hospital"]'
+    )
+    await revealInModal(treatmentLocation)
+    await treatmentLocation.check()
+    await historyModal
+      .locator(
+        'textarea[name="appointment[medicalHistoryTemp][locationNhsHospitalDetails]"]'
+      )
+      .fill('First clinic\n<Second & clinic>')
     await saveButton.click()
     await expectModalClosed(historyModal)
 
     await expect(page.getByText('Cancer location')).toBeVisible()
+    await expect(page.getByText('Lumpectomy').first()).toBeVisible()
+
+    const breastCancerCard = page.locator('.nhsuk-card').filter({
+      has: page.getByRole('heading', {
+        name: 'Breast cancer',
+        exact: true
+      })
+    })
+    const treatmentLocationRow = breastCancerCard
+      .locator('.nhsuk-summary-list__row')
+      .filter({ hasText: 'Treatment location' })
+    await expect(treatmentLocationRow).toContainText('First clinic')
+    await expect(treatmentLocationRow).toContainText('<Second & clinic>')
+    await expect(treatmentLocationRow.locator('br')).toHaveCount(2)
+    await expect(treatmentLocationRow.locator('second')).toHaveCount(0)
+    await waitForModalsReady(page)
+    await breastCancerCard.getByRole('link', { name: 'Change' }).click()
+    const editHistoryModal = await openFormModal(page)
+    await expect(
+      editHistoryModal.locator(
+        'input[name="appointment[medicalHistoryTemp][procedures]"][value="Lumpectomy"]'
+      )
+    ).toBeChecked()
+
+    const savedLumpectomySide = editHistoryModal.locator(
+      'input[name="appointment[medicalHistoryTemp][lumpectomySide]"][value="Right"]'
+    )
+    await expect(savedLumpectomySide).toBeChecked()
+    await editHistoryModal.getByRole('button', { name: 'Save' }).click()
+    await expectModalClosed(editHistoryModal)
+
+    const mammogramModal = await clickToOpenModal(
+      page,
+      /Add (another )?mammogram/
+    )
+    const mammogramLocation = mammogramModal.locator(
+      'input[name="appointment[previousMammogramTemp][location]"][value="bsu"]'
+    )
+    await revealInModal(mammogramLocation)
+    await mammogramLocation.check()
+    await mammogramModal
+      .locator('textarea[name="appointment[previousMammogramTemp][bsu]"]')
+      .fill('First unit\n<Second & unit>')
+    const mammogramDate = mammogramModal.locator(
+      'input[name="appointment[previousMammogramTemp][dateType]"][value="moreThanSixMonths"]'
+    )
+    await revealInModal(mammogramDate)
+    await mammogramDate.check()
+    await mammogramModal.getByRole('button', { name: 'Save' }).click()
+    await expectModalClosed(mammogramModal)
+
+    const mammogramRow = page
+      .locator('.nhsuk-summary-list__row')
+      .filter({ hasText: 'NHS BSU: First unit' })
+    await expect(mammogramRow).toContainText('<Second & unit>')
+    await expect(mammogramRow.locator('br')).toHaveCount(2)
+    await expect(mammogramRow.locator('second')).toHaveCount(0)
+
+    for (const [location, field, prefix, first, second] of [
+      [
+        'otherUk',
+        'otherUk',
+        'In the UK',
+        'First UK place',
+        '<Second & UK place>'
+      ],
+      [
+        'otherNonUk',
+        'otherNonUk',
+        'Outside the UK',
+        'First overseas place',
+        '<Second & overseas place>'
+      ]
+    ]) {
+      const locationModal = await clickToOpenModal(
+        page,
+        'Add another mammogram'
+      )
+      const locationRadio = locationModal.locator(
+        `input[name="appointment[previousMammogramTemp][location]"][value="${location}"]`
+      )
+      await revealInModal(locationRadio)
+      await locationRadio.check()
+      await locationModal
+        .locator(
+          `textarea[name="appointment[previousMammogramTemp][${field}]"]`
+        )
+        .fill(`${first}\n${second}`)
+      const dateRadio = locationModal.locator(
+        'input[name="appointment[previousMammogramTemp][dateType]"][value="moreThanSixMonths"]'
+      )
+      await revealInModal(dateRadio)
+      await dateRadio.check()
+      await locationModal.getByRole('button', { name: 'Save' }).click()
+      await expectModalClosed(locationModal)
+
+      const locationRow = page
+        .locator('.nhsuk-summary-list__row')
+        .filter({ hasText: `${prefix}: ${first}` })
+      await expect(locationRow).toContainText(second)
+      await expect(locationRow.locator('br')).toHaveCount(2)
+      await expect(locationRow.locator('second')).toHaveCount(0)
+    }
 
     // Symptom
     await openSection(page, 'Symptoms')
@@ -134,7 +400,7 @@ test.describe('Screening appointment', () => {
     await expect(page.getByText('Lump').first()).toBeVisible()
 
     await page
-      .getByRole('button', { name: 'Complete all and continue' })
+      .getByRole('button', { name: 'Complete all and authorise imaging' })
       .first()
       .click()
 
@@ -142,13 +408,66 @@ test.describe('Screening appointment', () => {
 
     // Back on the clinic list, with the appointment finished
     await expect(page).toHaveURL(new RegExp(`/clinics/${clinic.id}`))
-    await expect(page.getByText(`${fullName} has been screened`)).toBeVisible()
+    await expect(page.getByText(`${shortName} has been screened`)).toBeVisible()
+    await page.goto(
+      `/clinics/${clinic.id}/appointments/${appointment.id}/appointment`
+    )
+    const mammographerRow = page
+      .locator('.nhsuk-summary-list__row')
+      .filter({ has: page.getByText('Mammographer', { exact: true }) })
+    await expect(mammographerRow).toContainText('Mammographer')
+    await expect(mammographerRow).toContainText(
+      `${users[0].firstName} ${users[0].lastName}`
+    )
+    await expect(mammographerRow).not.toContainText('(')
+
+    await page.goto(
+      `/reading/cases?q=${participant.medicalInformation.nhsNumber}`
+    )
+    await page.getByRole('link', { name: `View case for ${shortName}` }).click()
+    await page.goto(`${page.url()}/priors`)
+    for (const [first, second] of [
+      ['First unit', '<Second & unit>'],
+      ['First UK place', '<Second & UK place>'],
+      ['First overseas place', '<Second & overseas place>']
+    ]) {
+      const locationRow = page
+        .locator('.nhsuk-summary-list__row')
+        .filter({ hasText: first })
+        .first()
+      await expect(locationRow).toContainText(second)
+      await expect(locationRow.locator('br')).toHaveCount(1)
+      await expect(locationRow.locator('second')).toHaveCount(0)
+    }
+
+    await page.goto('/reading/priors')
+    for (const [first, second] of [
+      ['First unit', '<Second & unit>'],
+      ['First UK place', '<Second & UK place>'],
+      ['First overseas place', '<Second & overseas place>']
+    ]) {
+      const location = page.locator('p').filter({ hasText: first })
+      await expect(location).toContainText(second)
+      await expect(location.locator('br')).toHaveCount(1)
+      await expect(location.locator('second')).toHaveCount(0)
+    }
   })
 
   test('goes straight through with nothing to record', async ({ page }) => {
     // A different appointment to the journey above, so a failure points at one
     // journey rather than at the two interfering
-    const { clinic, appointment, fullName } = findTodayAppointment({ index: 1 })
+    const { clinic, appointment, shortName } = findTodayAppointment({
+      index: 1
+    })
+    const imager = users.find(
+      (user) =>
+        user.id !== users[0].id && user.permissions.includes('implantImaging')
+    )
+    if (!imager) {
+      throw new Error(
+        'Seed data needs another mammographer with implant imaging permission'
+      )
+    }
 
     await pinSettings(page, appointmentSettings)
     await page.goto(
@@ -164,13 +483,324 @@ test.describe('Screening appointment', () => {
       page.getByRole('heading', { name: 'Review medical information' })
     ).toBeVisible()
     await page
-      .getByRole('button', { name: 'Complete all and continue' })
+      .getByRole('button', { name: 'Complete all and authorise imaging' })
       .first()
       .click()
 
-    await takeImagesAndComplete(page)
+    await takeImagesAndComplete(page, imager.id)
 
     await expect(page).toHaveURL(new RegExp(`/clinics/${clinic.id}`))
-    await expect(page.getByText(`${fullName} has been screened`)).toBeVisible()
+    await expect(page.getByText(`${shortName} has been screened`)).toBeVisible()
+    await page.goto(
+      `/clinics/${clinic.id}/appointments/${appointment.id}/appointment`
+    )
+    const mammographersRow = page
+      .locator('.nhsuk-summary-list__row')
+      .filter({ has: page.getByText('Mammographers', { exact: true }) })
+    await expect(mammographersRow).toContainText(
+      `${users[0].firstName} ${users[0].lastName} (authorised imaging)`
+    )
+    await expect(mammographersRow).toContainText(
+      `${imager.firstName} ${imager.lastName} (took images)`
+    )
+
+    await page.goto(`/clinics/${clinic.id}/complete`)
+    const clinicRow = page.locator(`tr[data-fragment-id="${appointment.id}"]`)
+    const completedColumn = clinicRow.locator(
+      '.app-clinic-appointments-table__completed-column'
+    )
+    await expect(
+      completedColumn.locator('.app-clinic-appointments-table__completed-time')
+    ).toHaveCSS('display', 'block')
+    await expect(
+      completedColumn.locator(
+        '.app-clinic-appointments-table__completed-details'
+      )
+    ).toHaveCSS('display', 'block')
+    await expect(completedColumn).toContainText(
+      `${users[0].firstName} ${users[0].lastName} (you), ${imager.firstName} ${imager.lastName}`
+    )
+  })
+
+  test('adds a symptom and a breast feature while taking images', async ({
+    page
+  }) => {
+    const { clinic, appointment } = findTodayAppointment({ index: 4 })
+    const imagingUrl = `/clinics/${clinic.id}/appointments/${appointment.id}/take-images`
+
+    await pinSettings(page, appointmentSettings)
+    await page.goto(
+      `/clinics/${clinic.id}/appointments/${appointment.id}/start`
+    )
+    await page.getByRole('button', { name: 'Confirm identity' }).first().click()
+    await page
+      .getByRole('button', { name: 'Complete all and authorise imaging' })
+      .first()
+      .click()
+
+    await expect(
+      page.getByRole('heading', { name: 'Take mammogram images' })
+    ).toBeVisible()
+
+    const expander = page.locator('#symptoms-and-breast-features')
+    await expect(expander).not.toHaveAttribute('open')
+    await expander.locator('summary').click()
+
+    // Symptom, in the modal
+    const symptomModal = await clickToOpenModal(page, 'Lump', { exact: true })
+    const symptomLocation = symptomModal.locator(
+      'input[name="appointment[symptomTemp][location]"][value="right breast"]'
+    )
+    await revealInModal(symptomLocation)
+    await symptomLocation.check()
+    await symptomModal
+      .locator(
+        'input[name="appointment[symptomTemp][dateType]"][value="Less than 3 months"]'
+      )
+      .check()
+    await symptomModal.getByRole('button', { name: 'Save symptom' }).click()
+    await expectModalClosed(symptomModal)
+
+    await expect(page).toHaveURL(new RegExp(imagingUrl))
+    await expect(expander).toHaveAttribute('open')
+    await expect(expander).toContainText('1 symptom added')
+
+    // Breast feature, on its own page - the diagram's popover can't work in
+    // a modal. Clicking anywhere on the body outline picks a region.
+    await expander.getByRole('button', { name: 'Add a feature' }).click()
+    await expect(
+      page.getByRole('heading', { name: 'Record breast features' })
+    ).toBeVisible()
+
+    // The diagram is a module script, so it can attach its click handler after
+    // the heading is already visible
+    await page.waitForFunction(() => window.breastFeaturesInitialized)
+    const diagram = page.locator('.breast-features__diagram svg')
+    const diagramBox = await diagram.boundingBox()
+    await diagram.click({
+      position: { x: diagramBox.width * 0.3, y: diagramBox.height * 0.6 }
+    })
+    const popover = page.locator('.breast-features__popover')
+    await expect(popover).toBeVisible()
+    await popover
+      .locator('input[name="feature"]')
+      .first()
+      .check({ force: true })
+    await popover.locator('[data-action="add"]').click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+
+    await expect(page).toHaveURL(new RegExp(imagingUrl))
+    await expect(page).not.toHaveURL(/_modal_breakout/)
+    await expect(expander).toHaveAttribute('open')
+    await expect(expander).toContainText('1 symptom and 1 breast feature added')
+  })
+
+  test('records why no images were needed after bilateral mastectomy', async ({
+    page
+  }) => {
+    const { clinic, appointment, shortName } = findTodayAppointment({
+      index: 2
+    })
+
+    await pinSettings(page, appointmentSettings)
+    await page.goto(
+      `/clinics/${clinic.id}/appointments/${appointment.id}/start`
+    )
+
+    await expect(
+      page.getByRole('heading', { name: 'Confirm identity' })
+    ).toBeVisible()
+    await page.getByRole('button', { name: 'Confirm identity' }).first().click()
+    await expect(
+      page.getByRole('heading', { name: 'Review medical information' })
+    ).toBeVisible()
+
+    await openSection(page, 'Medical history')
+    const historyModal = await clickToOpenModal(page, 'Breast cancer')
+
+    const cancerLocation = historyModal.locator(
+      'input[name="appointment[medicalHistoryTemp][cancerLocation]"][value="Right breast"]'
+    )
+    await cancerLocation.evaluate((element) => element.click())
+    const mastectomy = historyModal.locator(
+      'input[name="appointment[medicalHistoryTemp][procedures]"][value="Mastectomy"]'
+    )
+    await mastectomy.evaluate((element) => element.click())
+    const mastectomySide = historyModal.locator(
+      'input[name="appointment[medicalHistoryTemp][mastectomySide]"][value="Both"]'
+    )
+    await mastectomySide.evaluate((element) => element.click())
+    await expect(mastectomySide).toBeChecked()
+
+    await historyModal.getByRole('button', { name: 'Save' }).click()
+    await expect(
+      historyModal.getByRole('heading', { name: 'Bilateral mastectomy' })
+    ).toBeVisible()
+    const noImages = historyModal.locator(
+      'input[name="appointment[medicalHistoryTemp][mastectomyImagingSide]"][value="None"]'
+    )
+    await expect(noImages).not.toBeChecked()
+    await historyModal
+      .getByRole('button', { name: 'Save and continue' })
+      .click()
+    await expect(
+      historyModal
+        .locator('.nhsuk-error-message')
+        .filter({ hasText: 'Select whether any images need to be taken' })
+    ).toBeVisible()
+    await revealInModal(noImages)
+    await noImages.check()
+    await historyModal
+      .getByRole('button', { name: 'Save and continue' })
+      .click()
+
+    await expect(
+      historyModal.getByRole('heading', {
+        name: 'This appointment cannot continue'
+      })
+    ).toBeVisible()
+
+    await historyModal
+      .getByRole('button', { name: 'Confirm and return to clinic' })
+      .click()
+
+    await expect(page).toHaveURL(new RegExp(`/clinics/${clinic.id}`))
+    await expect(
+      page.locator('.nhsuk-notification-banner__heading')
+    ).toHaveText(
+      `Appointment ended. ${shortName} does not need any images because of their bilateral mastectomy. View their appointment`
+    )
+    const endedAppointmentPage = await page.request.get(
+      `/clinics/${clinic.id}/appointments/${appointment.id}/appointment`
+    )
+    expect(await endedAppointmentPage.text()).toContain(
+      'No, not invited to future screening episodes'
+    )
+    await page.getByRole('link', { name: /^All/ }).click()
+    await expect(
+      page.locator(`#appointment-row-${appointment.id}`)
+    ).toContainText('Reason for stopping: Other reason (Bilateral mastectomy)')
+  })
+
+  test('requests consent when breast implants are selected', async ({
+    page
+  }) => {
+    const { clinic, appointment } = findTodayAppointment({ index: 3 })
+
+    await pinSettings(page, appointmentSettings)
+    await page.goto(
+      `/clinics/${clinic.id}/appointments/${appointment.id}/start`
+    )
+
+    await expect(
+      page.getByRole('heading', { name: 'Confirm identity' })
+    ).toBeVisible()
+    await page.getByRole('button', { name: 'Confirm identity' }).first().click()
+    await expect(
+      page.getByRole('heading', { name: 'Review medical information' })
+    ).toBeVisible()
+
+    await openSection(page, 'Medical history')
+    const historyModal = await clickToOpenModal(
+      page,
+      'Breast implants or augmentation'
+    )
+    const implants = historyModal.locator(
+      'input[name="appointment[medicalHistoryTemp][procedures]"][value="Breast implants"]'
+    )
+    await implants.evaluate((element) => element.click())
+    const implantSide = historyModal.locator(
+      'input[name="appointment[medicalHistoryTemp][breastImplantsSide]"][value="Both"]'
+    )
+    await revealInModal(implantSide)
+    await implantSide.check()
+    await historyModal.getByRole('button', { name: 'Save' }).click()
+
+    await expect(
+      historyModal.getByRole('heading', {
+        name: 'Request consent to continue'
+      })
+    ).toBeVisible()
+    await historyModal.getByLabel('Yes', { exact: true }).check()
+    await historyModal.getByRole('button', { name: 'Continue' }).click()
+    await expectModalClosed(historyModal)
+    await expect(page.getByText('Breast implants').first()).toBeVisible()
+  })
+
+  test('clears mastectomy imaging details when changing to one side', async ({
+    page
+  }) => {
+    const { clinic, appointment } = findTodayAppointment({ index: 5 })
+
+    await pinSettings(page, appointmentSettings)
+    await page.goto(
+      `/clinics/${clinic.id}/appointments/${appointment.id}/start`
+    )
+
+    await expect(
+      page.getByRole('heading', { name: 'Confirm identity' })
+    ).toBeVisible()
+    await page.getByRole('button', { name: 'Confirm identity' }).first().click()
+    await openSection(page, 'Medical history')
+    let historyModal = await clickToOpenModal(page, 'Breast cancer')
+
+    const cancerLocation = historyModal.locator(
+      'input[name="appointment[medicalHistoryTemp][cancerLocation]"][value="Right breast"]'
+    )
+    await cancerLocation.evaluate((element) => element.click())
+    const mastectomy = historyModal.locator(
+      'input[name="appointment[medicalHistoryTemp][procedures]"][value="Mastectomy"]'
+    )
+    await mastectomy.evaluate((element) => element.click())
+    const bilateralMastectomy = historyModal.locator(
+      'input[name="appointment[medicalHistoryTemp][mastectomySide]"][value="Both"]'
+    )
+    await revealInModal(bilateralMastectomy)
+    await bilateralMastectomy.check()
+    await historyModal.getByRole('button', { name: 'Save' }).click()
+
+    const imageBothSides = historyModal.locator(
+      'input[name="appointment[medicalHistoryTemp][mastectomyImagingSide]"][value="Both"]'
+    )
+    await revealInModal(imageBothSides)
+    await imageBothSides.check()
+    await historyModal
+      .locator(
+        'input[name="appointment[medicalHistoryTemp][mastectomyImagingDetailsTemp][Both]"]'
+      )
+      .fill('Details for bilateral imaging')
+    await historyModal
+      .getByRole('button', { name: 'Save and continue' })
+      .click()
+    await expectModalClosed(historyModal)
+
+    const breastCancerCard = page.locator('.nhsuk-card').filter({
+      has: page.getByRole('heading', {
+        name: 'Breast cancer',
+        exact: true
+      })
+    })
+    await waitForModalsReady(page)
+    await breastCancerCard.getByRole('link', { name: 'Change' }).click()
+    historyModal = await openFormModal(page)
+    const rightMastectomy = historyModal.locator(
+      'input[name="appointment[medicalHistoryTemp][mastectomySide]"][value="Right"]'
+    )
+    await revealInModal(rightMastectomy)
+    await rightMastectomy.check()
+    await historyModal.getByRole('button', { name: 'Save' }).click()
+
+    const imageLeftSide = historyModal.locator(
+      'input[name="appointment[medicalHistoryTemp][mastectomyImagingSide]"][value="Left"]'
+    )
+    await revealInModal(imageLeftSide)
+    await imageLeftSide.check()
+    await historyModal
+      .getByRole('button', { name: 'Save and continue' })
+      .click()
+    await expectModalClosed(historyModal)
+    await expect(breastCancerCard).not.toContainText(
+      'Details for bilateral imaging'
+    )
   })
 })

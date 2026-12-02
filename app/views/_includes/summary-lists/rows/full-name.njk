@@ -1,11 +1,11 @@
-{# /app/views/_includes/summary-lists/rows/full-name.njk #}
+{# app/views/_includes/summary-lists/rows/full-name.njk #}
 
 {% set fullNameRow = {
   key: {
     text: "Full name"
   },
   value: {
-    text: participant | getFullNameReversed
+    text: participant | getFullName
   },
   anyRowHasActions: allowEdits
 } | handleSummaryListMissingInformation(showNotProvidedText) %}

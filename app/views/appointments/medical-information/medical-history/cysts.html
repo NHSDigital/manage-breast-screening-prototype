@@ -8,11 +8,12 @@
 {% block formContent %}
 
   {{ radios({
+    small: true,
     name: "appointment[medicalHistoryTemp][cystsStatus]",
     value: appointment.medicalHistoryTemp.cystsStatus,
     fieldset: {
       legend: {
-        text: "What breast cyst treatment has " + (participant.demographicInformation.firstName or "the participant") + " had?",
+        text: "What treatment have they had?",
         size: "m"
       }
     },

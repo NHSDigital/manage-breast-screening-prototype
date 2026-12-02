@@ -219,37 +219,36 @@
 {% endswitch %}
 
 {# -------------------------------------------------------------- #}
-{# Breast density factors #}
-{% set breastDensitySectionId = "breast-density-factors" %}
-{% set scrollTo = breastDensitySectionId %}
+{# HRT, pregnancy and breastfeeding #}
+{% set hrtPregnancyAndBreastfeedingSectionId = "hrt-pregnancy-and-breastfeeding" %}
+{% set scrollTo = hrtPregnancyAndBreastfeedingSectionId %}
 
-{% set breastDensityFactorsHtml %}
-  {% include "_includes/forms/breast-density-factors.njk" %}
+{% set hrtPregnancyAndBreastfeedingHtml %}
+  {% include "_includes/forms/hrt-pregnancy-and-breastfeeding.njk" %}
 {% endset %}
 
-{% set breastDensityCount = (appointment.medicalInformation | getBreastDensityFactors).count %}
-{% set breastDensityContentsSummary = breastDensityCount ~ (" breast density factor added" if breastDensityCount == 1 else " breast density factors added") if breastDensityCount > 0 else "No breast density factors added" %}
+{% set hrtPregnancyAndBreastfeedingContentsSummary = (appointment.medicalInformation | getHrtPregnancyAndBreastfeeding).contentsSummary %}
 
 {% switch displayFormat %}
   {% case 'flat' %}
-    <h2 id="{{ breastDensitySectionId }}">Breast density factors</h2>
-    {{ breastDensityFactorsHtml | safe }}
+    <h2 id="{{ hrtPregnancyAndBreastfeedingSectionId }}">HRT, pregnancy and breastfeeding</h2>
+    {{ hrtPregnancyAndBreastfeedingHtml | safe }}
   {% case 'card' %}
     {% call card({
-      heading: "Breast density factors",
+      heading: "HRT, pregnancy and breastfeeding",
       attributes: {
-        id: breastDensitySectionId
+        id: hrtPregnancyAndBreastfeedingSectionId
       }
     }) %}
-      {{ breastDensityFactorsHtml | safe }}
+      {{ hrtPregnancyAndBreastfeedingHtml | safe }}
     {% endcall %}
   {% default %}
     {{ appDetails({
-      id: breastDensitySectionId,
+      id: hrtPregnancyAndBreastfeedingSectionId,
       classes: "nhsuk-expander js-expandable-section js-track-expanded",
-      summaryText: "Breast density factors",
-      contentsSummary: breastDensityContentsSummary,
-      html: breastDensityFactorsHtml,
+      summaryText: "HRT, pregnancy and breastfeeding",
+      contentsSummary: hrtPregnancyAndBreastfeedingContentsSummary,
+      html: hrtPregnancyAndBreastfeedingHtml,
       status: "To review"
     }) }}
 {% endswitch %}

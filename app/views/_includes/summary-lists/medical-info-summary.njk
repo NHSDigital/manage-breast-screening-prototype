@@ -21,7 +21,7 @@
 {% set medicalHistoryHtml %}
   {% if medicalHistoryCount == 0 %}
     <p>No medical history added</p>
-  {% elif medicalHistoryCount == 1 %}
+  {% elseif medicalHistoryCount == 1 %}
     <p>{{ medicalHistorySummaries[0] }}</p>
   {% else %}
     <ul class="nhsuk-list">
@@ -46,7 +46,7 @@
 {% set symptomsHtml %}
   {% if symptomsCount == 0 %}
     <p>No symptoms added</p>
-  {% elif symptomsCount == 1 %}
+  {% elseif symptomsCount == 1 %}
     <p>{{ symptomSummaries[0] | sentenceCase }}</p>
   {% else %}
     <ul class="nhsuk-list">
@@ -92,15 +92,15 @@
 {% set previousMammogramsHtml %}
   {% if additionalMammogramsCount == 0 %}
     <p>No additional mammograms added</p>
-  {% elif additionalMammogramsCount == 1 %}
+  {% elseif additionalMammogramsCount == 1 %}
     {% set mammogram = appointment.previousMammograms[0] %}
     <p>
-      {{ mammogram | summarisePriorMammogram }}
+      {{ mammogram | summarisePriorMammogram | escape | nl2br }}
       {{ mammogram.requestStatus | toTag({ vocabulary: "priorsRequest" }) }}
       {% if mammogram.requestedBy or mammogram.requestReason %}
         <br>
         <span class="nhsuk-u-secondary-text-colour">
-          {% if mammogram.requestedBy %}Requested by {{ mammogram.requestedBy | getUsername({ format: "short", identifyCurrentUser: true }) }}{% endif %}
+          {% if mammogram.requestedBy %}Requested by {{ mammogram.requestedBy | getUsername({ identifyCurrentUser: true }) }}{% endif %}
           {%- if mammogram.requestReason %}. Request reason: {{ mammogram.requestReason }}{% endif %}
         </span>
       {% endif %}
@@ -109,12 +109,12 @@
     <ul class="nhsuk-list">
       {% for mammogram in appointment.previousMammograms %}
         <li>
-          {{ mammogram | summarisePriorMammogram }}
+          {{ mammogram | summarisePriorMammogram | escape | nl2br }}
           {{ mammogram.requestStatus | toTag({ vocabulary: "priorsRequest" }) }}
           {% if mammogram.requestedBy or mammogram.requestReason %}
             <br>
             <span class="nhsuk-u-secondary-text-colour">
-              {% if mammogram.requestedBy %}Requested by {{ mammogram.requestedBy | getUsername({ format: "short", identifyCurrentUser: true }) }}{% endif %}
+              {% if mammogram.requestedBy %}Requested by {{ mammogram.requestedBy | getUsername({ identifyCurrentUser: true }) }}{% endif %}
               {%- if mammogram.requestReason %}. Request reason: {{ mammogram.requestReason }}{% endif %}
             </span>
           {% endif %}
@@ -127,20 +127,20 @@
 {# Build referrer chain for add journey: confirmation -> review #}
 {% set mammogramsAddReferrerChain = currentUrl | appendReferrer(contextUrl + "/confirm-information/previous-mammograms") %}
 
-{# Breast density factors summary #}
-{% set breastDensityFactors = appointment.medicalInformation | getBreastDensityFactors %}
+{# HRT, pregnancy and breastfeeding summary #}
+{% set hrtPregnancyAndBreastfeeding = appointment.medicalInformation | getHrtPregnancyAndBreastfeeding %}
 {# Show the row whenever there's an answer to show, a recorded "no" to HRT included #}
-{% set breastDensityCount = breastDensityFactors.count %}
+{% set hrtPregnancyAndBreastfeedingCount = hrtPregnancyAndBreastfeeding.count %}
 
-{% set breastDensityFactorsHtml %}
-  {% if breastDensityFactors.summaries | length %}
+{% set hrtPregnancyAndBreastfeedingHtml %}
+  {% if hrtPregnancyAndBreastfeeding.summaries | length %}
     <ul class="nhsuk-list">
-      {% for summary in breastDensityFactors.summaries %}
+      {% for summary in hrtPregnancyAndBreastfeeding.summaries %}
         <li>{{ summary }}</li>
       {% endfor %}
     </ul>
   {% else %}
-    <p>No breast density factors added</p>
+    <p>No details added</p>
   {% endif %}
 {% endset %}
 
@@ -273,20 +273,20 @@
   }) %}
 {% endif %}
 
-{% if not showOnlyPopulated or breastDensityCount > 0 %}
+{% if not showOnlyPopulated or hrtPregnancyAndBreastfeedingCount > 0 %}
   {% set rows = rows | push({
     key: {
-      text: "Breast density factors"
+      text: "HRT, pregnancy and breastfeeding"
     },
     value: {
-      html: breastDensityFactorsHtml
+      html: hrtPregnancyAndBreastfeedingHtml
     },
     actions: {
       items: [
         {
-          href: ("./confirm-information/breast-density-factors") | urlWithReferrer(currentUrl),
+          href: ("./confirm-information/hrt-pregnancy-and-breastfeeding") | urlWithReferrer(currentUrl),
           text: "View or change",
-          visuallyHiddenText: "breast density factors"
+          visuallyHiddenText: "HRT, pregnancy and breastfeeding"
         }
       ]
     } if allowEdits

@@ -6,7 +6,7 @@ For how the prototype is built, see [.github/copilot-instructions.md](../.github
 
 ## Service purpose
 
-Manage breast screening is a new NHS service for clinical and clerical staff (receptionists, mammographers, radiographers) to manage and triage women coming in for breast screening, from when they arrive at a hospital or screening van, through having a mammogram, to getting results. The service covers the journey up to diagnosis, not clinical treatment. Where mammograms may show an abnormality, the service will manage further tests. It is not medical software: it supports the clerical data collection side.
+Run breast screening in England (Rubie) is a new NHS service for clinical and clerical staff (receptionists, mammographers, radiographers) to manage and triage women coming in for breast screening, from when they arrive at a hospital or screening van, through having a mammogram, to getting results. The service covers the journey up to diagnosis, not clinical treatment. Where mammograms may show an abnormality, the service will manage further tests. It is not medical software: it supports the clerical data collection side.
 
 ## Domain model
 
@@ -21,6 +21,7 @@ Manage breast screening is a new NHS service for clinical and clerical staff (re
 - Clinics run with short appointment slots, often double-booked. Slots can be longer for some participants.
 - A typical target is about 60 bookings expecting 40 attendances.
 - Commonly four x-rays (views) are taken, two per breast: craniocaudal (CC) and mediolateral oblique (MLO), so LCC, LMLO, RCC and RMLO. Extra views may be taken if the participant has large breasts or there is a technical problem.
+- Not every appointment expects all four. After a mastectomy on one side, usually only the other breast is imaged, and a technical recall retakes just the views readers asked for. These are the appointment's expected views. A view that was never expected is "not expected", not missing, and doesn't make the mammography incomplete. The mammographer can still take an image that wasn't expected.
 
 ### Image reading
 
@@ -79,10 +80,55 @@ A participant's visit to a clinic, within a screening episode:
 
 - Links a participant to a clinic appointment slot
 - Tracks status through the visit: scheduled, checked in, in progress, complete. Other outcomes are partially screened, did not attend, attended not screened, cancelled and rescheduled
+- If a bilateral mastectomy means no images are needed, the appointment is attended not screened and the participant is permanently excluded from future screening invitations
+- Partially screened means an expected view has no images. Views that weren't expected, such as after a mastectomy, don't count
 - Records attendance and outcomes
 - Captures medical data during the visit (symptoms, observations, mammogram data)
 - Keeps a status history with timestamps
 - Future appointment types will be technical recall and assessment
+
+### Issues
+
+A record that something is seriously wrong with a participant's record or images, raised by a user and resolved by a user. It is the service's way of stopping the round until someone has looked at it:
+
+- Examples: images of a different participant, missing or unopenable images, images labelled with the wrong side or view, recorded information that does not match the images (medical history says implants, the images show none), personal details that are wrong and cannot be corrected where the user is
+- Links to the records it is about: always the participant and episode, and the appointment or reading case it was raised on where there is one
+- While open it holds the episode's case out of reading and arbitration, and is shown on every page in that episode and on the participant
+- Closed with a note as resolved, or as raised in error. Nothing is deleted
+- Listed under Review, the service's lists of things needing someone's attention
+
+Two things that hold a case up are deliberately not issues:
+
+- **Technical recall** is a clinical opinion that the images need retaking. It is a reading outcome and brings the participant back
+- **Awaiting priors** is routine workflow: earlier images are being fetched from another unit
+
+Small errors, such as a wrong address, are corrected in the service there and then rather than raised. See [issues.md](issues.md) for how issues work in the prototype.
+
+## Names
+
+How participant and staff names are shown. Use the helpers rather than building names by hand.
+
+**Participants**
+
+| Where                                                                | Format                             | Helper                 |
+| -------------------------------------------------------------------- | ---------------------------------- | ---------------------- |
+| Lists, tables, page headings, captions, breadcrumbs and the info bar | `LASTNAME, Firstname`              | `getShortNameReversed` |
+| In a sentence, such as a flash message, hint or heading              | `Firstname Lastname`               | `getShortName`         |
+| Rows labelled “Full name” on the record and identity checks          | `Firstname Middlename(s) Lastname` | `getFullName`          |
+
+- Middle names only appear under a “Full name” label
+- Question labels and legends do not use the participant’s name: “What procedures have they had?”, not “What procedures has Jane had?”. Implant consent is the exception: “Ask Jane Smith for their consent”
+- Lists of participants sort by surname, then first name, to match the reversed format
+
+**Staff**
+
+- Always `Firstname Lastname`, from `getUsername` (by id) or `formatUserName` (a user object)
+- Add “(you)” for the current user where it helps, with `getUsername({ identifyCurrentUser: true })`
+- Lists of staff, such as radios, selects and filters, sort by first name with `sortUsersByName`. A list can put the current user or “Me” first
+
+**Page titles**
+
+Never put a participant’s name in the page `<title>`. Titles reach analytics and browser history, so a real service would leak personal data there. The title comes from `pageHeading`, so pages whose heading is a name set a generic `pageName` instead, such as “Participant” or “Your opinion – Reading case”. The route sweep fails if a title contains a participant’s name.
 
 ## User workflows
 
@@ -110,7 +156,7 @@ After screening appointments, mammograms are reviewed by radiologists. This is a
 - **Technical recall**: images need retaking for technical or quality reasons
 - **Recall for assessment**: potential abnormality, participant recalled for further tests
 - **Request priors**: pause reading while earlier images from another location are retrieved
-- **Defer** (also "raise an exception"): postpone reading a case where something is wrong, such as the wrong images
+- **Raise an issue**: hold the case out of reading because something is wrong, such as images of the wrong participant (see [issues](#issues))
 
 ### Quality requirements
 

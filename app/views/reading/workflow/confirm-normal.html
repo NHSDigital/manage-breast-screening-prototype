@@ -1,4 +1,4 @@
-{# /app/views/appointments/reading/confirm-normal.html #}
+{# app/views/reading/workflow/confirm-normal.html #}
 
 {% extends parentLayout or 'layout-reading.html' %}
 
@@ -11,7 +11,7 @@
 {% block pageContent %}
 
   <span class="nhsuk-caption-l">
-    {{ participant | getFullNameReversed }}
+    {{ participant | getShortNameReversed }}
   </span>
 
   <h1 class="nhsuk-heading-l js-image-count">

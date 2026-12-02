@@ -3,10 +3,10 @@
 // Medical information beyond the CRUD sections: recording breast
 // features, and the has-relevant-information / review answers.
 
+const { getReturnUrl, modalBreakout } = require('../../lib/utils/referrers')
 const {
-  getReturnUrl,
-  modalBreakout
-} = require('../../lib/utils/referrers')
+  getHrtPregnancyAndBreastfeeding
+} = require('../../lib/utils/medical-information')
 
 module.exports = (router) => {
   // Auto-save the HRT answer as it's changed
@@ -14,13 +14,18 @@ module.exports = (router) => {
   // HRT is edited in place on the review page rather than on a sub-page with
   // its own submit, so there's no form post to carry it. The fields are named
   // against the appointment, so auto-store-data has already written them to
-  // the temp appointment by the time this runs - the route exists only to give
-  // the fetch something to post to that doesn't render a whole page. Without
-  // JavaScript the surrounding form's submit saves the same fields the same way.
+  // the temp appointment by the time this runs - the route exists to give the
+  // fetch something to post to that doesn't render a whole page, and to send
+  // back the section's updated summary line. Without JavaScript the
+  // surrounding form's submit saves the same fields the same way.
   router.post(
     '/clinics/:clinicId/appointments/:appointmentId/medical-information/hrt-save',
     (req, res) => {
-      res.status(204).send()
+      const { contentsSummary } = getHrtPregnancyAndBreastfeeding(
+        req.session.data.appointment?.medicalInformation
+      )
+
+      res.json({ contentsSummary })
     }
   )
 
@@ -62,7 +67,8 @@ module.exports = (router) => {
       // Convert breast features raw data
       if (data.appointment?.medicalInformation?.breastFeaturesRaw) {
         try {
-          const rawFeatures = data.appointment.medicalInformation.breastFeaturesRaw
+          const rawFeatures =
+            data.appointment.medicalInformation.breastFeaturesRaw
           if (typeof rawFeatures === 'string') {
             data.appointment.medicalInformation.breastFeatures =
               JSON.parse(rawFeatures)
@@ -81,11 +87,13 @@ module.exports = (router) => {
 
       // Saving breast features resolves any 'review at imaging' reminder
       if (
-        data.appointment?.workflowStatus?.['review-breast-features-after-imaging'] ===
-        'yes'
+        data.appointment?.workflowStatus?.[
+          'review-breast-features-after-imaging'
+        ] === 'yes'
       ) {
-        data.appointment.workflowStatus['review-breast-features-after-imaging'] =
-          'answered'
+        data.appointment.workflowStatus[
+          'review-breast-features-after-imaging'
+        ] = 'answered'
       }
 
       // Flash error message if needed
@@ -124,7 +132,9 @@ module.exports = (router) => {
           `/clinics/${clinicId}/appointments/${appointmentId}/review-medical-information`
         )
       } else {
-        res.redirect(`/clinics/${clinicId}/appointments/${appointmentId}/awaiting-images`)
+        res.redirect(
+          `/clinics/${clinicId}/appointments/${appointmentId}/awaiting-images`
+        )
       }
     }
   )
@@ -135,14 +145,17 @@ module.exports = (router) => {
     (req, res) => {
       const { clinicId, appointmentId } = req.params
       const data = req.session.data
-      const imagingCanProceed = data?.appointment?.appointment?.imagingCanProceed
+      const imagingCanProceed =
+        data?.appointment?.appointment?.imagingCanProceed
 
       if (!imagingCanProceed) {
         res.redirect(
           `/clinics/${clinicId}/appointments/${appointmentId}/review-medical-information`
         )
       } else if (imagingCanProceed === 'yes') {
-        res.redirect(`/clinics/${clinicId}/appointments/${appointmentId}/awaiting-images`)
+        res.redirect(
+          `/clinics/${clinicId}/appointments/${appointmentId}/awaiting-images`
+        )
       } else {
         res.redirect(
           `/clinics/${clinicId}/appointments/${appointmentId}/attended-not-screened-reason`

@@ -21,15 +21,16 @@ const {
   getReadAuthorIds,
   getReadingCaseStatus,
   getReadingCaseOutcome,
-  getReadingUrgency,
-  isCaseDeferred
+  getReadingUrgency
 } = require('./reading-cases')
+const { hasOpenIssue, getOpenIssuePeriods } = require('./issues')
 const { getStatusText } = require('./status')
 const {
   awaitingPriors,
   getAwaitingPriorsStatus
 } = require('./prior-mammograms')
 const { participantMatchesQuery } = require('./search')
+const { formatUserName, sortUsersByName } = require('./users')
 const { applyFilterGroups } = require('./filter-list')
 
 // Which population the list draws on. Historic episodes are seeded summaries of
@@ -142,9 +143,11 @@ const buildRow = (data, episode, readingCase) => {
   const participant = getParticipant(data, episode.participantId)
   const clinic = appointment ? getClinic(data, appointment.clinicId) : null
 
-  const status = getReadingCaseStatus(readingCase, data.settings)
+  // Time with an open issue doesn't count toward the reads' finalisation delay
+  const hasIssue = hasOpenIssue(data, episode)
+  const issuePeriods = getOpenIssuePeriods(data, episode)
+  const status = getReadingCaseStatus(readingCase, data.settings, issuePeriods)
 
-  const isDeferred = isCaseDeferred(readingCase)
   const isAwaitingPriors = appointment ? awaitingPriors(appointment) : false
   // The case-level status ('pending'/'requested') behind the awaiting-priors
   // union, so the row tag can match the priors dashboard rather than always
@@ -154,7 +157,11 @@ const buildRow = (data, episode, readingCase) => {
     : null
 
   const imagesTakenDate = readingCase.openedDate
-  const outcome = getReadingCaseOutcome(readingCase, data.settings)
+  const outcome = getReadingCaseOutcome(
+    readingCase,
+    data.settings,
+    issuePeriods
+  )
   const finalisation = getFinalisationStage(outcome, status)
 
   return {
@@ -176,12 +183,13 @@ const buildRow = (data, episode, readingCase) => {
     // Everyone who has read or arbitrated this case - the involvement filters
     // ask whether a given person is in here
     readerIds: getCaseReaderIds(readingCase),
-    isDeferred,
+    hasIssue,
     awaitingPriors: isAwaitingPriors,
     awaitingPriorsStatus,
-    // Deferral and outstanding priors hold a case up without moving it out of
-    // the stage it's in - so a blocked case still counts towards its stage
-    isBlocked: isDeferred || isAwaitingPriors,
+    // An open issue and outstanding priors hold a case up without moving it
+    // out of the stage it's in - so a blocked case still counts towards its
+    // stage
+    isBlocked: hasIssue || isAwaitingPriors,
     // Ageing only matters while there is still reading to do - a case with a
     // final outcome is done, however old its images are
     urgency: outcome
@@ -229,6 +237,20 @@ const STANDING_FILTER_GROUPS = [
     matches: (row, values) => values.includes(row.state)
   },
   {
+    // The two things that hold a case out of reading. The param keeps the
+    // name 'blocked' so one link can ask for both (arbitration start page).
+    name: 'blocked',
+    legend: 'Issues and priors',
+    options: [
+      { value: 'has_issue', label: 'Has an open issue' },
+      { value: 'awaiting_priors', label: 'Awaiting priors' }
+    ],
+    matches: (row, values) =>
+      values.some((value) =>
+        value === 'has_issue' ? row.hasIssue : row.awaitingPriors
+      )
+  },
+  {
     name: 'outcome',
     legend: 'Outcome',
     options: READING_CASE_OUTCOMES.map((outcome) => ({
@@ -255,18 +277,6 @@ const STANDING_FILTER_GROUPS = [
       { value: 'due_soon', label: 'Due soon' }
     ],
     matches: (row, values) => values.includes(row.urgency)
-  },
-  {
-    name: 'blocked',
-    legend: 'Blocked',
-    options: [
-      { value: 'deferred', label: 'Deferred' },
-      { value: 'awaiting_priors', label: 'Awaiting priors' }
-    ],
-    matches: (row, values) =>
-      values.some((value) =>
-        value === 'deferred' ? row.isDeferred : row.awaitingPriors
-      )
   }
 ]
 
@@ -286,13 +296,9 @@ const getReadingCaseFilterGroups = (data = {}) => {
 
   const currentUserId = data.currentUser?.id
 
-  const otherReaders = (data.users || [])
-    .filter((user) => user.id !== currentUserId)
-    .sort((a, b) =>
-      `${a.lastName} ${a.firstName}`.localeCompare(
-        `${b.lastName} ${b.firstName}`
-      )
-    )
+  const otherReaders = sortUsersByName(
+    (data.users || []).filter((user) => user.id !== currentUserId)
+  )
 
   if (currentUserId) {
     groups.push({
@@ -344,7 +350,7 @@ const getReadingCaseFilterGroups = (data = {}) => {
       style: 'select',
       emptyLabel: 'Select a reader',
       options: otherReaders.map((user) => {
-        const name = `${user.firstName} ${user.lastName}`.trim()
+        const name = formatUserName(user)
 
         return {
           value: user.id,
@@ -509,9 +515,12 @@ const getReadingCaseList = (data, filters = {}) => {
 /**
  * The arbitration backlog and what's holding parts of it up.
  *
- * One count for every surface that talks about arbitration - the reading index
- * card, the arbitration setup page and the case list - so they can't drift
- * apart. `available` is what an arbitration session would actually offer.
+ * One set of counts for every surface that talks about arbitration - the
+ * reading index card, the arbitration setup page and the case list - so they
+ * can't drift apart. `total` is every row the case list shows; `reached` is
+ * what the index card and setup page call awaiting arbitration - finalised
+ * disagreements, plus any held by an issue or priors; `available` is what an
+ * arbitration session would actually offer.
  *
  * A plain state match covers the whole backlog: a disagreeing case is
  * awaiting_arbitration from the moment the disagreement exists, finalised or
@@ -519,7 +528,7 @@ const getReadingCaseList = (data, filters = {}) => {
  *
  * @param {object} data - Session data
  * @param {object} [filters] - View and query, as getReadingCaseRows documents
- * @returns {object} `{ total, available, unfinalised, blocked, deferred, awaitingPriors }`
+ * @returns {object} `{ total, reached, available, unfinalised, blocked, hasIssue, awaitingPriors }`
  */
 const getArbitrationBacklogCounts = (data, filters = {}) => {
   const rows = getReadingCaseRows(data, filters).filter(
@@ -536,10 +545,13 @@ const getArbitrationBacklogCounts = (data, filters = {}) => {
 
   return {
     total: rows.length,
+    // Cases that have reached arbitration: finalised disagreements, plus any
+    // held by an issue or priors whether finalised or not
+    reached: rows.length - unfinalisedRows.length,
     available: rows.length - blockedRows.length - unfinalisedRows.length,
     unfinalised: unfinalisedRows.length,
     blocked: blockedRows.length,
-    deferred: blockedRows.filter((row) => row.isDeferred).length,
+    hasIssue: blockedRows.filter((row) => row.hasIssue).length,
     awaitingPriors: blockedRows.filter((row) => row.awaitingPriors).length
   }
 }

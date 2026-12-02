@@ -6,7 +6,8 @@
 
 {% extends parentLayout or 'layout-reading.html' %}
 
-{% set pageHeading = participant | getFullNameReversed %}
+{% set pageHeading = participant | getShortNameReversed %}
+{% set pageName = "Arbitration outcome – Reading case" %}
 {% set gridColumn = "none" %}
 {% set showWorkflowNav = true %}
 {% set bodyClasses = (bodyClasses or "") + " app-page-width--wide" %}
@@ -69,6 +70,8 @@
           {% include "_includes/symptomsWarningCard.njk" %}
         {% endif %}
 
+        {% include "_includes/mastectomy-imaging-warning.njk" %}
+
         {# Main opinion stuff #}
         {% include "_includes/reading/opinion-controls.njk" %}
 
@@ -91,7 +94,7 @@
             {% include "_includes/reading/opinion-info-card.njk" %}
           {% endset %}
           {% set readsHtml %}
-            {% set readsLayout = 'condensed' %}
+            {% set readsLayout = 'condensed-side-by-side' %}
             {% include "_includes/reading/arbitration-reads-cards.njk" %}
           {% endset %}
           {{ tabs({
@@ -116,9 +119,8 @@
 
         {% endif %}
 
-        {# Defer case option #}
         <p class="nhsuk-u-margin-top-2">
-          {{ appLink({ text: "Defer this case", href: "./defer-case", classes: "nhsuk-link--no-visited-state" } | openInModal) }}
+          {{ link({ text: "Raise an issue", href: "./raise-issue?issueTemp[raise][raisedFrom]=reading", classes: "nhsuk-link--no-visited-state" } | openInModal) }}
         </p>
       </div>
 

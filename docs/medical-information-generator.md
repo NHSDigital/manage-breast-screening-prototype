@@ -8,7 +8,7 @@ The prototype generates seed data to populate a breast screening management syst
 
 - **Medical history** (breast cancer, mastectomy, implants, etc.) - ✅ _implemented (all 7 types)_
 - **Symptoms** (lumps, pain, nipple changes, etc.) - ✅ _implemented_
-- **Breast density factors** (HRT, pregnancy, breastfeeding) - ✅ _implemented_
+- **HRT, pregnancy and breastfeeding** - ✅ _implemented_
 - **Other medical information** (freetext) - ✅ _implemented_
 - **Breast features** (moles, scars, etc.) - ✅ _implemented_
 
@@ -68,7 +68,7 @@ app/lib/generators/
 ├── medical-information-generator.js              # ✅ Umbrella generator for all medical info
 ├── medical-information/                          # ✅ Subfolder for medical info generators
 │   ├── symptoms-generator.js                     # ✅ Generates symptoms
-│   ├── breast-density-factors-generator.js       # ✅ Generates HRT, pregnancy and breastfeeding data
+│   ├── hrt-pregnancy-and-breastfeeding-generator.js # ✅ Generates HRT, pregnancy and breastfeeding data
 │   ├── other-medical-information-generator.js    # ✅ Generates freetext medical info
 │   ├── breast-features-generator.js              # ✅ Generates breast features
 │   └── medical-history-generator.js              # ✅ Generates medical history
@@ -183,15 +183,15 @@ module.exports = {
 
 **Integration:** Called from umbrella generator for completed appointments only.
 
-### Breast density factors generator
+### HRT, pregnancy and breastfeeding generator
 
-**File:** `app/lib/generators/medical-information/breast-density-factors-generator.js`
+**File:** `app/lib/generators/medical-information/hrt-pregnancy-and-breastfeeding-generator.js`
 
 Replaces the separate HRT and pregnancy/breastfeeding generators. The question is now a simple yes/no for HRT plus a checkbox group for pregnancy and breastfeeding, so the generated data is just as simple.
 
 **Key features:**
 
-- Generates the factors that affect breast density: HRT, pregnancy and breastfeeding
+- Generates HRT, pregnancy and breastfeeding answers, which can affect breast density
 - 80% default probability the question was asked at all — if it wasn't, `hrt` is left unset, so summaries can distinguish “not answered” from a recorded “no”
 - 30% default probability of currently taking HRT
 - 5% default probability of being pregnant or breastfeeding (appropriate for the screening age group), split 70/30 towards breastfeeding
@@ -200,7 +200,7 @@ Replaces the separate HRT and pregnancy/breastfeeding generators. The question i
 **Options:**
 
 ```javascript
-generateBreastDensityFactors({
+generateHrtPregnancyAndBreastfeeding({
   probabilityOfHrt: 0.3,                      // Chance of currently taking HRT
   probabilityOfPregnancyBreastfeeding: 0.05,  // Chance of being pregnant or breastfeeding
   probabilityOfBeingAsked: 0.8                // Chance the question was asked at all
@@ -327,27 +327,33 @@ All medical history items should include:
 
 #### Breast Cancer
 
-- `cancerLocation`: array - ['Right breast', 'Left breast', 'Does not know']
-- `proceduresRightBreast`: string - Lumpectomy, Mastectomy types, etc.
-- `proceduresLeftBreast`: string
+- `cancerLocation`: array - ['Right breast', 'Left breast', 'Not known']
+- `proceduresRightBreast`: array - Lumpectomy, Mastectomy types, etc.
+- `proceduresLeftBreast`: array
 - `otherSurgeryRightBreast`: array - Lymph node surgery, Reconstruction, etc.
 - `otherSurgeryLeftBreast`: array
 - `treatmentRightBreast`: array - Radiotherapy types
 - `treatmentLeftBreast`: array
 - `systemicTreatments`: array - Chemotherapy, Hormone therapy, etc.
-- `otherTreatmentDetails`: string (if 'Other treatment' selected)
+- `otherTreatmentDetails`: string (if 'Other, or not known' selected)
 
 #### Mastectomy/Lumpectomy
 
-- `proceduresRightBreast`: string - Procedure type
-- `proceduresLeftBreast`: string
+- `proceduresRightBreast`: array - Procedure types
+- `proceduresLeftBreast`: array
 - `otherSurgeryRightBreast`: array - Reconstruction, Symmetrisation
 - `otherSurgeryLeftBreast`: array
-- `mastectomyLumpectomySurgeryReason`: string - Risk reduction or Gender-affirmation (the generator never picks 'Other reason', so no details field is generated)
+- `mastectomyLumpectomySurgeryReason`: string - Risk reduction or Gender affirmation (the generator never picks 'Other reason', so no details field is generated)
+
+Seed generation turns one attended-not-screened appointment into a bilateral
+mastectomy where no images were needed, with the permanent-exclusion outcome.
+It uses the `bilateralMastectomyWithoutImages` option on
+`generateMastectomyLumpectomyItem` to create the matching history. Ordinary
+generated mastectomy records do not select `None` for the imaging side.
 
 #### Breast Implants/Augmentation
 
-- `proceduresRightBreast`: array - `['Breast implants']` or `['No procedures']`
+- `proceduresRightBreast`: array - `['Breast implants']`, or empty
 - `proceduresLeftBreast`: array
 - `breastAugmentationReason`: string - Reconstruction, Cosmetic, etc.
 - `consentGiven`: 'yes'|'no' (required if breast implants selected)
@@ -385,9 +391,9 @@ The generator for all of these is `app/lib/generators/medical-information/medica
 ```javascript
 if (isCompleted(appointmentStatus)) {
   // Generate medical information (symptoms, medical history, etc.)
-  // All attributed to the user who ran the appointment
+  // All attributed to the mammographer doing the appointment
   const medicalInformation = generateMedicalInformation({
-    addedByUserId: appointment.sessionDetails.startedBy,
+    addedByUserId: mammographerId,
     config: participant.config
   })
 
@@ -399,7 +405,7 @@ if (isCompleted(appointmentStatus)) {
 ```
 
 **Key improvements:**
-- ✅ All medical information attributed to `sessionDetails.startedBy` (user who ran the appointment)
+- ✅ All medical information attributed to the appointment's mammographer (`attribution.startedBy`)
 - ✅ Default probabilities set only in umbrella generator (single source of truth)
 - ✅ Supports config overrides for test scenarios
 
@@ -416,6 +422,7 @@ if (isCompleted(appointmentStatus)) {
 | `probabilityOfBreastFeatures` | 0.15 |
 | `probabilityOfMultipleBreastFeatures` | 0.3 |
 | `probabilityOfMedicalHistory` | 0.5 |
+| `probabilityOfMastectomy` | 0.35 |
 
 It also takes `addedByUserId` (passed to every sub-generator), `forceMedicalHistoryTypes` (an array of type keys to guarantee) and `config` (participant config for overrides). See the JSDoc in the file for the current signature.
 
@@ -653,7 +660,7 @@ const generateMedicalHistory = (options = {}) => {
         breastCancer: [{
           id: 'bc-001',
           cancerLocation: ['Left breast'],
-          proceduresLeftBreast: 'Lumpectomy',
+          proceduresLeftBreast: ['Lumpectomy'],
           year: '2018'
         }]
       }
@@ -703,11 +710,19 @@ const generateMedicalInformation = (options = {}) => {
 
 ```javascript
 {
-  proceduresRightBreast: string | array,
-  proceduresLeftBreast: string | array,
+  proceduresRightBreast: array,
+  proceduresLeftBreast: array,
   // Can have different values/selections for each side
 }
 ```
+
+When a procedure includes `Mastectomy`, the item also records the follow-up:
+
+- `mastectomyImagingFor`: `Right`, `Left` or `Both` - the side(s) with a mastectomy
+- `mastectomyImagingSide`: `Right`, `Left`, `Both` or `None` - the side(s) to image, or no images for a bilateral mastectomy
+- `mastectomyImagingDetails`: optional string with details about the images
+
+How often a procedure is a mastectomy rather than a lumpectomy is set by `probabilityOfMastectomy` (a seed profile setting), for breast cancer and mastectomy/lumpectomy items alike. With the default of 0.35 about 3% of appointments record a mastectomy; the Medium, High and Image issues profiles raise it.
 
 Not all participants will have procedures on both breasts - weight accordingly:
 
@@ -875,12 +890,7 @@ const BREAST_CANCER_PROCEDURES = {
   'unknown': 0.05
 }
 
-const PROCEDURE_TYPES = [
-  'Lumpectomy',
-  'Mastectomy (tissue remaining)',
-  'Mastectomy (no tissue remaining)',
-  'No procedure'
-]
+const PROCEDURE_TYPES = ['Lumpectomy', 'Mastectomy']
 
 const generateBreastCancerItem = (options = {}) => {
   const { addedByUserId } = options
@@ -902,16 +912,16 @@ const generateBreastCancerItem = (options = {}) => {
   } else if (breastAffected === 'both') {
     item.cancerLocation = ['Right breast', 'Left breast']
   } else {
-    item.cancerLocation = ['Does not know']
+    item.cancerLocation = ['Not known']
   }
 
   // Procedures (if known)
   if (breastAffected !== 'unknown') {
     if (breastAffected === 'right-only' || breastAffected === 'both') {
-      item.proceduresRightBreast = faker.helpers.arrayElement(PROCEDURE_TYPES)
+      item.proceduresRightBreast = [faker.helpers.arrayElement(PROCEDURE_TYPES)]
     }
     if (breastAffected === 'left-only' || breastAffected === 'both') {
-      item.proceduresLeftBreast = faker.helpers.arrayElement(PROCEDURE_TYPES)
+      item.proceduresLeftBreast = [faker.helpers.arrayElement(PROCEDURE_TYPES)]
     }
   }
 
@@ -1018,7 +1028,7 @@ module.exports = [
         //   breastCancer: [{
         //     id: 'bc-specific',
         //     cancerLocation: ['Left breast'],
-        //     proceduresLeftBreast: 'Lumpectomy',
+        //     proceduresLeftBreast: ['Lumpectomy'],
         //     year: '2018',
         //     systemicTreatments: ['Chemotherapy', 'Hormone therapy']
         //   }]
@@ -1077,7 +1087,7 @@ if (isCompleted(appointmentStatus)) {
 3. ✅ **Updated appointment-generator.js:**
    - Replaced direct `generateSymptoms()` calls with `generateMedicalInformation()`
    - Simplified medical information logic
-   - All medical info attributed to `sessionDetails.startedBy`
+   - All medical info attributed to the appointment's mammographer
 
 4. ✅ **Fixed user attribution:**
    - All medical information attributed to the user who ran the appointment
@@ -1089,18 +1099,18 @@ if (isCompleted(appointmentStatus)) {
    - Generates realistic symptom data matching form structure
 
 6. ✅ **Implemented HRT generator:**
-   - Since merged into `app/lib/generators/medical-information/breast-density-factors-generator.js`
+   - Since merged into `app/lib/generators/medical-information/hrt-pregnancy-and-breastfeeding-generator.js`
    - 30% default probability
    - Conditional fields based on HRT status
    - Data matches form structure exactly
 
 7. ✅ **Implemented pregnancy and breastfeeding generator:**
-   - Since merged into `app/lib/generators/medical-information/breast-density-factors-generator.js`
+   - Since merged into `app/lib/generators/medical-information/hrt-pregnancy-and-breastfeeding-generator.js`
    - 5% default probability (appropriate for screening age group)
    - Smart conditional logic (pregnant → not breastfeeding, etc.)
    - Data matches form structure exactly
 
-   _Both of these were later replaced by the breast density factors generator when the questions were redesigned into a single yes/no plus a checkbox group._
+   _Both of these were later replaced by the HRT, pregnancy and breastfeeding generator when the questions were redesigned into a single yes/no plus a checkbox group._
 
 8. ✅ **Implemented other medical information generator:**
    - Created `app/lib/generators/medical-information/other-medical-information-generator.js`
@@ -1131,7 +1141,7 @@ None outstanding — all seven medical history types are implemented with weight
 
 - `app/lib/generators/medical-information-generator.js` - ✅ Umbrella generator (orchestrator)
 - `app/lib/generators/medical-information/symptoms-generator.js` - ✅ Symptoms generator
-- `app/lib/generators/medical-information/breast-density-factors-generator.js` - ✅ Breast density factors generator (HRT, pregnancy, breastfeeding)
+- `app/lib/generators/medical-information/hrt-pregnancy-and-breastfeeding-generator.js` - ✅ HRT, pregnancy and breastfeeding generator
 - `app/lib/generators/medical-information/other-medical-information-generator.js` - ✅ Other medical info generator
 - `app/lib/generators/medical-information/breast-features-generator.js` - ✅ Breast features generator
 - `app/lib/generators/medical-information/medical-history-generator.js` - ✅ Medical history generator (all 7 types)
@@ -1143,8 +1153,8 @@ None outstanding — all seven medical history types are implemented with weight
 ### Routes & Views (for reference)
 
 - `app/routes/appointments/` - Routes that handle medical information (shows expected data structure)
-- `app/views/_includes/forms/breast-density-factors.njk` - Breast density factors form fields
-- `app/views/appointments/confirm-information/breast-density-factors.html` - Breast density factors edit and review page
+- `app/views/_includes/forms/hrt-pregnancy-and-breastfeeding.njk` - HRT, pregnancy and breastfeeding form fields
+- `app/views/appointments/confirm-information/hrt-pregnancy-and-breastfeeding.html` - HRT, pregnancy and breastfeeding edit and review page
 - `app/routes/appointments/medical-information.js` and `app/routes/appointments/medical-history.js` - Routes that handle medical information (show expected data structure)
 - `app/views/appointments/medical-information/other-medical-information.html` - Other medical info form template
 - `app/views/appointments/medical-information/record-breast-features.html` - Breast features diagram interface

@@ -15,7 +15,15 @@ const { eligibleForReading, getStatusTagColour } = require('./status')
 const { isWithinDayRange } = require('./dates')
 const { awaitingPriors, userRequestedPriors } = require('./prior-mammograms')
 const {
+  hasOpenIssue,
+  getOpenIssuesFor,
+  getOpenIssuePeriods
+} = require('./issues')
+const { hasIncompleteMammography } = require('./expected-views')
+const { getBreastImplantSides } = require('./medical-information')
+const {
   getReadingCase,
+  getReadingCaseById,
   getEpisodeAppointments,
   updateReadingCase,
   advanceEpisodeForReadingOutcome
@@ -24,17 +32,18 @@ const {
   getReadsAsArray,
   getReadForUser,
   getReadAuthorIds,
+  getArbitrationRead,
   getReadingMetadata,
   getReadingCaseState,
   getReadingCaseOutcome,
   isReadFinalised,
-  isCaseDeferred,
+  isManualFinalisation,
+  getAutoFinaliseTime,
   caseHasReads,
   caseHasBeenArbitrated,
   caseNeedsFirstRead,
   caseNeedsSecondRead,
   caseNeedsArbitration,
-  getArbitrationRead,
   canUserReadCase,
   userHasReadCase,
   buildRead,
@@ -60,7 +69,8 @@ const {
 const getAppointmentReadingMetadata = (data, appointment) => {
   return getReadingMetadata(
     resolveCase(data, appointment),
-    data?.settings || {}
+    data?.settings || {},
+    getOpenIssuePeriods(data, appointment?.episodeId)
   )
 }
 
@@ -109,7 +119,7 @@ const writeReading = (data, appointment, userId, reading, sessionId = null) => {
  * Take an appointment off a session's skipped list.
  *
  * Skipping says "not now" - so anything that settles the case, whether a read,
- * a deferral or a request for priors, takes it off the list. Otherwise the
+ * raising an issue or a request for priors, takes it off the list. Otherwise the
  * session keeps sending the user back to a case there is nothing left to do on.
  *
  * @param {object} data - Session data
@@ -133,7 +143,8 @@ const unskipAppointmentInSession = (data, sessionId, appointmentId) => {
  * action both work from this.
  *
  * "Not yet finalised" means not finalised either way: no explicit finalisedAt,
- * and the auto-finalisation delay hasn't passed.
+ * and the auto-finalisation delay hasn't passed. Cases held by an open issue
+ * are left out, because their reads can't be finalised until it is resolved.
  *
  * A read counts as the user's if they authored it, which for an arbitration
  * read means being one of its arbitrators - so arbitration sessions get the
@@ -142,7 +153,7 @@ const unskipAppointmentInSession = (data, sessionId, appointmentId) => {
  * @param {object} data - Session data
  * @param {string} sessionId - Reading session ID
  * @param {string} userId - User ID
- * @returns {Array<{appointment: object, readingCase: object, read: object}>}
+ * @returns {Array<{appointment: object, readingCase: object, read: object, autoFinaliseAt: string | null}>}
  */
 const getUnfinalisedUserReadsForSession = (data, sessionId, userId) => {
   const session = data.readingSessions?.[sessionId]
@@ -155,6 +166,7 @@ const getUnfinalisedUserReadsForSession = (data, sessionId, userId) => {
       (candidate) => candidate.id === appointmentId
     )
     if (!appointment) continue
+    if (hasOpenIssueOnEpisode(data, appointment)) continue
 
     const readingCase = getReadingCase(data, appointment)
 
@@ -168,9 +180,16 @@ const getUnfinalisedUserReadsForSession = (data, sessionId, userId) => {
         ? userReads.find((candidate) => candidate.readType === 'arbitration')
         : userReads.find((candidate) => candidate.readType !== 'arbitration')
     if (!read) continue
-    if (isReadFinalised(read, data.settings)) continue
 
-    results.push({ appointment, readingCase, read })
+    const issuePeriods = getOpenIssuePeriods(data, appointment.episodeId)
+    if (isReadFinalised(read, data.settings, issuePeriods)) continue
+
+    results.push({
+      appointment,
+      readingCase,
+      read,
+      autoFinaliseAt: getAutoFinaliseTime(read, data.settings, issuePeriods)
+    })
   }
 
   return results
@@ -186,12 +205,16 @@ const getUnfinalisedUserReadsForSession = (data, sessionId, userId) => {
  * the episode. The state stays honest because it is derived; the acts are only
  * recorded where there is an act to record.
  *
+ * Does nothing while the case's episode has an open issue: concluding would
+ * close the episode, and releasing would put the case in front of arbitrators,
+ * and the issue holds it out of both.
+ *
  * @param {object} data - Session data
  * @param {object} appointment - The appointment the case belongs to
  * @param {object} readingCase - The case
  * @param {string} userId - Whose read to finalise
  * @param {string} [finalisedAt] - When; defaults to now
- * @returns {{released: boolean, concluded: boolean}}
+ * @returns {{finalised: boolean, released: boolean, concluded: boolean}}
  */
 const finaliseReadOnCase = (
   data,
@@ -200,12 +223,19 @@ const finaliseReadOnCase = (
   userId,
   finalisedAt = new Date().toISOString()
 ) => {
+  if (hasOpenIssueOnEpisode(data, appointment)) {
+    return { finalised: false, released: false, concluded: false }
+  }
+
   let updatedCase = withReadFinalised(readingCase, userId, {
     finalisedAt,
     finalisedBy: userId
   })
 
-  const state = getReadingCaseState(updatedCase, data.settings)
+  // Past issues still count: another read's window may have been paused by
+  // one and not yet run out
+  const issuePeriods = getOpenIssuePeriods(data, appointment.episodeId)
+  const state = getReadingCaseState(updatedCase, data.settings, issuePeriods)
 
   // Both reads finalised and the rules send it to arbitration: record the
   // release into the backlog (see isCaseInArbitration)
@@ -229,11 +259,11 @@ const finaliseReadOnCase = (
     advanceEpisodeForReadingOutcome(
       data,
       appointment,
-      getReadingCaseOutcome(updatedCase, data.settings)
+      getReadingCaseOutcome(updatedCase, data.settings, issuePeriods)
     )
   }
 
-  return { released, concluded }
+  return { finalised: true, released, concluded }
 }
 
 /**
@@ -248,22 +278,24 @@ const finaliseUserReadsForSession = (data, sessionId, userId) => {
   const unfinalised = getUnfinalisedUserReadsForSession(data, sessionId, userId)
   const finalisedAt = new Date().toISOString()
 
+  let finalisedCount = 0
   let releasedCount = 0
   let concludedCount = 0
 
   for (const { appointment, readingCase } of unfinalised) {
-    const { released, concluded } = finaliseReadOnCase(
+    const { finalised, released, concluded } = finaliseReadOnCase(
       data,
       appointment,
       readingCase,
       userId,
       finalisedAt
     )
+    if (finalised) finalisedCount++
     if (released) releasedCount++
     if (concluded) concludedCount++
   }
 
-  return { finalisedCount: unfinalised.length, releasedCount, concludedCount }
+  return { finalisedCount, releasedCount, concludedCount }
 }
 
 /**
@@ -291,62 +323,6 @@ const getEpisodeReadingStatus = (data, episode, userId = null) => {
 }
 
 /**
- * Every case currently deferred from reading, most recently deferred first.
- *
- * Deferral is a case-level fact, so this walks the reading backlog and pairs
- * each deferred case with the appointment and participant it belongs to - what
- * a list of deferred cases needs to show a row.
- *
- * @param {object} data - Session data
- * @returns {Array} `{ appointment, participant, readingCase, deferral }`, newest first
- */
-const getDeferredCases = (data) => {
-  return data.appointments
-    .map((appointment) => ({
-      appointment,
-      participant: data.participants.find(
-        (participant) => participant.id === appointment.participantId
-      ),
-      readingCase: getReadingCase(data, appointment)
-    }))
-    .filter((row) => isCaseDeferred(row.readingCase))
-    .map((row) => ({ ...row, deferral: row.readingCase.deferral }))
-    .sort(
-      (a, b) =>
-        new Date(b.deferral.deferredAt) - new Date(a.deferral.deferredAt)
-    )
-}
-
-/**
- * Every deferral that has since been resolved, most recently resolved first.
- *
- * A case can have been deferred and returned to the queue more than once, so
- * this is a list of deferrals rather than of cases.
- *
- * @param {object} data - Session data
- * @returns {Array} `{ appointment, participant, readingCase, deferral }`, newest first
- */
-const getResolvedDeferrals = (data) => {
-  return data.appointments
-    .flatMap((appointment) => {
-      const readingCase = getReadingCase(data, appointment)
-
-      return (readingCase?.deferralHistory || []).map((deferral) => ({
-        appointment,
-        participant: data.participants.find(
-          (participant) => participant.id === appointment.participantId
-        ),
-        readingCase,
-        deferral
-      }))
-    })
-    .sort(
-      (a, b) =>
-        new Date(b.deferral.resolvedAt) - new Date(a.deferral.resolvedAt)
-    )
-}
-
-/**
  * Get an appointment's reading case, preferring one already attached.
  *
  * List-building code enriches appointments with their case up front so a long
@@ -361,6 +337,37 @@ const resolveCase = (data, appointment) => {
   return appointment?.readingCase !== undefined
     ? appointment.readingCase
     : getReadingCase(data, appointment)
+}
+
+/**
+ * Whether an appointment's episode has an open issue - what holds its case out
+ * of reading and arbitration. Issues are asked of the episode, so one raised
+ * anywhere in the round holds the case.
+ *
+ * @param {object} data - Session data
+ * @param {object} appointment - The appointment
+ * @returns {boolean}
+ */
+const hasOpenIssueOnEpisode = (data, appointment) => {
+  return hasOpenIssue(data, appointment?.episodeId)
+}
+
+/**
+ * The periods during which a case's episode had an open issue.
+ *
+ * Those periods don't count toward the case's reads' finalisation delay. For
+ * templates that have the case but not its episode.
+ *
+ * @param {object} data - Session data
+ * @param {object} readingCase - Reading case
+ * @returns {Array<{start: string, end: string | null}>} Merged periods, oldest first
+ * @example
+ * {% set issuePeriods = data | getReadingCaseIssuePeriods(readingCase) %}
+ * {{ readingCase | getReadingCaseStatus(data.settings, issuePeriods) }}
+ */
+const getReadingCaseIssuePeriods = (data, readingCase) => {
+  const found = getReadingCaseById(data, readingCase?.id)
+  return found ? getOpenIssuePeriods(data, found.episode) : []
 }
 
 /************************************************************************
@@ -393,7 +400,11 @@ const enhanceAppointmentsWithReadingData = (
   return appointments.map((appointment) => {
     const readingCase = getReadingCase(data, appointment)
     const enhanced = { ...appointment, readingCase }
-    const metadata = getReadingMetadata(readingCase, data?.settings || {})
+    const metadata = getReadingMetadata(
+      readingCase,
+      data?.settings || {},
+      getOpenIssuePeriods(data, appointment.episodeId)
+    )
 
     return {
       ...enhanced,
@@ -819,8 +830,11 @@ const filterAppointmentsByNeedsArbitration = (
   return appointments.filter((appointment) => {
     const readingCase = resolveCase(data, appointment)
 
-    if (!caseNeedsArbitration(readingCase, data.settings)) return false
-    if (isCaseDeferred(readingCase)) return false
+    if (hasOpenIssueOnEpisode(data, appointment)) return false
+    const issuePeriods = getOpenIssuePeriods(data, appointment.episodeId)
+    if (!caseNeedsArbitration(readingCase, data.settings, issuePeriods)) {
+      return false
+    }
 
     return !userId || !userHasReadCase(readingCase, userId)
   })
@@ -960,7 +974,7 @@ const getNextUserReadableAppointment = function (
  * The next case to work on in a session, after the current one.
  *
  * What "still to do" means depends on the session: reading asks whether this
- * user can read the case, arbitration whether the case has been arbitrated -
+ * user can read the case, arbitration whether the case can be arbitrated -
  * the reading question rejects cases a panel member originally read, which
  * would strand an arbitration session with nothing left to do.
  *
@@ -999,7 +1013,7 @@ const getNextCaseInSession = (
   const stillToArbitrate = (appointment) =>
     appointment.id !== currentAppointmentId &&
     !skipped.has(appointment.id) &&
-    !getArbitrationRead(getReadingCase(data, appointment))
+    canArbitrateAppointment(data, appointment)
 
   const currentIndex = sessionAppointments.findIndex(
     (appointment) => appointment.id === currentAppointmentId
@@ -1013,7 +1027,7 @@ const getNextCaseInSession = (
  * Whether a case in a session can be opened by the reader.
  *
  * Not the same question as whether it is still to do: a case they have
- * settled, deferred, or sent for priors opens on a page that shows what was
+ * settled, raised an issue on, or sent for priors opens on a page that shows what was
  * recorded. In arbitration every case in the session opens - it is in the
  * session because it needed arbitrating, and once arbitrated it shows its
  * outcome. What can't be opened is a reading case someone else finished while
@@ -1028,10 +1042,8 @@ const getNextCaseInSession = (
 const canOpenCaseInSession = (data, session, appointment, userId) => {
   if (session?.type === 'arbitration') return true
 
-  const readingCase = getReadingCase(data, appointment)
-
   return (
-    isCaseDeferred(readingCase) ||
+    hasOpenIssueOnEpisode(data, appointment) ||
     awaitingPriors(appointment) ||
     userHasReadAppointment(data, appointment, userId) ||
     canUserReadAppointment(data, appointment, userId)
@@ -1128,8 +1140,8 @@ const getFirstOutstandingCaseInSession = (
     return getFirstUserReadableAppointment(data, sessionAppointments, userId)
   }
 
-  return sessionAppointments.find(
-    (appointment) => !getArbitrationRead(getReadingCase(data, appointment))
+  return sessionAppointments.find((appointment) =>
+    canArbitrateAppointment(data, appointment)
   )
 }
 
@@ -1177,16 +1189,9 @@ const getResumeAppointmentForUser = function (
       return getFirstUserReadableAppointment(data, candidates, currentUserId)
     }
     return (
-      candidates.find((appointment) => {
-        const readingCase = resolveCase(data, appointment)
-        // Outstanding priors hold a case up for the panel just as a deferral
-        // does - there is nothing to arbitrate until they arrive
-        return (
-          !caseHasBeenArbitrated(readingCase) &&
-          !isCaseDeferred(readingCase) &&
-          !awaitingPriors(appointment)
-        )
-      }) || null
+      candidates.find((appointment) =>
+        canArbitrateAppointment(data, appointment)
+      ) || null
     )
   }
 
@@ -1216,8 +1221,9 @@ const getResumeAppointmentForUser = function (
 // Booleans
 //
 // Only the predicates that need more than the case: reading is blocked by
-// outstanding priors, which live on the appointment. Everything else about a
-// read is in reading-cases.js and takes a case.
+// outstanding priors, which live on the appointment, and by open issues, which
+// live in their own collection. Everything else about a read is in
+// reading-cases.js and takes a case.
 //***********************************************************************/
 
 /**
@@ -1242,6 +1248,27 @@ const appointmentHasBeenArbitrated = (data, appointment) => {
   return caseHasBeenArbitrated(resolveCase(data, appointment))
 }
 
+/**
+ * Whether an appointment's case can be arbitrated now.
+ *
+ * The arbitration counterpart to canUserReadAppointment: a case already
+ * arbitrated, held by an open issue, or waiting for prior images has nothing
+ * to arbitrate until that changes.
+ *
+ * @param {object} data - Session data
+ * @param {object} appointment - The appointment
+ * @returns {boolean}
+ */
+const canArbitrateAppointment = (data, appointment) => {
+  const readingCase = resolveCase(data, appointment)
+
+  return (
+    !caseHasBeenArbitrated(readingCase) &&
+    !hasOpenIssueOnEpisode(data, appointment) &&
+    !awaitingPriors(appointment)
+  )
+}
+
 const userHasReadAppointment = function (data, appointment, userId = null) {
   const currentUserId = userId || this?.ctx?.data?.currentUser?.id
 
@@ -1258,9 +1285,9 @@ const userHasReadAppointment = function (data, appointment, userId = null) {
 /**
  * Check if a user can read an appointment's images.
  *
- * Combines what the case knows (deferral, who has read it, how many reads it
- * has) with the one blocker that lives on the appointment: a prior mammogram
- * that has been requested but not yet arrived.
+ * Combines what the case knows (who has read it, how many reads it has) with
+ * the blockers that live outside it: an open issue on the episode, and a prior
+ * mammogram that has been requested but not yet arrived.
  *
  * @param {object} data - Session data
  * @param {object} appointment - The appointment to check
@@ -1286,7 +1313,10 @@ const canUserReadAppointment = function (
   // Can't read while a requested prior is still outstanding
   if (awaitingPriors(appointment)) return false
 
-  return canUserReadCase(resolveCase(data, appointment), currentUserId, options)
+  return canUserReadCase(resolveCase(data, appointment), currentUserId, {
+    ...options,
+    episodeHasOpenIssue: hasOpenIssueOnEpisode(data, appointment)
+  })
 }
 
 /************************************************************************
@@ -1305,11 +1335,8 @@ const isComplexCase = (appointment) => {
     appointment?.mammogramData?.metadata?.hasAdditionalImages
   const isImperfect =
     appointment?.mammogramData?.isImperfectButBestPossible?.includes?.('yes')
-  const isIncomplete =
-    appointment?.mammogramData?.isIncompleteMammography?.includes?.('yes')
-  const hasImplants =
-    appointment?.medicalInformation?.medicalHistory?.breastImplantsAugmentation
-      ?.length > 0
+  const isIncomplete = hasIncompleteMammography(appointment)
+  const hasImplants = getBreastImplantSides(appointment).length > 0
 
   return (
     hasSymptoms ||
@@ -1488,6 +1515,7 @@ const createReadingSession = (data, options) => {
     targetSize: sessionTargetSize,
     clinicId,
     createdAt: new Date().toISOString(),
+    createdBy: data.currentUser?.id || null,
     skippedAppointments: [],
     filters: {
       ...filters
@@ -1516,7 +1544,7 @@ const createReadingSession = (data, options) => {
 const getDefaultSessionName = (type, clinicId, data) => {
   switch (type) {
     case 'all_reads':
-      return 'Session overview'
+      return 'Reading session overview'
     case 'first_reads':
       return '1st reads session'
     case 'second_reads':
@@ -1648,7 +1676,7 @@ const skipAppointmentInSession = (data, sessionId, appointmentId) => {
  * Whether a session has been ended.
  *
  * Ending is recorded as an act - who ended it and when - and the state is read
- * back from its presence, the same shape deferral and arbitration release take.
+ * back from its presence, the same shape arbitration release takes.
  * It covers both endings: working the session through, and stopping early.
  *
  * @param {object} session - Reading session
@@ -1680,6 +1708,233 @@ const endSession = (data, sessionId, userId, endedAt = null) => {
   session.endedBy = userId || null
 
   return true
+}
+
+/**
+ * Whether a case carries any of the work a session is judged by. Reading
+ * counts the user's own acts; arbitration counts the panel's, since a case is
+ * arbitrated once for everyone. A case worked when the session ended stays
+ * part of it, so resolving its issue or undoing a priors request afterwards
+ * doesn't drop it.
+ *
+ * @param {object} data - Session data
+ * @param {object} session - Reading session
+ * @param {object} appointment - The appointment
+ * @param {string} userId - User ID
+ * @returns {boolean}
+ */
+const wasWorkedInSession = (data, session, appointment, userId) => {
+  if (session.workedAppointmentIds?.includes(appointment.id)) return true
+
+  if (session.type === 'arbitration') {
+    return (
+      appointmentHasBeenArbitrated(data, appointment) ||
+      hasOpenIssueOnEpisode(data, appointment) ||
+      awaitingPriors(appointment)
+    )
+  }
+
+  return (
+    userHasReadAppointment(data, appointment, userId) ||
+    userRequestedPriors(appointment, userId) ||
+    hasOpenIssueOnEpisode(data, appointment)
+  )
+}
+
+/**
+ * Whether the user has done any work in a session - skipped a case, or acted
+ * on one: read it (or, in arbitration, been one of the arbitrators who
+ * decided it), asked for its priors, or raised an issue on it. Work by other
+ * people doesn't count, so another reader acting on a case loaded in an
+ * untouched session leaves it untouched.
+ *
+ * @param {object} data - Session data
+ * @param {object} session - Reading session
+ * @param {string} userId - User ID
+ * @returns {boolean}
+ */
+const sessionHasWork = (data, session, userId) => {
+  if ((session.skippedAppointments || []).length > 0) return true
+
+  return session.appointmentIds.some((appointmentId) => {
+    const appointment = data.appointments.find(
+      (candidate) => candidate.id === appointmentId
+    )
+    if (!appointment) return false
+
+    const decided =
+      session.type === 'arbitration'
+        ? getReadAuthorIds(
+            getArbitrationRead(resolveCase(data, appointment))
+          ).includes(userId)
+        : userHasReadAppointment(data, appointment, userId)
+
+    return (
+      decided ||
+      userRequestedPriors(appointment, userId) ||
+      getOpenIssuesFor(data, appointment.episodeId).some(
+        (issue) => issue.raisedBy === userId
+      )
+    )
+  })
+}
+
+/**
+ * Where a session has got to - the one answer to whether it is complete.
+ *
+ * - `in_progress` - cases are still to do: it hasn't reached its target (or
+ *   run out of cases), and hasn't been ended
+ * - `awaiting_finalisation` - the cases are done, but reads only finalise by
+ *   hand and some of the user's are still unfinalised
+ * - `complete` - done with. Where reads finalise themselves, outstanding ones
+ *   don't hold the session open. An ended session is always complete
+ *
+ * @param {object} data - Session data
+ * @param {object} session - Reading session
+ * @param {string} [userId] - User ID (defaults to current user)
+ * @param {object} [progress] - The session's progress, if already worked out
+ * @returns {'in_progress' | 'awaiting_finalisation' | 'complete'}
+ */
+const getSessionState = (data, session, userId = null, progress = null) => {
+  // Ending is final. Ending finalises what it can, and a case held by an issue
+  // counts as done for the session - resolving the issue later makes the case
+  // available to new sessions, not this one
+  if (isSessionEnded(session)) return 'complete'
+
+  const resolvedUserId = userId || data.currentUser?.id
+  const sessionProgress =
+    progress ||
+    getSessionReadingProgress(data, session.id, null, resolvedUserId)
+
+  if (sessionProgress?.targetRemaining !== 0) return 'in_progress'
+
+  if (
+    isManualFinalisation(data.settings) &&
+    getUnfinalisedUserReadsForSession(data, session.id, resolvedUserId).length >
+      0
+  ) {
+    return 'awaiting_finalisation'
+  }
+
+  return 'complete'
+}
+
+/**
+ * Whether a session is reading or arbitration - what decides which other
+ * sessions it competes with for being the user's open one.
+ *
+ * @param {object} session - Reading session
+ * @returns {'reading' | 'arbitration'}
+ */
+const getSessionKind = (session) => {
+  return session?.type === 'arbitration' ? 'arbitration' : 'reading'
+}
+
+/**
+ * Whether a session belongs to the user - they started it, or, for an
+ * arbitration session, they are on its panel.
+ *
+ * @param {object} session - Reading session
+ * @param {string} userId - User ID
+ * @returns {boolean}
+ */
+const isUsersSession = (session, userId) => {
+  return (
+    session.createdBy === userId ||
+    (session.arbitration?.arbitratorIds || []).includes(userId)
+  )
+}
+
+/**
+ * The user's open session of a kind, if they have one: a session that is
+ * theirs, has their work in it and isn't complete. A user has at most one open session
+ * of each kind, and can't start another until it is complete.
+ *
+ * Clinic sessions never count - a clinic's cases are shared work, not one
+ * reader's queue. An arbitration session counts for everyone on its panel,
+ * since they arbitrate together.
+ *
+ * @param {object} data - Session data
+ * @param {string} userId - User ID
+ * @param {'reading' | 'arbitration'} kind - Which kind of session
+ * @param {object} [stateById] - Session states already worked out, by session id
+ * @returns {object | null} The session, or null if there is none
+ */
+const getOpenSessionForUser = (data, userId, kind, stateById = {}) => {
+  return (
+    Object.values(data.readingSessions || {})
+      .filter(
+        (session) =>
+          !session.clinicId &&
+          isUsersSession(session, userId) &&
+          getSessionKind(session) === kind &&
+          sessionHasWork(data, session, userId) &&
+          (stateById[session.id] || getSessionState(data, session, userId)) !==
+            'complete'
+      )
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0] || null
+  )
+}
+
+/**
+ * Remove the user's untouched sessions of a kind - ones started and left
+ * before any work was done in them. Called when starting a new session, which
+ * replaces them.
+ *
+ * @param {object} data - Session data
+ * @param {string} userId - User ID
+ * @param {'reading' | 'arbitration'} kind - Which kind of session
+ */
+const discardUntouchedSessions = (data, userId, kind) => {
+  Object.values(data.readingSessions || {}).forEach((session) => {
+    if (
+      !session.clinicId &&
+      session.createdBy === userId &&
+      getSessionKind(session) === kind &&
+      !isSessionEnded(session) &&
+      !sessionHasWork(data, session, userId)
+    ) {
+      // readingSessions is per-session working data, so in-place edits are fine
+      delete data.readingSessions[session.id]
+    }
+  })
+}
+
+/**
+ * Top a lazy session up until it has a case the user can work on, or can grow
+ * no further. A session can be left with nothing workable loaded - its next
+ * case taken by another reader - while the backlog still has cases for it.
+ *
+ * Stops at the first workable case rather than running topUpSession to
+ * exhaustion, which would load every remaining case at once and defeat lazy
+ * sessions. The bound is a backstop only.
+ *
+ * @param {object} data - Session data
+ * @param {object} session - Reading session
+ * @param {string} userId - User ID
+ */
+const topUpSessionUntilWorkable = (data, session, userId) => {
+  const maxTopUps = session.targetSize || 25
+  for (let count = 0; count < maxTopUps; count++) {
+    const loadedAppointments = session.appointmentIds
+      .map((appointmentId) =>
+        data.appointments.find((candidate) => candidate.id === appointmentId)
+      )
+      .filter(Boolean)
+
+    if (
+      getFirstOutstandingCaseInSession(
+        data,
+        session,
+        loadedAppointments,
+        userId
+      )
+    ) {
+      return
+    }
+
+    if (!topUpSession(data, session.id)) return
+  }
 }
 
 /**
@@ -1726,7 +1981,7 @@ const topUpSession = (data, sessionId, currentAppointmentId = null) => {
         return (
           userHasReadAppointment(data, appointment, currentUserId) ||
           canUserReadAppointment(data, appointment, currentUserId) ||
-          isCaseDeferred(getReadingCase(data, appointment)) ||
+          hasOpenIssueOnEpisode(data, appointment) ||
           awaitingPriors(appointment)
         )
       }).length
@@ -1847,7 +2102,7 @@ const getSessionReadingProgress = (
         return (
           !isDone &&
           !canUserReadAppointment(data, appointment, resolvedUserId) &&
-          !isCaseDeferred(getReadingCase(data, appointment)) &&
+          !hasOpenIssueOnEpisode(data, appointment) &&
           !awaitingPriors(appointment)
         )
       }).length
@@ -1856,18 +2111,6 @@ const getSessionReadingProgress = (
     sessionAppointments.length - deadCount + availableTopUpCount
   const effectiveTargetSize = Math.min(resolvedTargetSize, reachableSessionSize)
 
-  // Count deferred appointments so they count toward the session target
-  const deferredCount = sessionAppointments.filter((appointment) =>
-    isCaseDeferred(getReadingCase(data, appointment))
-  ).length
-
-  // Outstanding priors hold a case up for whoever is working it. In reading
-  // that is the reader who asked for them; in arbitration the case waits for
-  // everyone, since it is arbitrated once
-  const sessionAwaitingPriorsCount = isArbitration
-    ? progress.awaitingPriorsCount
-    : progress.userAwaitingPriorsCount
-
   // Arbitration progress is how many cases have been settled, not what this
   // user has read - an arbitrator may have read some of these cases before
   const doneCount = isArbitration
@@ -1875,6 +2118,22 @@ const getSessionReadingProgress = (
         appointmentHasBeenArbitrated(data, appointment)
       ).length
     : progress.userReadCount
+
+  // Cases held by an open issue count toward the session target, unless they
+  // are already counted as done - a case read before the issue was raised
+  const openIssueCount = sessionAppointments.filter((appointment) => {
+    const isDone = isArbitration
+      ? appointmentHasBeenArbitrated(data, appointment)
+      : userHasReadAppointment(data, appointment, resolvedUserId)
+    return !isDone && hasOpenIssueOnEpisode(data, appointment)
+  }).length
+
+  // Outstanding priors hold a case up for whoever is working it. In reading
+  // that is the reader who asked for them; in arbitration the case waits for
+  // everyone, since it is arbitrated once
+  const sessionAwaitingPriorsCount = isArbitration
+    ? progress.awaitingPriorsCount
+    : progress.userAwaitingPriorsCount
 
   return {
     ...progress,
@@ -1885,8 +2144,8 @@ const getSessionReadingProgress = (
     populatedCount: sessionAppointments.length,
     targetSize: resolvedTargetSize,
     effectiveTargetSize,
-    // Deferred appointments count as 'done' for session progress purposes
-    deferredCount,
+    // Cases held by an open issue count as 'done' for session progress purposes
+    openIssueCount,
     sessionAwaitingPriorsCount,
     // Remaining reads against the target (not just currently loaded appointments)
     targetRemaining: Math.max(
@@ -1894,7 +2153,7 @@ const getSessionReadingProgress = (
       effectiveTargetSize -
         doneCount -
         sessionAwaitingPriorsCount -
-        deferredCount
+        openIssueCount
     )
   }
 }
@@ -1907,8 +2166,6 @@ module.exports = {
   finaliseReadOnCase,
   finaliseUserReadsForSession,
   getEpisodeReadingStatus,
-  getDeferredCases,
-  getResolvedDeferrals,
 
   // Multiple appointments
   enhanceAppointmentsWithReadingData,
@@ -1944,7 +2201,10 @@ module.exports = {
   // Booleans
   userHasReadAppointment,
   appointmentHasBeenArbitrated,
+  canArbitrateAppointment,
   canUserReadAppointment,
+  hasOpenIssueOnEpisode,
+  getReadingCaseIssuePeriods,
 
   // Sessions
   getEligibleCandidatesForSession,
@@ -1958,6 +2218,14 @@ module.exports = {
   unskipAppointmentInSession,
   isSessionEnded,
   endSession,
+  wasWorkedInSession,
+  sessionHasWork,
+  getSessionState,
+  getSessionKind,
+  isUsersSession,
+  getOpenSessionForUser,
+  discardUntouchedSessions,
   topUpSession,
+  topUpSessionUntilWorkable,
   getSessionReadingProgress
 }

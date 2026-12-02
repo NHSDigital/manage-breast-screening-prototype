@@ -6,19 +6,18 @@
 // moves it off closed) - treat status changes here with extra care.
 
 const {
-  getFullName,
+  getShortName,
   saveTempParticipantToParticipant
 } = require('../../lib/utils/participants')
 const {
   getAppointment,
-  saveTempAppointmentToAppointment
+  saveTempAppointmentToAppointment,
+  updateAppointmentData
 } = require('../../lib/utils/appointment-data')
-const { updateAppointmentStatus } = require('../../lib/utils/appointment-status')
 const {
-  getReturnUrl,
-  modalBreakout
-} = require('../../lib/utils/referrers')
-const { captureSessionEndTime } = require('./shared')
+  updateAppointmentStatus
+} = require('../../lib/utils/appointment-status')
+const { getReturnUrl, modalBreakout } = require('../../lib/utils/referrers')
 
 module.exports = (router) => {
   // Handle cancel or reschedule appointment form submission
@@ -28,7 +27,7 @@ module.exports = (router) => {
       const { clinicId, appointmentId } = req.params
       const data = req.session.data
 
-      const participantName = getFullName(data.participant)
+      const participantName = getShortName(data.participant)
       const participantAppointmentUrl = `/clinics/${clinicId}/appointments/${appointmentId}`
 
       const rescheduleChoice = data.appointment?.cancellation?.reschedule
@@ -51,13 +50,8 @@ module.exports = (router) => {
           `/clinics/${clinicId}/appointments/${appointmentId}/cancel-or-reschedule-appointment/reschedule`
         )
       } else {
-        // Capture session end time only if appointment was started
-        const appointment = getAppointment(data, appointmentId)
-        if (appointment?.sessionDetails?.startedAt) {
-          captureSessionEndTime(data, appointmentId, data.currentUser.id)
-        }
-
-        // Save the cancellation data
+        // Save the cancellation data. Who cancelled it and when are recorded
+        // with the status
         saveTempAppointmentToAppointment(data)
         saveTempParticipantToParticipant(data)
 
@@ -87,7 +81,7 @@ module.exports = (router) => {
       const { clinicId, appointmentId } = req.params
       const data = req.session.data
 
-      const participantName = getFullName(data.participant)
+      const participantName = getShortName(data.participant)
       const participantAppointmentUrl = `/clinics/${clinicId}/appointments/${appointmentId}`
 
       const timing = data.appointment?.reschedule?.timing
@@ -102,12 +96,6 @@ module.exports = (router) => {
         return res.redirect(
           `/clinics/${clinicId}/appointments/${appointmentId}/cancel-or-reschedule-appointment/reschedule`
         )
-      }
-
-      // Capture session end time only if appointment was started (appointments might be rescheduled over the phone or that never started)
-      const appointment = getAppointment(data, appointmentId)
-      if (appointment?.sessionDetails?.startedAt) {
-        captureSessionEndTime(data, appointmentId, data.currentUser.id)
       }
 
       // Save the reschedule data
@@ -127,32 +115,35 @@ module.exports = (router) => {
   )
 
   // Handle undo cancel appointment
-  router.get('/clinics/:clinicId/appointments/:appointmentId/undo-cancel', (req, res) => {
-    const { clinicId, appointmentId } = req.params
-    const data = req.session.data
-    const appointment = getAppointment(data, appointmentId)
+  router.get(
+    '/clinics/:clinicId/appointments/:appointmentId/undo-cancel',
+    (req, res) => {
+      const { clinicId, appointmentId } = req.params
+      const data = req.session.data
+      const appointment = getAppointment(data, appointmentId)
 
-    if (appointment && appointment.status === 'cancelled') {
-      // Clear cancellation data
-      delete data.appointment.cancellation
-      delete data.appointment.reschedule
+      if (appointment && appointment.status === 'cancelled') {
+        // Clear cancellation data
+        delete data.appointment.cancellation
+        delete data.appointment.reschedule
 
-      // Save changes
-      saveTempAppointmentToAppointment(data)
+        // Save changes
+        saveTempAppointmentToAppointment(data)
 
-      // Revert to scheduled status
-      updateAppointmentStatus(data, appointmentId, 'scheduled')
+        // Revert to scheduled status
+        updateAppointmentStatus(data, appointmentId, 'scheduled')
 
-      req.flash('success', 'Appointment cancellation undone')
+        req.flash('success', 'Appointment cancellation undone')
+      }
+
+      // Use referrer system to return to originating page
+      const returnUrl = getReturnUrl(
+        `/clinics/${clinicId}/appointments/${appointmentId}/appointment`,
+        req.query.referrerChain
+      )
+      res.redirect(returnUrl)
     }
-
-    // Use referrer system to return to originating page
-    const returnUrl = getReturnUrl(
-      `/clinics/${clinicId}/appointments/${appointmentId}/appointment`,
-      req.query.referrerChain
-    )
-    res.redirect(returnUrl)
-  })
+  )
 
   // Handle undo reschedule appointment
   router.get(
@@ -172,6 +163,8 @@ module.exports = (router) => {
 
         // Revert to scheduled status
         updateAppointmentStatus(data, appointmentId, 'scheduled')
+
+        updateAppointmentData(data, appointmentId, { appointmentStopped: null })
 
         req.flash('success', 'Appointment cancellation undone')
       }
@@ -194,7 +187,7 @@ module.exports = (router) => {
       const appointment = getAppointment(data, appointmentId)
 
       if (appointment) {
-        const participantName = getFullName(data.participant)
+        const participantName = getShortName(data.participant)
         updateAppointmentStatus(data, appointmentId, 'did_not_attend')
         req.flash('success', `${participantName} marked as did not attend`)
       }
@@ -216,7 +209,7 @@ module.exports = (router) => {
       const appointment = getAppointment(data, appointmentId)
 
       if (appointment && appointment.status === 'did_not_attend') {
-        const participantName = getFullName(data.participant)
+        const participantName = getShortName(data.participant)
         // Revert to scheduled status
         updateAppointmentStatus(data, appointmentId, 'scheduled')
         req.flash('success', `${participantName} did not attend status undone`)

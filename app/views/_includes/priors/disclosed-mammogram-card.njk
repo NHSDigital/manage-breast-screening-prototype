@@ -17,7 +17,7 @@
 
 {% set mammogramRows = mammogramRows | push({
   key: { text: "Location" },
-  value: { text: describePriorMammogramLocation(mammogram) or "Not known" }
+  value: { html: (describePriorMammogramLocation(mammogram) or "Not known") | escape | nl2br }
 }) %}
 
 {% if mammogram.sameName == "differentName" %}
@@ -37,7 +37,7 @@
 {% set recordedHtml %}
   {{ mammogram.dateAdded | formatDate }}
   {% if mammogram.addedBy %}
-    by {{ mammogram.addedBy | getUsername({ format: "short", identifyCurrentUser: true }) }}
+    by {{ mammogram.addedBy | getUsername({ identifyCurrentUser: true }) }}
   {% endif %}
 {% endset %}
 {% set mammogramRows = mammogramRows | push({
@@ -81,7 +81,7 @@
   {% if changedDate %}
     <p class="nhsuk-u-margin-bottom-0">
       {{- changedLabel }}
-      {%- if changedBy %} by {{ changedBy | getUsername({ format: "short", identifyCurrentUser: true }) }}{% endif %}
+      {%- if changedBy %} by {{ changedBy | getUsername({ identifyCurrentUser: true }) }}{% endif %}
       on {{ changedDate | formatDate("D MMMM YYYY") -}}
     </p>
   {% endif %}
@@ -115,9 +115,11 @@
 {% set cardTitle = ("Mammogram from " + dateTakenText) if dateTakenText else "Mammogram, date not known" %}
 
 {% call card({
-  heading: cardTitle,
-  headingLevel: "3",
-  headingClasses: "nhsuk-heading-s",
+  heading: {
+    text: cardTitle,
+    level: 3,
+    classes: "nhsuk-heading-s"
+  },
   attributes: { "data-fragment-id": mammogram.id }
 }) %}
   {{ summaryList({ rows: mammogramRows }) }}

@@ -1,3 +1,4 @@
+{# app/views/appointments/medical-information/record-breast-features.html #}
 {% extends parentLayout or '_templates/layout-appointment.html' %}
 
 {% set pageHeading = "Record breast features" %}
@@ -18,7 +19,7 @@
 <div class="app-u-max-width-two-thirds">
   <h1 class="nhsuk-heading-l">
     <span class="nhsuk-caption-l">
-      {{ participant | getFullNameReversed }}
+      {{ participant | getShortNameReversed }}
     </span>
     {{ pageHeading }}
   </h1>
@@ -64,9 +65,6 @@
     {{ button({
       text: "Save"
     }) }}
-
-    <div id="statusMessage" class="nhsuk-u-margin-top-3" style="display: none;">
-    </div>
   </div>
 
   <p class="">

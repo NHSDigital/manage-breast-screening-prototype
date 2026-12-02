@@ -1,4 +1,4 @@
-
+{# app/views/participants/questionnaire/summary.html #}
 {% extends 'layout.html' %}
 
 {% set pageHeading = "Summary" %}
@@ -14,14 +14,14 @@
 
     {% if flash.error %}
       {{ errorSummary({
-        "titleText": "There is a problem",
+        "heading": "There is a problem",
         "errorList": flash.error
       }) }}
     {% endif %}
 
     <form action="{{formAction or './'}}" method="POST">
       <h1>
-        <span class="nhsuk-caption-l">{{( participant | getFullNameReversed ) or "SMITH, Jane" }} pre-screening questionnaire</span>
+        <span class="nhsuk-caption-l">{{( participant | getShortNameReversed ) or "SMITH, Jane" }} pre-screening questionnaire</span>
         {{ pageHeading }}
       </h1>
 
@@ -29,15 +29,12 @@
 
       {% include "summary-lists/questionnaire.njk" %}
 
-      {{ button({
-        text: "Confirm and submit"
-      }) }}
-
-      <p>
-        <a href="/clinics/{{clinicId}}/participants/{{participantId}}/questionnaire/health-status">
-          Back and make changes
-        </a>
-      </p>
+      <div class="nhsuk-button-group">
+        {{ button({
+          text: "Confirm and submit"
+        }) }}
+        <a href="/clinics/{{ clinicId }}/participants/{{ participantId }}/questionnaire/health-status" class="nhsuk-link nhsuk-link--no-visited-state">Back and make changes</a>
+      </div>
 
     </form>
   </div>

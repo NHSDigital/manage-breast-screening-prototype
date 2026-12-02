@@ -14,13 +14,13 @@
 
   <h1 class="nhsuk-heading-l">
     <span class="nhsuk-caption-l">
-      {{ participant | getFullNameReversed }}
+      {{ participant | getShortNameReversed }}
     </span>
     {{ pageHeading }}
   </h1>
 
-  {% set stoppedFieldsNamePrefix = "closeReasonForm" %}
-  {% set stoppedFieldsValues = data.closeReasonForm %}
+  {% set stoppedFieldsNamePrefix = "closeReasonForm[" + appointment.id + "]" %}
+  {% set stoppedFieldsValues = data.closeReasonForm[appointment.id] %}
   {% include "_includes/forms/attended-not-screened-fields.njk" %}
 
   <div class="nhsuk-button-group">

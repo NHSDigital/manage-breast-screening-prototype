@@ -61,6 +61,37 @@ const isMedicalHistoryItemRemoved = (item) => {
 }
 
 /**
+ * Get the breasts that have breast implants in place
+ *
+ * Reads the appointment's breast implants history, ignoring implants that have
+ * been removed.
+ *
+ * @param {object} appointment - The appointment (or its working copy)
+ * @returns {Array<string>} 'right' and/or 'left', in that order
+ * @example
+ * {% if (appointment | getBreastImplantSides) | length %}Has implants{% endif %}
+ */
+const getBreastImplantSides = (appointment) => {
+  const items = (
+    appointment?.medicalInformation?.medicalHistory
+      ?.breastImplantsAugmentation || []
+  ).filter((item) => !isMedicalHistoryItemRemoved(item))
+
+  const hasImplants = (procedures) =>
+    [].concat(procedures || []).includes('Breast implants')
+
+  return ['right', 'left'].filter((side) =>
+    items.some((item) =>
+      hasImplants(
+        side === 'right'
+          ? item.proceduresRightBreast
+          : item.proceduresLeftBreast
+      )
+    )
+  )
+}
+
+/**
  * Summarise a single medical history item into a concise string
  *
  * @param {Object} item - The medical history item (must have medicalHistoryType property)
@@ -119,20 +150,10 @@ const summariseMedicalHistoryItem = (item) => {
         rightProcedures.includes && rightProcedures.includes('Breast implants')
       const hasLeftImplants =
         leftProcedures.includes && leftProcedures.includes('Breast implants')
-      const hasRightAugmentation =
-        rightProcedures.includes &&
-        rightProcedures.includes('Other augmentation')
-      const hasLeftAugmentation =
-        leftProcedures.includes && leftProcedures.includes('Other augmentation')
-      const hasRightNotKnown =
-        rightProcedures.includes && rightProcedures.includes('Not known')
-      const hasLeftNotKnown =
-        leftProcedures.includes && leftProcedures.includes('Not known')
 
       // Build a description that names each procedure with its side(s)
       const implantParts = []
       const augParts = []
-      const notKnownParts = []
 
       if (hasRightImplants && hasLeftImplants) {
         implantParts.push('Breast implants, both breasts')
@@ -142,24 +163,12 @@ const summariseMedicalHistoryItem = (item) => {
         implantParts.push('Breast implants, left breast')
       }
 
-      if (hasRightAugmentation && hasLeftAugmentation) {
-        augParts.push('other augmentation, both breasts')
-      } else if (hasRightAugmentation) {
-        augParts.push('other augmentation, right breast')
-      } else if (hasLeftAugmentation) {
-        augParts.push('other augmentation, left breast')
-      }
-
-      if (hasRightNotKnown && hasLeftNotKnown) {
-        notKnownParts.push('procedure not known, both breasts')
-      } else if (hasRightNotKnown) {
-        notKnownParts.push('procedure not known, right breast')
-      } else if (hasLeftNotKnown) {
-        notKnownParts.push('procedure not known, left breast')
+      if (item.otherProcedures && item.otherProcedures.length) {
+        augParts.push('other, or not known')
       }
 
       // Sort: both breasts first, then right, then left
-      const allProcParts = [...implantParts, ...augParts, ...notKnownParts]
+      const allProcParts = [...implantParts, ...augParts]
       allProcParts.sort((a, b) => {
         const sideOrder = (s) =>
           s.includes('both breasts') ? 0 : s.includes('right breast') ? 1 : 2
@@ -168,7 +177,8 @@ const summariseMedicalHistoryItem = (item) => {
       let procedureType = ''
       if (allProcParts.length > 0) {
         // Capitalise the first part
-        allProcParts[0] = allProcParts[0].charAt(0).toUpperCase() + allProcParts[0].slice(1)
+        allProcParts[0] =
+          allProcParts[0].charAt(0).toUpperCase() + allProcParts[0].slice(1)
         procedureType = allProcParts.join(' and ')
       } else {
         procedureType = typeName
@@ -200,14 +210,8 @@ const summariseMedicalHistoryItem = (item) => {
       // Be specific about what procedures were done
       const rightProc = item.proceduresRightBreast
       const leftProc = item.proceduresLeftBreast
-      const hasRightMastectomy =
-        rightProc &&
-        (rightProc.includes('Mastectomy (tissue remaining)') ||
-          rightProc.includes('Mastectomy (no tissue remaining)'))
-      const hasLeftMastectomy =
-        leftProc &&
-        (leftProc.includes('Mastectomy (tissue remaining)') ||
-          leftProc.includes('Mastectomy (no tissue remaining)'))
+      const hasRightMastectomy = rightProc && rightProc.includes('Mastectomy')
+      const hasLeftMastectomy = leftProc && leftProc.includes('Mastectomy')
       const hasRightLumpectomy = rightProc && rightProc.includes('Lumpectomy')
       const hasLeftLumpectomy = leftProc && leftProc.includes('Lumpectomy')
 
@@ -388,7 +392,9 @@ const summariseSymptom = (symptom) => {
     }
   } else if (symptom.location) {
     // location is an array; derive a human-readable string
-    const locArray = Array.isArray(symptom.location) ? symptom.location : [symptom.location]
+    const locArray = Array.isArray(symptom.location)
+      ? symptom.location
+      : [symptom.location]
     const hasRight = locArray.includes('right breast')
     const hasLeft = locArray.includes('left breast')
     const hasOther = locArray.includes('other')
@@ -532,29 +538,41 @@ const getPregnancyAndBreastfeeding = (medicalInformation) => {
 }
 
 /**
- * Read the breast density factors off an appointment's medical information
+ * Read the HRT, pregnancy and breastfeeding answers off an appointment's medical information
  *
- * Breast density factors are a display grouping rather than a stored object -
- * they pull together the separately stored HRT answer and pregnancy and
- * breastfeeding answers.
+ * This is a display grouping rather than a stored object - it pulls together
+ * the separately stored HRT answer and pregnancy and breastfeeding answers.
  *
  * @param {Object} medicalInformation - The medicalInformation object from appointment
- * @returns {{hrt: Object, hrtSummary: string|null, pregnancyAndBreastfeeding: Object, count: number, summaries: Array<string>}}
+ * @returns {{hrt: Object, hrtSummary: string|null, pregnancyAndBreastfeeding: Object, count: number, summaries: Array<string>, contentsSummary: string}}
  */
-const getBreastDensityFactors = (medicalInformation) => {
+const getHrtPregnancyAndBreastfeeding = (medicalInformation) => {
   const hrt = medicalInformation?.hrt || {}
   const pregnancyAndBreastfeeding =
     getPregnancyAndBreastfeeding(medicalInformation)
+  // Every recorded answer counts, a "no" to HRT included - recently stopping
+  // matters as much as currently taking it
+  const count = (hrt.status ? 1 : 0) + pregnancyAndBreastfeeding.values.length
+
+  let contentsSummary = 'No breast density factors added'
+  if (count === 1)
+  {
+    contentsSummary = '1 breast density factor added'
+  }
+  else if (count > 1)
+  {
+    contentsSummary = `${count} breast density factors added`
+  }
 
   return {
     hrt,
     hrtSummary: summariseHrt(medicalInformation),
     pregnancyAndBreastfeeding,
-    // Every recorded answer counts, a "no" to HRT included - recently stopping
-    // matters as much as currently taking it. Use this to decide whether to
-    // show the section at all, and for the "n added" line
-    count: (hrt.status ? 1 : 0) + pregnancyAndBreastfeeding.values.length,
-    summaries: summariseBreastDensityFactors(medicalInformation)
+    // Use this to decide whether to show the section at all
+    count,
+    summaries: summariseHrtPregnancyAndBreastfeeding(medicalInformation),
+    // The line shown on the section's expander while it's closed
+    contentsSummary
   }
 }
 
@@ -581,12 +599,12 @@ const summarisePregnancyAndBreastfeeding = (medicalInformation) => {
 }
 
 /**
- * Summarise breast density factors into an array of summary strings
+ * Summarise the HRT, pregnancy and breastfeeding answers into an array of summary strings
  *
  * @param {Object} medicalInformation - The medicalInformation object from appointment
  * @returns {Array<string>} Array of summary strings
  */
-const summariseBreastDensityFactors = (medicalInformation) => {
+const summariseHrtPregnancyAndBreastfeeding = (medicalInformation) => {
   const hrtSummary = summariseHrt(medicalInformation)
 
   return (hrtSummary ? [hrtSummary] : []).concat(
@@ -633,7 +651,9 @@ const summariseOtherMedicalInformation = (medicalInformation) => {
     return null
   }
 
-  return otherInfo.length > 100 ? otherInfo.substring(0, 100) + '...' : otherInfo
+  return otherInfo.length > 100
+    ? otherInfo.substring(0, 100) + '...'
+    : otherInfo
 }
 
 module.exports = {
@@ -641,6 +661,7 @@ module.exports = {
   getMedicalHistoryType,
   getMedicalHistoryKeyFromSlug,
   isMedicalHistoryItemRemoved,
+  getBreastImplantSides,
   summariseMedicalHistoryItem,
   summariseMedicalHistory,
   getMedicalHistoryItems,
@@ -649,9 +670,9 @@ module.exports = {
   summariseSymptoms,
   summariseBreastFeature,
   summariseBreastFeatures,
-  getBreastDensityFactors,
+  getHrtPregnancyAndBreastfeeding,
   getPregnancyAndBreastfeeding,
-  summariseBreastDensityFactors,
+  summariseHrtPregnancyAndBreastfeeding,
   summarisePregnancyAndBreastfeeding,
   summariseHrt,
   summariseOtherMedicalInformation

@@ -1,6 +1,7 @@
 // app/filters/nunjucks.js
 
 const { safe: nunjucksSafe } = require('nunjucks/src/filters')
+const { formatUserName } = require('../lib/utils/users')
 
 /**
  * Render a value to the browser console via an inline script tag (for template debugging)
@@ -33,6 +34,7 @@ const log = (a, description = null) => {
  * join(['a', 'b', 'c'], ', ') // 'a, b, c'
  * join([{name: 'John'}, {name: 'Jane'}], ', ', 'name') // 'John, Jane'
  * join(['a', null, 'b'], ', ') // 'a, b' (filters nulls by default)
+ * join('single value', ', ') // 'single value' (a string is one value, not characters)
  * join(null) // ''
  * join(undefined) // ''
  */
@@ -48,6 +50,9 @@ const join = (input, delimiter = '', attribute = null, options = {}) => {
   let array
   if (Array.isArray(input)) {
     array = input
+  } else if (typeof input === 'string') {
+    // A plain string is a single value, not a list of characters to split
+    array = [input]
   } else if (input.length !== undefined) {
     // Array-like object (NodeList, etc.)
     array = Array.from(input)
@@ -92,14 +97,13 @@ const join = (input, delimiter = '', attribute = null, options = {}) => {
 }
 
 /**
- * Get user name by user ID with format options
+ * Get a user's name by user ID, as 'Firstname Lastname'
  *
  * @param {string} userId - ID of the user
  * @param {object} [options] - Display options
  * @param {boolean} [options.identifyCurrentUser] - Whether to add "(you)" for current user
  * @param {boolean} [options.useYou] - Return just "you" for the current user
- * @param {string} [options.format] - Name format: 'full', 'short', or 'initial'
- * @returns {string} User's name in requested format
+ * @returns {string} User's name
  */
 const getUsername = function (userId, options = {}) {
   if (!userId) return ''
@@ -110,24 +114,7 @@ const getUsername = function (userId, options = {}) {
   const user = users.find((u) => u.id === userId)
   if (!user) return userId
 
-  // Format options: full (default), short (initial + surname), initial (just initials), reversed (SURNAME, First)
-  const format = options.format || 'full'
-
-  let formattedName
-  switch (format) {
-    case 'short':
-      formattedName = `${user.firstName.charAt(0)}. ${user.lastName}`
-      break
-    case 'initial':
-      formattedName = `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`
-      break
-    case 'reversed':
-      formattedName = `${user.lastName.toUpperCase()}, ${user.firstName}`
-      break
-    case 'full':
-    default:
-      formattedName = `${user.firstName} ${user.lastName}`
-  }
+  const formattedName = formatUserName(user)
 
   const currentUser = this.ctx.data.currentUser
   if (currentUser && user.id === currentUser.id) {
@@ -156,33 +143,26 @@ const getContext = function () {
  * @param {*} value - The value to parse (string) or return (object/array)
  * @returns {*} The parsed object, original structured data, or null if parsing failed
  */
-function parseJsonString(value)
-{
+function parseJsonString(value) {
   // Handle null, undefined, or empty string
-  if (value === null || value === undefined || value === '')
-  {
+  if (value === null || value === undefined || value === '') {
     return null
   }
 
   // If it's already structured data (object or array), return it as-is
-  if (typeof value === 'object')
-  {
+  if (typeof value === 'object') {
     return value
   }
 
   // If it's not a string, convert to string first (for numbers, booleans, etc.)
-  if (typeof value !== 'string')
-  {
+  if (typeof value !== 'string') {
     value = String(value)
   }
 
   // Only attempt JSON.parse on strings
-  try
-  {
+  try {
     return JSON.parse(value)
-  }
-  catch (error)
-  {
+  } catch (error) {
     console.warn('Failed to parse JSON string:', value, error)
     return null
   }

@@ -9,11 +9,12 @@
 {% block formContent %}
 
   {{ radios({
+    small: true,
     name: "appointment[medicalHistoryTemp][type]",
     value: appointment.medicalHistoryTemp.type,
     fieldset: {
       legend: {
-        text: "What device does " + (participant.demographicInformation.firstName or "the participant") + " have?",
+        text: "What device do they have?",
         size: "m"
       }
     },
@@ -46,9 +47,7 @@
 
   {% set conditionalDetails %}
     {{ input({
-      label: {
-        text: "Year removed"
-      },
+      label: "Year removed",
       name: "appointment[medicalHistoryTemp][yearRemoved]",
       value: appointment.medicalHistoryTemp.yearRemoved,
       id: "yearRemoved",
@@ -58,6 +57,7 @@
   {% endset %}
 
   {{ checkboxes({
+    small: true,
     name: "appointment[medicalHistoryTemp][deviceRemoved]",
     values: appointment.medicalHistoryTemp.deviceRemoved,
     items: [

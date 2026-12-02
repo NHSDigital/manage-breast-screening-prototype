@@ -1,4 +1,4 @@
-
+{# app/views/appointments/personal-details/contact-details/index.html #}
 {% extends parentLayout or 'layout-appointment.html' %}
 
 {% set pageHeading = "Contact details" %}
@@ -9,7 +9,7 @@
 
   <h1 class="nhsuk-heading-l">
     <span class="nhsuk-caption-m">
-      {{ participant | getFullNameReversed }}
+      {{ participant | getShortNameReversed }}
     </span>
     {{ pageHeading }}
   </h1>

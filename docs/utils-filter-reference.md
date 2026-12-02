@@ -3,7 +3,7 @@
 ---
 **Auto-generated** — do not edit manually.
 
-- **Generated:** 2026-09-17 10:43 UTC
+- **Generated:** 2026-12-02 10:46 UTC
 - **Source:** `app/lib/utils/` and `app/filters/`
 - **Regenerate:** `npm run docs`
 
@@ -15,35 +15,41 @@
 
 | File | Purpose | Line |
 |---|---|---|
-| `dates.js` | Date formatting and calculation using dayjs | 54 |
-| `strings.js` | String manipulation: case conversion, formatting, NHS-specific formats (NHS number, phone), pluralisation, and HTML-wrapping helpers for use in templates. | 91 |
-| `status.js` | Appointment status checks and display helpers | 126 |
-| `participants.js` | Participant lookups and derived data: full/short names, age, clinic history, and risk level. | 152 |
-| `appointment-data.js` | Appointment lookups and mutations in session data | 172 |
-| `episodes.js` | Episode lookups and stage changes | 187 |
-| `clinics.js` | Clinic filtering by time period, slot formatting, and opening hours calculation. | 224 |
-| `reading-cases.js` | A reading case is one set of mammograms being read, held on the episode as episode.readingCases[] | 242 |
-| `reading.js` | Image reading workflow: read state, progress tracking, batch management, per-user navigation, and filtering | 290 |
-| `prior-mammograms.js` | Prior mammogram request state (awaiting, unrequested, resolved) and one-line summary helpers. | 344 |
-| `medical-information.js` | Summarise medical history items, symptoms, breast features, and other clinical information into concise display strings. | 366 |
-| `annotation-summary.js` | Summarise image reading annotations (abnormality type, level of concern, location) into concise display strings. | 393 |
-| `arrays.js` | Array helpers: find by key/id, filter, push (immutable), remove empty | 406 |
-| `objects.js` | Object utilities for extracting and flattening values. | 424 |
-| `summary-list.js` | NHS summary list helpers: replace empty row values with "Enter X" links or "Not provided" text, and remove the bottom border from the last row. | 435 |
-| `random.js` | Seeded random functions for stable prototype data | 445 |
-| `urls.js` | Canonical URLs for the main pages (participant, episode, clinic, appointment, reading case) | 462 |
-| `breadcrumbs.js` | The participant-rooted breadcrumb trail case pages carry | 476 |
-| `referrers.js` | Referrer chain navigation for multi-level back links | 486 |
-| `roles-and-permissions.js` | User role checks | 499 |
-| `filter-list.js` | Generic checkbox filtering for index pages: parse selected values from the query, apply filter groups, count options (faceted), and describe what is selected | 524 |
-| `search.js` | Shared free-text participant search: name orderings (including “SURNAME, Firstname”) and NHS number. | 540 |
-| `utility.js` | General-purpose type coercion (`falsify`) and limiting utilities. | 552 |
+| `dates.js` | Date formatting and calculation using dayjs | 60 |
+| `strings.js` | String manipulation: case conversion, formatting, NHS-specific formats (NHS number, phone), pluralisation, and HTML-wrapping helpers for use in templates. | 98 |
+| `status.js` | Appointment status checks and display helpers | 133 |
+| `participants.js` | Participant lookups and derived data: full/short names, age, clinic history, and risk level. | 170 |
+| `users.js` | Staff user names as ‘Firstname Lastname’, and sorting lists of users by first name | 191 |
+| `appointment-data.js` | Appointment lookups and mutations in session data | 202 |
+| `appointment-attribution.js` | Who did what on an appointment: the only writers of `attribution` (owner, who authorised imaging, who is taking the images, start and end) and `activityLog` | 217 |
+| `episodes.js` | Episode lookups and stage changes | 236 |
+| `clinics.js` | Clinic filtering by time period, slot formatting, and opening hours calculation. | 276 |
+| `reading-cases.js` | A reading case is one set of mammograms being read, held on the episode as episode.readingCases[] | 296 |
+| `reading.js` | Image reading workflow: read state, progress tracking, batch management, per-user navigation, and filtering | 344 |
+| `prior-mammograms.js` | Prior mammogram request state (awaiting, unrequested, resolved) and one-line summary helpers. | 408 |
+| `issues.js` | Issues raised against a participant, episode, appointment or reading case: types, creating and resolving, and whether a record has an open issue | 430 |
+| `medical-information.js` | Summarise medical history items, symptoms, breast features, and other clinical information into concise display strings. | 456 |
+| `mastectomy.js` | Mastectomy imaging follow-up question, its display text, and the bilateral mastectomy outcome. | 484 |
+| `expected-views.js` | Which mammogram views an appointment is expected to produce (after a mastectomy or for a technical recall), and how the views taken compare. | 502 |
+| `sided-medical-history.js` | Convert medical-history forms with per-procedure side answers to and from the stored per-breast fields, and validate missing sides. | 521 |
+| `annotation-summary.js` | Summarise image reading annotations (abnormality type, level of concern, location) into concise display strings. | 533 |
+| `arrays.js` | Array helpers: find by key/id, filter, push (immutable), remove empty | 546 |
+| `objects.js` | Object utilities for extracting and flattening values. | 565 |
+| `summary-list.js` | NHS summary list helpers: replace empty row values with "Enter X" links or "Not provided" text, and remove the bottom border from the last row. | 576 |
+| `random.js` | Seeded random functions for stable prototype data | 586 |
+| `urls.js` | Canonical URLs for the main pages (participant, episode, clinic, appointment, reading case) | 603 |
+| `breadcrumbs.js` | The participant-rooted breadcrumb trail case pages carry | 618 |
+| `referrers.js` | Referrer chain navigation for multi-level back links | 628 |
+| `roles-and-permissions.js` | User role checks | 641 |
+| `filter-list.js` | Generic checkbox filtering for index pages: parse selected values from the query, apply filter groups, count options (faceted), and describe what is selected | 671 |
+| `search.js` | Shared free-text participant search: name orderings (including “SURNAME, Firstname”) and NHS number. | 687 |
+| `utility.js` | General-purpose type coercion (`falsify`) and limiting utilities. | 699 |
 | | | |
-| `formatting.js` | Display formatting for yes/no answers and ordinal names. (filter only) | 568 |
-| `forms.js` | Injects matching flash error messages into NHS form component configs by field name. (filter only) | 580 |
-| `nunjucks.js` | Nunjucks-specific helpers: joining arrays, resolving user names from IDs, template debugging, and template literal support. (filter only) | 592 |
-| `tags.js` | Convert status strings to NHS `<strong class="nhsuk-tag">` HTML elements. (filter only) | 606 |
-| `markdown.js` | Convert markdown strings to Nunjucks-safe HTML using markdown-it (filter only) | 616 |
+| `formatting.js` | Display formatting for yes/no answers and ordinal names. (filter only) | 715 |
+| `forms.js` | Injects matching flash error messages into NHS form component configs by field name. (filter only) | 728 |
+| `nunjucks.js` | Nunjucks-specific helpers: joining arrays, resolving user names from IDs, template debugging, and template literal support. (filter only) | 740 |
+| `tags.js` | Convert status strings to NHS `<strong class="nhsuk-tag">` HTML elements. (filter only) | 754 |
+| `markdown.js` | Convert markdown strings to Nunjucks-safe HTML using markdown-it (filter only) | 764 |
 
 ---
 
@@ -84,9 +90,10 @@ Date formatting and calculation using dayjs. Use these for all date work — for
 | `getWeekDates(dateString)` | Get calendar week dates | 662 |
 | `isWithinDayRange(dateString, minDays, [maxDays], [compareDate])` | Check if a date is within specified age range | 686 |
 | `calculateDurationMinutes(startTime, endTime)` | Calculate duration between two times in minutes (rounded up) — e.g. `calculateDurationMinutes("09:00", "10:30") // returns 90` | 718 |
-| `add(dateInput, amount, unit)` | Add or subtract time from a date — e.g. `add('2023-01-01', 5, 'weeks') // returns '2023-02-05T00:00:00.000Z'` | 758 |
-| `remove(dateInput, amount, unit)` | Remove time from a date (convenience wrapper for add with negative amount) — e.g. `remove('2023-01-01', 2, 'days') // returns '2022-12-30T00:00:00.000Z'` | 805 |
-| `toSeason(dateInput)` | Get the season name and year for a given date — e.g. `toSeason('2025-12-01') // 'winter 2025'` | 820 |
+| `formatDuration(startInput, [endInput], [options])` | Format how long something took, or has taken so far, in words — e.g. `formatDuration('2026-11-09T10:00:00', '2026-11-09T10:47:00') // '47 minutes'` | 758 |
+| `add(dateInput, amount, unit)` | Add or subtract time from a date — e.g. `add('2023-01-01', 5, 'weeks') // returns '2023-02-05T00:00:00.000Z'` | 800 |
+| `remove(dateInput, amount, unit)` | Remove time from a date (convenience wrapper for add with negative amount) — e.g. `remove('2023-01-01', 2, 'days') // returns '2022-12-30T00:00:00.000Z'` | 847 |
+| `toSeason(dateInput)` | Get the season name and year for a given date — e.g. `toSeason('2025-12-01') // 'winter 2025'` | 862 |
 
 ### strings.js
 
@@ -115,13 +122,13 @@ String manipulation: case conversion, formatting, NHS-specific formats (NHS numb
 | `stringLiteral(str)` | Support for template literals in Nunjucks | 260 |
 | `noWrap(input)` | Wrap string in a no-wrap span | 272 |
 | `asHint(input)` | Wrap string in a no-wrap span | 283 |
-| `asVisuallyHiddenText(input)` | Wrap string in a hidden text span | 294 |
-| `asAriaHiddenText(input)` | Wrap string in a span, hiding it from assistive technologies | 306 |
-| `formatPhoneNumber(phoneNumber)` | Format phone number for display with spaces | 318 |
-| `formatNhsNumber(input)` | Format NHS number with spaces (3-3-4 format) — e.g. `formatNhsNumber('9997773456') // '999 777 3456'` | 337 |
-| `formatAccessionNumber(input)` | Format an accession number for display with spaces (ABC YYYYMMDD ##### format) — e.g. `formatAccessionNumber('KOX2026052712345') // 'KOX 20260527 12345'` | 361 |
-| `pluralise(word, args)` | Make a word plural based on a count — e.g. `pluralise('cat') // returns 'cats'` | 384 |
-| `formatMammogramViewCode(code)` | Format mammogram view code for display | 407 |
+| `asVisuallyHiddenText(input)` | Wrap string in a hidden text span | 296 |
+| `asAriaHiddenText(input)` | Wrap string in a span, hiding it from assistive technologies | 308 |
+| `formatPhoneNumber(phoneNumber)` | Format phone number for display with spaces | 320 |
+| `formatNhsNumber(input)` | Format NHS number with spaces (3-3-4 format) — e.g. `formatNhsNumber('9997773456') // '999 777 3456'` | 339 |
+| `formatAccessionNumber(input)` | Format an accession number for display with spaces (ABC YYYYMMDD ##### format) — e.g. `formatAccessionNumber('KOX2026052712345') // 'KOX 20260527 12345'` | 363 |
+| `pluralise(word, args)` | Make a word plural based on a count — e.g. `pluralise('cat') // returns 'cats'` | 386 |
+| `formatMammogramViewCode(code)` | Format mammogram view code for display | 409 |
 
 ### status.js
 
@@ -131,23 +138,34 @@ Appointment status checks and display helpers. Use these instead of comparing st
 
 | Function | Description | Line |
 |---|---|---|
-| `hasNotStarted(input)` | Check if a status represents a not started appointment | 57 |
-| `isCompleted(input)` | Check if a status represents a completed appointment | 69 |
-| `isInProgress(input)` | Check if a status represents an in-progress appointment (includes paused) | 81 |
-| `isPaused(input)` | Check if a status represents a paused appointment | 93 |
-| `isInProgressNotPaused(input)` | Check if a status represents an in-progress appointment that is not paused | 105 |
-| `isFinal(input)` | Check if a status represents a final state | 117 |
-| `isActive(input)` | Check if a status represents an active appointment | 129 |
-| `isAppointmentWorkflow(appointment, currentUser)` | Check if an appointment is in the appointment workflow for the current user | 141 |
-| `eligibleForReading(appointment)` | Check if a status indicates reading is eligible | 173 |
-| `getStatusTagColour(status, [vocabulary])` | Map a status key to its NHS tag colour string — e.g. `getStatusTagColour('complete', 'appointment') // 'green'` | 328 |
-| `getStatusText(status, [vocabulary])` | Map a status key to its display text — e.g. `getStatusText('complete', 'appointment') // 'Screened'` | 342 |
-| `describeReadingCaseStatus(status)` | The display facts for a reading case's status, composed from the facts | 368 |
-| `filterAppointmentsByStatus(appointments, filter)` | Filter appointments by status category | 395 |
-| `isSpecialAppointment(appointment)` | Check if an appointment is a special appointment | 427 |
-| `hasAppointmentNote(appointment)` | Check if an appointment has an appointment note | 437 |
-| `hasSymptoms(appointment)` | Check if an appointment has recorded symptoms | 450 |
-| `hasStoppedDetails(appointment)` | Check if an attended-not-screened appointment has its reasons recorded | 464 |
+| `hasNotStarted(input)` | Check if a status represents a not started appointment | 60 |
+| `isCompleted(input)` | Check if a status represents a completed appointment | 72 |
+| `isInProgress(input)` | Check if a status represents an in-progress appointment (includes paused) | 84 |
+| `isPaused(input)` | Check if a status represents a paused appointment | 96 |
+| `isInProgressNotPaused(input)` | Check if a status represents an in-progress appointment that is not paused | 108 |
+| `isFinal(input)` | Check if a status represents a final state | 120 |
+| `isActive(input)` | Check if a status represents an active appointment | 132 |
+| `isAppointmentWorkflow(appointment, currentUser)` | Check if an appointment is in the appointment workflow for the current user | 144 |
+| `eligibleForReading(appointment)` | Check if a status indicates reading is eligible | 176 |
+| `getStatusTagColour(status, [vocabulary])` | Map a status key to its NHS tag colour string — e.g. `getStatusTagColour('complete', 'appointment') // 'green'` | 340 |
+| `getStatusText(status, [vocabulary])` | Map a status key to its display text — e.g. `getStatusText('complete', 'appointment') // 'Screened'` | 354 |
+| `describeReadingCaseStatus(status)` | The display facts for a reading case's status, composed from the facts | 380 |
+| `filterAppointmentsByStatus(appointments, filter)` | Filter appointments by status category; Remaining includes in-progress and paused appointments | 407 |
+| `isSpecialAppointment(appointment)` | Check if an appointment is a special appointment | 437 |
+| `hasAppointmentNote(appointment)` | Check if an appointment has an appointment note | 447 |
+| `hasSymptoms(appointment)` | Check if an appointment has recorded symptoms | 460 |
+| `hasStoppedDetails(appointment)` | Check if an attended-not-screened appointment has its reasons recorded | 474 |
+| `getStatusTime(appointment, status)` | When an appointment last moved to a status, taken from its status history. — e.g. `{{ appointment \| getStatusTime('cancelled') \| formatTimeString }}` | 484 |
+| `getCheckInTime(appointment)` | The timestamp an appointment was checked in, taken from its status history. | 501 |
+| `wasAttended(appointment)` | Whether an appointment that has ended was attended: screened, attended not | 509 |
+| `getCompletedTime(appointment)` | When an appointment reached its outcome, for the clinic list's Time | 539 |
+| `getSimulatedNow()` | The simulated clinic clock starts at config.clinics.simulatedTime when the | 559 |
+| `resetSimulatedClock()` | Reset the simulated clock when seed data is regenerated. | 575 |
+| `getMinutesSince(timestamp)` | Whole minutes from a timestamp to the prototype's simulated clinic clock. — e.g. `{{ appointment.attribution.startedAt \| getMinutesSince \| formatWaitingTime }} ago` | 584 |
+| `getElapsedSince(timestamp)` | A real-time anchor for an elapsed time: real now minus the minutes since the | 598 |
+| `getWaitingMinutes(appointment)` | How long a checked-in participant has been waiting, in whole minutes | 614 |
+| `getWaitingSince(appointment)` | A real-time anchor for the waiting figure (see getElapsedSince). | 624 |
+| `formatWaitingTime(totalMinutes)` | Format an elapsed time, such as a wait or time since screening started, as | 633 |
 
 ### participants.js
 
@@ -157,17 +175,29 @@ Participant lookups and derived data: full/short names, age, clinic history, and
 
 | Function | Description | Line |
 |---|---|---|
-| `getParticipant(data, participantId)` | Get a participant by ID | 7 |
-| `getFullName(participant)` | Get full name (first, middle, last) of a participant as a Nunjucks-safe string | 28 |
-| `getFirstNames(participant)` | Get first names (first + middle) of a participant as a Nunjucks-safe string | 42 |
-| `getFullNameReversed(participant)` | Get full name in reversed 'Last, First Middle' format — e.g. `getFullNameReversed(participant) // 'SMITH, Jane Louise'` | 54 |
-| `getShortName(participant)` | Get short name (first + last only) of participant as a Nunjucks-safe string | 70 |
-| `findBySXNumber(participants, sxNumber)` | Find a participant by their SX number | 82 |
-| `getAge(participant, [referenceDate])` | Get participant's age | 93 |
-| `sortBySurname(participants)` | Sort participants by surname | 114 |
-| `getCurrentRiskLevel(participant)` | Determine a participant's current risk level based on age and risk factors | 128 |
-| `updateParticipant(data, participantId, updatedParticipant)` | Find and update a participant in session data | 161 |
-| `saveTempParticipantToParticipant(data)` | Save temporary participant data back to the main participant | 185 |
+| `getParticipant(data, participantId)` | Get a participant by ID | 8 |
+| `withRealImageDateOfBirth(data, participant)` | A participant as shown while real mammogram images are on: with a date of | 33 |
+| `getFullName(participant)` | Get full name (first, middle, last) of a participant as a Nunjucks-safe string | 68 |
+| `getShortNameReversed(participant)` | Get short name in reversed 'LASTNAME, Firstname' format, with no middle names — e.g. `getShortNameReversed(participant) // 'SMITH, Jane'` | 82 |
+| `getShortName(participant)` | Get short name (first + last only) of participant as a Nunjucks-safe string | 98 |
+| `findBySXNumber(participants, sxNumber)` | Find a participant by their SX number | 110 |
+| `getAge(participant, [referenceDate])` | Get participant's age | 121 |
+| `sortBySurname(participants)` | Sort participants by surname | 142 |
+| `getCurrentRiskLevel(participant)` | Determine a participant's current risk level based on age and risk factors | 156 |
+| `getScreeningProtocolName(participant, [referenceDate])` | Get the display name of a participant's current screening protocol | 187 |
+| `updateParticipant(data, participantId, updatedParticipant)` | Find and update a participant in session data | 200 |
+| `saveTempParticipantToParticipant(data)` | Save temporary participant data back to the main participant | 241 |
+
+### users.js
+
+`app/lib/utils/users.js`
+
+Staff user names as ‘Firstname Lastname’, and sorting lists of users by first name. For a name from a user id, use the `getUsername` filter.
+
+| Function | Description | Line |
+|---|---|---|
+| `formatUserName(user)` | Format a user's name as 'Firstname Lastname' — e.g. `formatUserName(user) // 'Jane Hitchin'` | 3 |
+| `sortUsersByName(users)` | Sort users alphabetically by first name, then last name — e.g. `{% for user in data.users \| sortUsersByName %}` | 18 |
 
 ### appointment-data.js
 
@@ -177,12 +207,31 @@ Appointment lookups and mutations in session data. Includes the temp appointment
 
 | Function | Description | Line |
 |---|---|---|
-| `getAppointment(data, appointmentId)` | Get an appointment by ID | 23 |
-| `getAppointmentData(data, clinicId, appointmentId)` | Get appointment data bundle for a given clinic and appointment ID | 43 |
-| `updateAppointment(data, appointmentId, updatedAppointment)` | Find and update an appointment in session data | 67 |
-| `updateAppointmentData(data, appointmentId, updates)` | Update appointment with arbitrary data changes | 86 |
-| `saveTempAppointmentToAppointment(data)` | Save temporary appointment data back to the main appointment | 126 |
-| `getStoppedReasons()` | Reasons an appointment can be stopped (attended not screened), each with | 152 |
+| `getAppointment(data, appointmentId)` | Get an appointment by ID | 22 |
+| `getAppointmentData(data, clinicId, appointmentId)` | Get appointment data bundle for a given clinic and appointment ID | 44 |
+| `updateAppointment(data, appointmentId, updatedAppointment)` | Find and update an appointment in session data | 68 |
+| `updateAppointmentData(data, appointmentId, updates, [options], [options.useSavedAppointment])` | Update appointment with arbitrary data changes | 89 |
+| `saveTempAppointmentToAppointment(data)` | Save temporary appointment data back to the main appointment | 135 |
+| `getStoppedReasons()` | Reasons an appointment can be stopped (attended not screened), each with | 165 |
+
+### appointment-attribution.js
+
+`app/lib/utils/appointment-attribution.js`
+
+Who did what on an appointment: the only writers of `attribution` (owner, who authorised imaging, who is taking the images, start and end) and `activityLog`. Writes build on the saved record, so they never save unsaved edits.
+
+| Function | Description | Line |
+|---|---|---|
+| `canChangeImagesTakenBy(appointment)` | Whether who is taking the images for an appointment can be changed. Only | 53 |
+| `getStatusChangeAttributionUpdates(appointment, newStatus, userId)` | The attribution changes and log entries a status change brings, for | 64 |
+| `recordAppointmentStarted(data, appointmentId)` | Record the current user starting an appointment, making them its owner. | 124 |
+| `recordAppointmentPaused(data, appointmentId)` | Record the current user pausing an appointment. They stay its owner, so | 145 |
+| `recordAppointmentResumed(data, appointmentId)` | Record the current user resuming an appointment, making them its owner | 161 |
+| `recordAppointmentDiscarded(data, appointmentId)` | Record the current user discarding an appointment. It goes back to not | 176 |
+| `recordIdentityConfirmed(data, appointmentId)` | Record the current user confirming the participant's identity, once per | 192 |
+| `recordImagingAuthorised(data, appointmentId)` | Record the current user authorising imaging. Set once: a revisit or a second press, by anyone, doesn't change it. | 212 |
+| `recordImagingStarted(data, appointmentId)` | Record imaging starting, when images arrive or manual images are | 238 |
+| `changeImagesTakenBy(data, appointmentId, takingImages, [takingImages.imagesTakenBy], [takingImages.imagesTakenByOtherName])` | Change who is taking the images for an in-progress appointment, to a user | 271 |
 
 ### episodes.js
 
@@ -192,34 +241,37 @@ Episode lookups and stage changes. An episode is one screening round - the conta
 
 | Function | Description | Line |
 |---|---|---|
-| `appointmentProducedImages(appointment)` | Whether an appointment's status means mammograms were taken. | 98 |
-| `buildMammogramEntry(appointment, [clinic])` | Build the episode's summary record of one set of mammograms. | 112 |
-| `getEpisode(data, episodeId)` | Get an episode by ID | 153 |
-| `getEpisodesForParticipant(data, participantId)` | Get all of a participant's episodes, oldest first | 174 |
-| `getCurrentEpisode(data, participantId)` | Get a participant's current episode - their most recent one that hasn't | 204 |
-| `getEpisodeAppointments(data, episode)` | Get an episode's appointments, oldest first | 220 |
-| `getReadingCase(data, appointment)` | Get the reading case covering an appointment's images. | 235 |
-| `getReadingCaseById(data, caseId)` | Find a reading case by its own id, with the episode that holds it. | 255 |
-| `getEpisodeReadingCases(episode)` | Get an episode's reading cases, oldest first | 288 |
-| `getEpisodeReadingCase(episode)` | Get the case that says where an episode's reading has got to - its latest. | 298 |
-| `getEpisodeReadingOutcome(episode, [settings])` | Get an episode's reading outcome, from its latest case. | 308 |
-| `updateReadingCase(data, episodeId, updatedCase)` | Save a changed reading case back to its episode. | 323 |
-| `syncReadingCasesForAppointment(data, appointment)` | Keep an episode's reading cases in step with one of its appointments. | 349 |
-| `isEpisodeClosed(episode)` | Whether an episode has closed | 388 |
-| `isEpisodeOpen(episode)` | Whether an episode is still open - anything that hasn't closed, whatever | 398 |
-| `getEpisodeMammogramDate(episode)` | When this round's mammograms were taken, from the episode's own record. | 409 |
-| `getLastMammogram(data, participantId)` | The participant's last mammogram on record, before today. | 424 |
-| `getNextAppointment(data, participantId)` | The participant's next booked appointment, if they have one. | 471 |
-| `getEpisodeLabel(episode)` | Human name for an episode. Episodes are named by date, not number - | 497 |
-| `getEpisodeStageText(stage)` | Display text for an episode's stage | 513 |
-| `getEpisodeStageTagColour(stage)` | Tag colour for an episode's stage | 523 |
-| `getEpisodeOutcomeText(outcome)` | Display text for an episode's outcome | 533 |
-| `getEpisodeOutcomeTagColour(outcome)` | Tag colour for an episode's outcome | 543 |
-| `updateEpisode(data, episodeId, updates)` | Update an episode, persisting the change for this session. | 553 |
-| `updateEpisodeStage(data, episodeId, stage, [options])` | Advance an episode to a new stage, appending to its stageHistory. | 586 |
-| `syncEpisodeMammogramsForAppointment(data, appointment)` | Keep an episode's mammograms record in step with one of its appointments. | 635 |
-| `advanceEpisodeForAppointmentStatus(data, appointment)` | Move an appointment's episode to wherever the appointment's status leaves it. | 675 |
-| `advanceEpisodeForReadingOutcome(data, appointment, readingOutcome)` | Move an appointment's episode to wherever its reading outcome leaves it. | 708 |
+| `appointmentProducedImages(appointment)` | Whether an appointment's status means mammograms were taken. | 103 |
+| `buildMammogramEntry(appointment, [clinic])` | Build the episode's summary record of one set of mammograms. | 120 |
+| `getEpisode(data, episodeId)` | Get an episode by ID | 163 |
+| `isFirstScreening(appointment, data)` | Whether an appointment's episode is the participant's first screening - | 186 |
+| `isLastScreening(appointment, data)` | Whether an appointment's episode is the participant's last routine | 197 |
+| `getParticipantScreeningProgrammeStatus(data, participantId)` | Get a participant's screening programme status based on their episodes | 209 |
+| `getEpisodesForParticipant(data, participantId)` | Get all of a participant's episodes, oldest first | 229 |
+| `getCurrentEpisode(data, participantId)` | Get a participant's current episode - their most recent one that hasn't | 259 |
+| `getEpisodeAppointments(data, episode)` | Get an episode's appointments, oldest first | 275 |
+| `getReadingCase(data, appointment)` | Get the reading case covering an appointment's images. | 290 |
+| `getReadingCaseById(data, caseId)` | Find a reading case by its own id, with the episode that holds it. | 310 |
+| `getEpisodeReadingCases(episode)` | Get an episode's reading cases, oldest first | 345 |
+| `getEpisodeReadingCase(episode)` | Get the case that says where an episode's reading has got to - its latest. | 355 |
+| `getEpisodeReadingOutcome(episode, [settings], [issuePeriods])` | Get an episode's reading outcome, from its latest case. | 365 |
+| `updateReadingCase(data, episodeId, updatedCase)` | Save a changed reading case back to its episode. | 388 |
+| `syncReadingCasesForAppointment(data, appointment)` | Keep an episode's reading cases in step with one of its appointments. | 414 |
+| `isEpisodeClosed(episode)` | Whether an episode has closed | 453 |
+| `isEpisodeOpen(episode)` | Whether an episode is still open - anything that hasn't closed, whatever | 463 |
+| `getEpisodeMammogramDate(episode)` | When this round's mammograms were taken, from the episode's own record. | 474 |
+| `getLastMammogram(data, participantId)` | The participant's last mammogram on record, before today. | 489 |
+| `getNextAppointment(data, participantId)` | The participant's next booked appointment, if they have one. | 536 |
+| `getEpisodeLabel(episode)` | Human name for an episode. Episodes are named by date, not number - | 562 |
+| `getEpisodeStageText(stage)` | Display text for an episode's stage | 578 |
+| `getEpisodeStageTagColour(stage)` | Tag colour for an episode's stage | 588 |
+| `getEpisodeOutcomeText(outcome)` | Display text for an episode's outcome | 598 |
+| `getEpisodeOutcomeTagColour(outcome)` | Tag colour for an episode's outcome | 608 |
+| `updateEpisode(data, episodeId, updates)` | Update an episode, persisting the change across requests. | 618 |
+| `updateEpisodeStage(data, episodeId, stage, [options])` | Advance an episode to a new stage, appending to its stageHistory. | 651 |
+| `syncEpisodeMammogramsForAppointment(data, appointment)` | Keep an episode's mammograms record in step with one of its appointments. | 700 |
+| `advanceEpisodeForAppointmentStatus(data, appointment)` | Move an appointment's episode to wherever the appointment's status leaves it. | 742 |
+| `advanceEpisodeForReadingOutcome(data, appointment, readingOutcome)` | Move an appointment's episode to wherever its reading outcome leaves it. | 776 |
 
 ### clinics.js
 
@@ -229,21 +281,23 @@ Clinic filtering by time period, slot formatting, and opening hours calculation.
 
 | Function | Description | Line |
 |---|---|---|
-| `getClinic(data, clinicId)` | Get a clinic by ID | 8 |
-| `getClinicLocationName(data, clinic)` | Where a clinic was held, as one line. | 28 |
-| `getBreastScreeningUnitName(data, unitId)` | Get a breast screening unit's name by id. | 57 |
-| `getTodaysClinics(clinics)` | Get today's clinics | 74 |
-| `getClinicAppointments(appointments, clinicId)` | Get appointments for a specific clinic | 85 |
-| `formatTimeSlot(dateTime)` | Format clinic time slot | 99 |
-| `getClinicHours(clinic)` | Get clinic opening hours | 125 |
-| `getFilteredClinics(clinics, [filter])` | Get clinics filtered by time period | 143 |
-| `updateClinic(data, clinicId, updates)` | Find and update a clinic in session data | 187 |
+| `getClinic(data, clinicId)` | Get a clinic by ID | 10 |
+| `getClinicLocationName(data, clinic)` | Where a clinic was held, as one line. | 30 |
+| `getBreastScreeningUnitName(data, unitId)` | Get a breast screening unit's name by id. | 59 |
+| `getTodaysClinics(clinics)` | Get today's clinics | 76 |
+| `getClinicAppointments(appointments, clinicId)` | Get appointments for a specific clinic | 87 |
+| `getAppointmentsInCompletionOrder(appointments)` | Attended appointments in the order they reached a final outcome. | 101 |
+| `getClinicTableColumns(filter)` | Which broken-out columns the clinic appointments table shows for a tab. | 118 |
+| `formatTimeSlot(dateTime)` | Format clinic time slot | 142 |
+| `getClinicHours(clinic)` | Get clinic opening hours | 168 |
+| `getFilteredClinics(clinics, [filter])` | Get clinics filtered by time period | 186 |
+| `updateClinic(data, clinicId, updates)` | Find and update a clinic in session data | 233 |
 
 ### reading-cases.js
 
 `app/lib/utils/reading-cases.js`
 
-A reading case is one set of mammograms being read, held on the episode as episode.readingCases[]. Pure case logic: reads, read types, case state and outcome, discordance and arbitration, deferral. Everything here takes a case — resolve one from an appointment with getReadingCase in episodes.js.
+A reading case is one set of mammograms being read, held on the episode as episode.readingCases[]. Pure case logic: reads, read types, case state and outcome, discordance and arbitration. Everything here takes a case — resolve one from an appointment with getReadingCase in episodes.js.
 
 | Function | Description | Line |
 |---|---|---|
@@ -262,30 +316,30 @@ A reading case is one set of mammograms being read, held on the episode as episo
 | `caseHasBeenArbitrated(readingCase)` | Whether a case has been arbitrated. | 246 |
 | `caseHasReads(readingCase)` | Whether a case has any reads | 261 |
 | `withArbitrationRelease(readingCase, userId)` | Record that a case has been released for arbitration, if it wasn't already. | 271 |
-| `isCaseDeferred(readingCase)` | Whether a case has been deferred from reading. | 294 |
-| `isCaseInArbitration(readingCase)` | Whether a case has been released into arbitration. | 307 |
-| `areReadsDiscordant(readA, readB)` | Whether the reads on a case disagree in a clinically meaningful way. | 323 |
-| `willGoToArbitration(readA, readB, [settings])` | Whether two reads mean the case needs arbitrating, taking the site's | 380 |
-| `isReadFinalised(read, [settings], [now])` | Whether a read is finalised. | 412 |
-| `getAutoFinaliseTime(read, [settings])` | When a read will finalise itself, or null if it won't. | 442 |
-| `getReadFinalisedTime(read, [settings])` | When a read finalised, or will: its explicit stamp, else the moment the | 466 |
-| `getDecidingRead(readingCase, [settings])` | The read a case's outcome comes from: the arbitration read where there was | 478 |
-| `getReadingCaseOutcomeDate(readingCase, [settings])` | When a case's outcome finalised - the deciding read's finalised time. Null | 501 |
-| `areAllReadsFinalised(readingCase, [settings], [now])` | Whether every read on a case is finalised | 514 |
-| `getReadingCaseState(readingCase, [settings], [now])` | Where a case has got to. | 528 |
-| `getReadingCaseOutcome(readingCase, [settings], [now])` | What a case found, or null while reading is still under way. | 570 |
-| `getReadingCaseStatus(readingCase, [settings], [now])` | The facts about where a case stands, for composing status displays. | 594 |
-| `getReadingMetadata(readingCase, [settings])` | Summary counts and flags for a case, for lists and progress displays | 635 |
-| `caseNeedsFirstRead(readingCase)` | Whether a case still needs a first read | 666 |
-| `caseNeedsSecondRead(readingCase)` | Whether a case has a first read and still needs a second | 676 |
-| `caseNeedsArbitration(readingCase, [settings])` | Whether a case sits in the arbitration backlog - finalised reads whose | 686 |
-| `canUserReadCase(readingCase, userId, [options], [options.maxReadsPerCase])` | Whether a user can read a case. | 709 |
-| `getComparisonInfo(readingCase, secondReadData, userId, [settings])` | Work out what the second reader should be shown about the first read. | 744 |
-| `shouldShowComparePage(readingCase, secondReadData, userId, [settings])` | Whether the compare page should be shown to the second reader. | 793 |
-| `buildRead(readingCase, userId, readerType, reading, [options], [options.timestamp], [options.arbitratorIds])` | Build the read record for a user's opinion on a case. | 832 |
-| `withRead(readingCase, read)` | Add or replace a user's read on a case, returning a new case record. | 889 |
-| `withReadFinalised(readingCase, userId, [options], [options.finalisedAt], [options.finalisedBy])` | Mark a user's read on a case as finalised, returning a new case record. | 924 |
-| `withoutRead(readingCase, userId)` | Remove a user's read from a case, returning a new case record. | 951 |
+| `isCaseInArbitration(readingCase)` | Whether a case has been released into arbitration. | 294 |
+| `areReadsDiscordant(readA, readB)` | Whether the reads on a case disagree in a clinically meaningful way. | 310 |
+| `willGoToArbitration(readA, readB, [settings])` | Whether two reads mean the case needs arbitrating, taking the site's | 367 |
+| `isManualFinalisation([settings])` | Whether reads only finalise by hand - the 'never' finalisation delay. Where | 399 |
+| `isReadFinalised(read, [settings], [issuePeriods])` | Whether a read is finalised. — e.g. `{{ read \| isReadFinalised(data.settings, data \| getOpenIssuePeriods(episode)) }}` | 457 |
+| `getAutoFinaliseTime(read, [settings], [issuePeriods])` | When a read finalises itself, or did, or null if that can't be said. | 482 |
+| `getReadFinalisedTime(read, [settings], [issuePeriods])` | When a read finalised, or will: its explicit stamp, else the moment the | 504 |
+| `getDecidingRead(readingCase, [settings], [issuePeriods])` | The read a case's outcome comes from: the arbitration read where there was | 518 |
+| `getReadingCaseOutcomeDate(readingCase, [settings], [issuePeriods])` | When a case's outcome finalised - the deciding read's finalised time. Null | 542 |
+| `areAllReadsFinalised(readingCase, [settings], [issuePeriods])` | Whether every read on a case is finalised | 564 |
+| `getReadingCaseState(readingCase, [settings], [issuePeriods])` | Where a case has got to. | 582 |
+| `getReadingCaseOutcome(readingCase, [settings], [issuePeriods])` | What a case found, or null while reading is still under way. | 624 |
+| `getReadingCaseStatus(readingCase, [settings], [issuePeriods])` | The facts about where a case stands, for composing status displays. | 654 |
+| `getReadingMetadata(readingCase, [settings], [issuePeriods])` | Summary counts and flags for a case, for lists and progress displays | 700 |
+| `caseNeedsFirstRead(readingCase)` | Whether a case still needs a first read | 732 |
+| `caseNeedsSecondRead(readingCase)` | Whether a case has a first read and still needs a second | 742 |
+| `caseNeedsArbitration(readingCase, [settings], [issuePeriods])` | Whether a case sits in the arbitration backlog - finalised reads whose | 752 |
+| `canUserReadCase(readingCase, userId, [options], [options.maxReadsPerCase], [options.panelArbitration], [options.episodeHasOpenIssue])` | Whether a user can read a case. | 780 |
+| `getComparisonInfo(readingCase, secondReadData, userId, [settings])` | Work out what the second reader should be shown about the first read. | 823 |
+| `shouldShowComparePage(readingCase, secondReadData, userId, [settings])` | Whether the compare page should be shown to the second reader. | 872 |
+| `buildRead(readingCase, userId, readerType, reading, [options], [options.timestamp], [options.arbitratorIds])` | Build the read record for a user's opinion on a case. | 911 |
+| `withRead(readingCase, read)` | Add or replace a user's read on a case, returning a new case record. | 968 |
+| `withReadFinalised(readingCase, userId, [options], [options.finalisedAt], [options.finalisedBy])` | Mark a user's read on a case as finalised, returning a new case record. | 1003 |
+| `withoutRead(readingCase, userId, [options], [options.arbitration])` | Remove a user's read from a case, returning a new case record. — e.g. `withoutRead(readingCase, userId, { arbitration: session.type === 'arbitration' })` | 1030 |
 
 ### reading.js
 
@@ -295,51 +349,61 @@ Image reading workflow: read state, progress tracking, batch management, per-use
 
 | Function | Description | Line |
 |---|---|---|
-| `getAppointmentReadingMetadata(data, appointment)` | Get the reading metadata for an appointment's case | 53 |
-| `writeReading(data, appointment, userId, reading, [sessionId])` | Save a user's read of an appointment's images, and take the appointment off | 67 |
-| `unskipAppointmentInSession(data, sessionId, appointmentId)` | Take an appointment off a session's skipped list. | 108 |
-| `getUnfinalisedUserReadsForSession(data, sessionId, userId)` | The user's not-yet-finalised reads in a session, each with the appointment | 130 |
-| `finaliseReadOnCase(data, appointment, readingCase, userId, [finalisedAt])` | Finalise the user's read on one case, and settle what that makes true: a case | 179 |
-| `finaliseUserReadsForSession(data, sessionId, userId)` | Finalise all the user's outstanding reads from a session. | 239 |
-| `getEpisodeReadingStatus(data, episode, [userId])` | Get the reading status of an episode. | 269 |
-| `getDeferredCases(data)` | Every case currently deferred from reading, most recently deferred first. | 293 |
-| `getResolvedDeferrals(data)` | Every deferral that has since been resolved, most recently resolved first. | 320 |
-| `enhanceAppointmentsWithReadingData(data, appointments, participants, userId)` | Enhance appointments with their reading case and pre-calculated metadata. | 370 |
-| `getReadingStatusForAppointments(data, appointments, [userId])` | Get detailed reading status for a group of appointments | 561 |
-| `getReadingProgress(data, appointments, skippedAppointments, [userId])` | Get progress through reading a set of appointments. | 612 |
-| `sortAppointmentsByScreeningDate(appointments)` | Sort appointments by screening date (oldest first) | 645 |
-| `getFirstAvailableClinic(data)` | Get the first clinic that still has appointments needing reads | 669 |
-| `getReadingClinics(data, [options])` | Get all clinics available for reading, enriched with unit, location, and reading status | 680 |
-| `getReadableAppointmentsForClinic(data, clinicId)` | Get readable appointments for a clinic with pre-calculated metadata | 718 |
-| `filterAppointmentsByEligibleForReading(appointments)` | Filter appointments that are eligible for reading | 751 |
-| `filterAppointmentsByNeedsAnyRead(data, appointments, maxReadsPerCase)` | Filter appointments that need any read (first or second) | 760 |
-| `filterAppointmentsByNeedsFirstRead(data, appointments)` | Filter appointments that need a first read | 779 |
-| `filterAppointmentsByNeedsSecondRead(data, appointments)` | Filter appointments that need a second read | 792 |
-| `filterAppointmentsByNeedsArbitration(data, appointments, [userId])` | Filter appointments whose case sits in the arbitration backlog and which | 805 |
-| `filterAppointmentsByFullyRead(data, appointments, requiredReads)` | Filter appointments that are fully read (have all required reads) | 829 |
-| `filterAppointmentsByUserCanRead(data, appointments, userId)` | Filter appointments that a specific user can read | 848 |
-| `filterAppointmentsByClinic(appointments, clinicId)` | Filter appointments for a specific clinic | 862 |
-| `filterAppointmentsByDayRange(appointments, minDays, [maxDays])` | Filter appointments that are within a specific day range | 873 |
-| `getFirstUserReadableAppointment(data, appointments, userId)` | Get first appointment from an array that a user can read | 901 |
-| `getNextUserReadableAppointment(data, appointments, currentAppointmentId, [userId])` | Get the next appointment the user can read after the current appointment, wrapping to start if needed | 925 |
-| `getNextCaseInSession(data, session, sessionAppointments, currentAppointmentId, userId)` | The next case to work on in a session, after the current one. | 959 |
-| `canOpenCaseInSession(data, session, appointment, userId)` | Whether a case in a session can be opened by the reader. | 1012 |
-| `getPreviousCaseInSession(data, session, sessionAppointments, currentAppointmentId, userId)` | The case before the current one in a session, if there is one to go back to. | 1041 |
-| `getFirstOutstandingCaseInSession(data, session, sessionAppointments, userId)` | The first case still to work on in a session, wherever it sits. | 1075 |
-| `getResumeAppointmentForUser(data, appointments, [userId], [skippedAppointments], [session])` | Get the appointment the user should resume reading from. | 1102 |
-| `appointmentHasBeenArbitrated(data, appointment)` | Whether an appointment's case has been arbitrated. | 1197 |
-| `canUserReadAppointment(data, appointment, [userId], [options])` | Check if a user can read an appointment's images. | 1224 |
-| `getEligibleCandidatesForSession(data, sessionOptions)` | Get eligible appointment candidates for a session based on its type and filters | 1289 |
-| `createReadingSession(data, options, options.type, [options.name], [options.clinicId], [options.sessionId], [options.limit], [options.filters])` | Create a session of appointments for reading based on specified criteria | 1377 |
-| `getDefaultSessionName(type, clinicId, data)` | Generate a default name for a session based on its type | 1474 |
-| `generateSessionId()` | Generate a unique ID for a session | 1511 |
-| `getReadingSession(data, sessionId)` | Get a reading session by ID | 1520 |
-| `getFirstReadableAppointmentInSession(data, sessionId, [userId])` | Get the first appointment in a session that a user can read | 1557 |
-| `skipAppointmentInSession(data, sessionId, appointmentId)` | Mark an appointment as skipped in a session | 1590 |
-| `isSessionEnded(session)` | Whether a session has been ended. | 1613 |
-| `endSession(data, sessionId, userId, [endedAt])` | End a session, if it isn't ended already. | 1627 |
-| `topUpSession(data, sessionId, [currentAppointmentId])` | Add the next eligible appointment to a session if it needs one | 1651 |
-| `getSessionReadingProgress(data, sessionId, currentAppointmentId, [userId])` | Get reading progress for a session | 1741 |
+| `getAppointmentReadingMetadata(data, appointment)` | Get the reading metadata for an appointment's case | 62 |
+| `writeReading(data, appointment, userId, reading, [sessionId])` | Save a user's read of an appointment's images, and take the appointment off | 77 |
+| `unskipAppointmentInSession(data, sessionId, appointmentId)` | Take an appointment off a session's skipped list. | 118 |
+| `getUnfinalisedUserReadsForSession(data, sessionId, userId)` | The user's not-yet-finalised reads in a session, each with the appointment | 140 |
+| `finaliseReadOnCase(data, appointment, readingCase, userId, [finalisedAt])` | Finalise the user's read on one case, and settle what that makes true: a case | 198 |
+| `finaliseUserReadsForSession(data, sessionId, userId)` | Finalise all the user's outstanding reads from a session. | 269 |
+| `getEpisodeReadingStatus(data, episode, [userId])` | Get the reading status of an episode. | 301 |
+| `hasOpenIssueOnEpisode(data, appointment)` | Whether an appointment's episode has an open issue - what holds its case out | 342 |
+| `getReadingCaseIssuePeriods(data, readingCase)` | The periods during which a case's episode had an open issue. — e.g. `{% set issuePeriods = data \| getReadingCaseIssuePeriods(readingCase) %}` | 355 |
+| `enhanceAppointmentsWithReadingData(data, appointments, participants, userId)` | Enhance appointments with their reading case and pre-calculated metadata. | 377 |
+| `getReadingStatusForAppointments(data, appointments, [userId])` | Get detailed reading status for a group of appointments | 572 |
+| `getReadingProgress(data, appointments, skippedAppointments, [userId])` | Get progress through reading a set of appointments. | 623 |
+| `sortAppointmentsByScreeningDate(appointments)` | Sort appointments by screening date (oldest first) | 656 |
+| `getFirstAvailableClinic(data)` | Get the first clinic that still has appointments needing reads | 680 |
+| `getReadingClinics(data, [options])` | Get all clinics available for reading, enriched with unit, location, and reading status | 691 |
+| `getReadableAppointmentsForClinic(data, clinicId)` | Get readable appointments for a clinic with pre-calculated metadata | 729 |
+| `filterAppointmentsByEligibleForReading(appointments)` | Filter appointments that are eligible for reading | 762 |
+| `filterAppointmentsByNeedsAnyRead(data, appointments, maxReadsPerCase)` | Filter appointments that need any read (first or second) | 771 |
+| `filterAppointmentsByNeedsFirstRead(data, appointments)` | Filter appointments that need a first read | 790 |
+| `filterAppointmentsByNeedsSecondRead(data, appointments)` | Filter appointments that need a second read | 803 |
+| `filterAppointmentsByNeedsArbitration(data, appointments, [userId])` | Filter appointments whose case sits in the arbitration backlog and which | 816 |
+| `filterAppointmentsByFullyRead(data, appointments, requiredReads)` | Filter appointments that are fully read (have all required reads) | 843 |
+| `filterAppointmentsByUserCanRead(data, appointments, userId)` | Filter appointments that a specific user can read | 862 |
+| `filterAppointmentsByClinic(appointments, clinicId)` | Filter appointments for a specific clinic | 876 |
+| `filterAppointmentsByDayRange(appointments, minDays, [maxDays])` | Filter appointments that are within a specific day range | 887 |
+| `getFirstUserReadableAppointment(data, appointments, userId)` | Get first appointment from an array that a user can read | 915 |
+| `getNextUserReadableAppointment(data, appointments, currentAppointmentId, [userId])` | Get the next appointment the user can read after the current appointment, wrapping to start if needed | 939 |
+| `getNextCaseInSession(data, session, sessionAppointments, currentAppointmentId, userId)` | The next case to work on in a session, after the current one. | 973 |
+| `canOpenCaseInSession(data, session, appointment, userId)` | Whether a case in a session can be opened by the reader. | 1026 |
+| `getPreviousCaseInSession(data, session, sessionAppointments, currentAppointmentId, userId)` | The case before the current one in a session, if there is one to go back to. | 1053 |
+| `getFollowingCaseInSession(data, session, sessionAppointments, currentAppointmentId, userId)` | The case after the current one in a session, if there is one to open. | 1087 |
+| `getFirstOutstandingCaseInSession(data, session, sessionAppointments, userId)` | The first case still to work on in a session, wherever it sits. | 1121 |
+| `getResumeAppointmentForUser(data, appointments, [userId], [skippedAppointments], [session])` | Get the appointment the user should resume reading from. | 1148 |
+| `appointmentHasBeenArbitrated(data, appointment)` | Whether an appointment's case has been arbitrated. | 1237 |
+| `canArbitrateAppointment(data, appointment)` | Whether an appointment's case can be arbitrated now. | 1251 |
+| `canUserReadAppointment(data, appointment, [userId], [options])` | Check if a user can read an appointment's images. | 1285 |
+| `getEligibleCandidatesForSession(data, sessionOptions)` | Get eligible appointment candidates for a session based on its type and filters | 1350 |
+| `createReadingSession(data, options, options.type, [options.name], [options.clinicId], [options.sessionId], [options.limit], [options.filters])` | Create a session of appointments for reading based on specified criteria | 1438 |
+| `getDefaultSessionName(type, clinicId, data)` | Generate a default name for a session based on its type | 1536 |
+| `generateSessionId()` | Generate a unique ID for a session | 1573 |
+| `getReadingSession(data, sessionId)` | Get a reading session by ID | 1582 |
+| `getFirstReadableAppointmentInSession(data, sessionId, [userId])` | Get the first appointment in a session that a user can read | 1619 |
+| `skipAppointmentInSession(data, sessionId, appointmentId)` | Mark an appointment as skipped in a session | 1652 |
+| `isSessionEnded(session)` | Whether a session has been ended. | 1675 |
+| `endSession(data, sessionId, userId, [endedAt])` | End a session, if it isn't ended already. | 1689 |
+| `wasWorkedInSession(data, session, appointment, userId)` | Whether a case carries any of the work a session is judged by. Reading | 1713 |
+| `sessionHasWork(data, session, userId)` | Whether the user has done any work in a session - skipped a case, or acted | 1744 |
+| `getSessionState(data, session, [userId], [progress])` | Where a session has got to - the one answer to whether it is complete. | 1782 |
+| `getSessionKind(session)` | Whether a session is reading or arbitration - what decides which other | 1822 |
+| `isUsersSession(session, userId)` | Whether a session belongs to the user - they started it, or, for an | 1833 |
+| `getOpenSessionForUser(data, userId, kind, [stateById])` | The user's open session of a kind, if they have one: a session that is | 1848 |
+| `discardUntouchedSessions(data, userId, kind)` | Remove the user's untouched sessions of a kind - ones started and left | 1879 |
+| `topUpSessionUntilWorkable(data, session, userId)` | Top a lazy session up until it has a case the user can work on, or can grow | 1903 |
+| `topUpSession(data, sessionId, [currentAppointmentId])` | Add the next eligible appointment to a session if it needs one | 1940 |
+| `getSessionReadingProgress(data, sessionId, currentAppointmentId, [userId])` | Get reading progress for a session | 2030 |
 
 ### prior-mammograms.js
 
@@ -363,6 +427,32 @@ Prior mammogram request state (awaiting, unrequested, resolved) and one-line sum
 | `summarisePriorMammogram(mammogram, [options], [options.unitName], [options.includeAdditionalInfo], [options.includeDate], [options.prefix])` | Summarise a single prior mammogram into a one-line string for display | 221 |
 | `summarisePriorMammograms(appointment, [options])` | Summarise all prior mammograms for an appointment into an array of one-line strings | 263 |
 
+### issues.js
+
+`app/lib/utils/issues.js`
+
+Issues raised against a participant, episode, appointment or reading case: types, creating and resolving, and whether a record has an open issue. Issues are a top-level store collection.
+
+| Function | Description | Line |
+|---|---|---|
+| `buildIssue(details, [details.type], [details.description], details.raisedBy, [details.raisedAt], details.raisedFrom, [details.breastScreeningUnitId], details.links)` | Build an issue record from its parts, without touching session data. | 98 |
+| `getBreastScreeningUnitIdForEpisode(episode, lookups, lookups.findAppointment, lookups.findClinic, [lookups.participant])` | Work out which BSU an episode belongs to: where its latest images were — e.g. `getBreastScreeningUnitIdForEpisode(episode, {` | 136 |
+| `createIssue(data, details, [details.type], [details.description], details.raisedBy, [details.raisedAt], details.raisedFrom, [details.readingCaseId], [details.appointmentId], [details.episodeId], [details.participantId])` | Raise an issue and save it to the session. — e.g. `createIssue(data, {` | 179 |
+| `getIssue(data, issueId)` | Get an issue by ID | 288 |
+| `getIssuesFor(data, record, [linkType])` | Get every issue linked to a record, open or resolved, newest first. — e.g. `getIssuesFor(data, episode)` | 309 |
+| `isIssueOpen(issue)` | Whether an issue is still open - true until it has been resolved | 336 |
+| `hasOpenIssue(data, record)` | Whether any open issue links to a record. — e.g. `hasOpenIssue(data, episode)` | 344 |
+| `getOpenIssuesFor(data, record)` | Every open issue linked to a record, newest first — e.g. `getOpenIssuesFor(data, appointment.episodeId)` | 359 |
+| `getOpenIssuePeriods(data, record)` | The periods during which a record had an open issue, oldest first. — e.g. `getOpenIssuePeriods(data, episode)` | 371 |
+| `updateIssue(data, issueId, updates)` | Update an issue with the given fields and save it to the session | 411 |
+| `resolveIssue(data, issueId, resolution, resolution.outcome, resolution.resolvedBy, [resolution.verifiedBy], [resolution.note], [resolution.resolvedAt])` | Close an issue, recording who closed it, when, how and why. | 428 |
+| `getIssueTypes(raisedFrom)` | The issue types a journey offers, in the order the raise form lists them. — e.g. `getIssueTypes('episode') // wrong_personal_details first, then the image types, then other` | 467 |
+| `getIssueTypeLabel(type)` | The display label for an issue type | 490 |
+| `getIssueStatus(issue)` | An issue's status: open, or the outcome it was closed with. Renders as a tag — e.g. `{{ issue \| getIssueStatus \| toTag({ vocabulary: "issue" }) }}` | 499 |
+| `isIssueHoldingReading(data, issue)` | Whether an open issue is holding up image reading at its episode's stage. — e.g. `{% if data \| isIssueHoldingReading(issue) %}` | 514 |
+| `getOfferedIssueType([type], raisedFrom)` | The type to give a new issue: the one a link preselected, if the journey — e.g. `getOfferedIssueType(data.issueTemp.raise.type, 'reading') // 'missing_images' or null` | 538 |
+| `getRaiseIssueErrors(answers)` | Errors for the answers to a raise an issue form. A description is required. — e.g. `const errors = getRaiseIssueErrors(data.issueTemp.raise)` | 553 |
+
 ### medical-information.js
 
 `app/lib/utils/medical-information.js`
@@ -375,20 +465,70 @@ Summarise medical history items, symptoms, breast features, and other clinical i
 | `getMedicalHistoryType(type)` | Get a medical history type object, by type or slug | 19 |
 | `getMedicalHistoryKeyFromSlug(slug)` | Get the camelCase data key for a medical history type from its slug | 32 |
 | `isMedicalHistoryItemRemoved(item)` | Check whether a medical history item records something that has since been removed | 43 |
-| `summariseMedicalHistoryItem(item)` | Summarise a single medical history item into a concise string | 63 |
-| `summariseMedicalHistory(medicalHistory)` | Summarise all medical history items into an array of summary strings | 271 |
-| `getMedicalHistoryItems(medicalHistory)` | Get all medical history items as a flat array | 300 |
-| `countMedicalHistoryItems(medicalHistory)` | Count total number of medical history items | 322 |
-| `summariseSymptom(symptom)` | Summarise a single symptom into a concise string | 344 |
-| `summariseSymptoms(symptoms)` | Summarise all symptoms into an array of summary strings | 423 |
-| `summariseBreastFeature(feature)` | Summarise a single breast feature into a concise string | 437 |
-| `summariseBreastFeatures(features)` | Summarise all breast features into an array of summary strings | 459 |
-| `getPregnancyAndBreastfeeding(medicalInformation)` | Read the pregnancy and breastfeeding answers off an appointment's medical | 515 |
-| `getBreastDensityFactors(medicalInformation)` | Read the breast density factors off an appointment's medical information | 534 |
-| `summarisePregnancyAndBreastfeeding(medicalInformation)` | Summarise the pregnancy and breastfeeding answers into an array of labels | 561 |
-| `summariseBreastDensityFactors(medicalInformation)` | Summarise breast density factors into an array of summary strings | 583 |
-| `summariseHrt(medicalInformation)` | Summarise the HRT answer, including the year if one was recorded | 597 |
-| `summariseOtherMedicalInformation(medicalInformation)` | Summarise the free-text other medical information, truncating if long | 623 |
+| `getBreastImplantSides(appointment)` | Get the breasts that have breast implants in place — e.g. `{% if (appointment \| getBreastImplantSides) \| length %}Has implants{% endif %}` | 63 |
+| `summariseMedicalHistoryItem(item)` | Summarise a single medical history item into a concise string | 94 |
+| `summariseMedicalHistory(medicalHistory)` | Summarise all medical history items into an array of summary strings | 275 |
+| `getMedicalHistoryItems(medicalHistory)` | Get all medical history items as a flat array | 304 |
+| `countMedicalHistoryItems(medicalHistory)` | Count total number of medical history items | 326 |
+| `summariseSymptom(symptom)` | Summarise a single symptom into a concise string | 348 |
+| `summariseSymptoms(symptoms)` | Summarise all symptoms into an array of summary strings | 429 |
+| `summariseBreastFeature(feature)` | Summarise a single breast feature into a concise string | 443 |
+| `summariseBreastFeatures(features)` | Summarise all breast features into an array of summary strings | 465 |
+| `getPregnancyAndBreastfeeding(medicalInformation)` | Read the pregnancy and breastfeeding answers off an appointment's medical | 521 |
+| `getHrtPregnancyAndBreastfeeding(medicalInformation)` | Read the HRT, pregnancy and breastfeeding answers off an appointment's medical information | 540 |
+| `summarisePregnancyAndBreastfeeding(medicalInformation)` | Summarise the pregnancy and breastfeeding answers into an array of labels | 579 |
+| `summariseHrtPregnancyAndBreastfeeding(medicalInformation)` | Summarise the HRT, pregnancy and breastfeeding answers into an array of summary strings | 601 |
+| `summariseHrt(medicalInformation)` | Summarise the HRT answer, including the year if one was recorded | 615 |
+| `summariseOtherMedicalInformation(medicalInformation)` | Summarise the free-text other medical information, truncating if long | 641 |
+
+### mastectomy.js
+
+`app/lib/utils/mastectomy.js`
+
+Mastectomy imaging follow-up question, its display text, and the bilateral mastectomy outcome.
+
+| Function | Description | Line |
+|---|---|---|
+| `getMastectomyImagingOptions(mastectomySide)` | Get the answers allowed for which breasts to image after a mastectomy | 25 |
+| `getMastectomyImagingStep(formData)` | Work out whether a medical history form still needs the mastectomy imaging question | 36 |
+| `tidyMastectomyImagingAnswers(formData)` | Tidy the mastectomy imaging answers on a medical history form before saving | 64 |
+| `getMastectomyHeading(side)` | Get the heading for a mastectomy on one or both sides — e.g. `{{ "Right" \| getMastectomyHeading }}` | 96 |
+| `describeMastectomyImaging(item)` | Describe the imaging recorded for a mastectomy in a medical history item | 109 |
+| `getMastectomyImagingNotes(medicalHistory)` | Describe the mastectomies where images were taken, for readers — e.g. `{% for note in appointment.medicalInformation.medicalHistory \| getMastectomyImagingNotes %}` | 137 |
+| `isBilateralMastectomyWithoutImages(item)` | Check whether a medical history item records a bilateral mastectomy with no images needed | 173 |
+| `hasBilateralMastectomyWithoutImages(medicalHistory)` | Check whether an appointment's medical history has a bilateral mastectomy with no images needed | 187 |
+| `getBilateralMastectomySuccessMessage(participantName, appointmentUrl)` | Build the success message for ending an appointment after bilateral mastectomy | 198 |
+
+### expected-views.js
+
+`app/lib/utils/expected-views.js`
+
+Which mammogram views an appointment is expected to produce (after a mastectomy or for a technical recall), and how the views taken compare.
+
+| Function | Description | Line |
+|---|---|---|
+| `describeViewCode(code)` | Describe a mammogram view code in words — e.g. `{{ "RMLO" \| describeViewCode }}` | 32 |
+| `getExpectedViews(appointment)` | Work out which mammogram views an appointment is expected to produce, and why — e.g. `{% set expectedViews = appointment \| getExpectedViews %}` | 92 |
+| `getImplantDisplacedViews(appointment)` | Get the implant displaced (Eklund) views an appointment takes as extras — e.g. `{% set implantDisplacedViews = appointment \| getImplantDisplacedViews %}` | 177 |
+| `getTakenViews(mammogramData)` | Get the codes of the views taken in a set of mammogram data | 204 |
+| `getExpectedViewStates(appointment, [mammogramData])` | Compare the views taken with the views expected, for each of the 4 standard views — e.g. `{% set viewStates = appointment \| getExpectedViewStates %}` | 216 |
+| `getNotExpectedViews(appointment)` | Get the views that weren't expected and weren't taken — e.g. `{{ appointment \| getNotExpectedViews \| map("lower") \| dump }}` | 249 |
+| `hasMissingExpectedViews(appointment, [mammogramData])` | Check whether any expected view has no images | 264 |
+| `getImagedSides(mammogramData)` | Get the breasts that have at least one standard view taken — e.g. `{% set imagedSides = appointment.mammogramData \| getImagedSides %}` | 278 |
+| `getReadableSides(mammogramData)` | Get the breasts a reader can give an opinion on and annotate — e.g. `{% set readableSides = appointment.mammogramData \| getReadableSides %}` | 294 |
+| `hasIncompleteMammography(appointment)` | Check whether an appointment's mammography was incomplete — e.g. `{% if appointment \| hasIncompleteMammography %}Incomplete mammography{% endif %}` | 310 |
+
+### sided-medical-history.js
+
+`app/lib/utils/sided-medical-history.js`
+
+Convert medical-history forms with per-procedure side answers to and from the stored per-breast fields, and validate missing sides.
+
+| Function | Description | Line |
+|---|---|---|
+| `medicalHistoryFormToItem(formData, type)` | Convert medical history form answers into the stored per-breast fields — e.g. `{{ appointment.medicalHistoryTemp \| medicalHistoryFormToItem("breastImplantsAugmentation") }}` | 158 |
+| `medicalHistoryItemToForm(item, type)` | Convert a stored medical history item into the answers its form pre-fills from | 221 |
+| `getMissingMedicalHistorySides(formData, type)` | List the ticked items on a medical history form that have no side chosen | 270 |
 
 ### annotation-summary.js
 
@@ -420,6 +560,7 @@ Array helpers: find by key/id, filter, push (immutable), remove empty. Supports 
 | `removeWhere(array, key, compare)` | Filter array to remove items where the specified property matches one of the comparison values — e.g. `removeWhere([{type: 'dog'}, {type: 'cat'}], 'type', 'dog') // Returns [{type: 'cat'}]` | 116 |
 | `map(array, filterName)` | Apply a filter to each element in an array | 139 |
 | `isArray(value)` | Check if a value is an array — e.g. `isArray([1, 2, 3]) // Returns true` | 163 |
+| `formatList(items)` | Join items into a list for a sentence, with "and" before the last — e.g. `formatList(['Jane', 'Priya', 'Agatha']) // 'Jane, Priya and Agatha'` | 177 |
 
 ### objects.js
 
@@ -472,6 +613,7 @@ Canonical URLs for the main pages (participant, episode, clinic, appointment, re
 | `getClinicUrl(clinicOrId)` | Get the URL for a clinic page — e.g. `getClinicUrl(clinic) // '/clinics/a9ovz0oj'` | 32 |
 | `getAppointmentUrl(appointment)` | Get the URL for an appointment page — e.g. `getAppointmentUrl(appointment) // '/clinics/a9ovz0oj/appointments/9vqig4uc'` | 45 |
 | `getReadingCaseUrl(readingCaseOrId)` | Get the URL for a reading case page — e.g. `getReadingCaseUrl(readingCase) // '/reading/cases/ruj64jdd'` | 57 |
+| `getRaiseIssueUrl(records, [records.readingCase], [records.appointment], [records.episode], [records.participant], raisedFrom, [type])` | Get the URL for the raise an issue form, raised on the most specific record — e.g. `getRaiseIssueUrl({ readingCase, episode }, 'reading_case')` | 70 |
 
 ### breadcrumbs.js
 
@@ -492,9 +634,9 @@ Referrer chain navigation for multi-level back links. Use these instead of hardc
 | Function | Description | Line |
 |---|---|---|
 | `getReturnUrl(url, referrerChain, [scrollToId])` | Get destination from referrer chain, falling back to provided URL if no referrer — e.g. `<a href="{{ '/default-path' \| getReturnUrl(referrerChain) }}">Back</a>` | 27 |
-| `urlWithReferrer(url, referrerChain, [scrollToId])` | Add referrer to URL as query parameter with optional scroll anchor — e.g. `<a href="{{ '/next-page' \| urlWithReferrer(referrer) }}">Continue</a>` | 110 |
-| `appendReferrer(existingReferrerChain, newUrl)` | Append a URL to an existing referrer chain — e.g. `{% set updatedReferrer = referrerChain \| appendReferrer(currentUrl) %}` | 136 |
-| `modalBreakout(url)` | Append `?_modal_breakout=1` (or `&_modal_breakout=1`) to a URL so that the | 160 |
+| `urlWithReferrer(url, referrerChain, [scrollToId])` | Add referrer to URL as query parameter with optional scroll anchor — e.g. `<a href="{{ '/next-page' \| urlWithReferrer(referrer) }}">Continue</a>` | 112 |
+| `appendReferrer(existingReferrerChain, newUrl)` | Append a URL to an existing referrer chain — e.g. `{% set updatedReferrer = referrerChain \| appendReferrer(currentUrl) %}` | 139 |
+| `modalBreakout(url)` | Append `?_modal_breakout=1` (or `&_modal_breakout=1`) to a URL so that the | 163 |
 
 ### roles-and-permissions.js
 
@@ -504,22 +646,27 @@ User role checks. Use these instead of comparing role strings directly.
 
 | Function | Description | Line |
 |---|---|---|
-| `hasRole(user, role)` | Check if a user has a specific role | 11 |
-| `hasAnyRole(user, roles)` | Check if a user has any of the specified roles | 25 |
-| `hasAllRoles(user, roles)` | Check if a user has all of the specified roles | 39 |
-| `hasPermission(user, permission)` | Check if a user has a specific permission | 53 |
-| `hasAnyPermission(user, permissions)` | Check if a user has any of the specified permissions | 71 |
-| `requiresImplantImaging(appointment)` | Check whether an appointment needs a user with implant imaging training | 103 |
-| `getImplantImagingReason(appointment)` | Describe why an appointment needs a mammographer with implant imaging | 120 |
-| `hasNominatedAuthorisedMammographer(appointment)` | Check whether an authorised mammographer other than the current user has | 139 |
-| `getAuthorisedMammographerName(appointment, [options])` | Get the display name of the authorised mammographer nominated for an | 153 |
-| `canUserScreenAppointment(user, appointment)` | Check whether a user is able to screen a given appointment | 171 |
-| `isClinician(user)` | Check if a user is a clinician | 189 |
-| `isAdministrative(user)` | Check if a user has an administrative role | 199 |
-| `isHybridUser(user)` | Check if a user has both clinical and administrative roles | 209 |
-| `getRolesText(user, separator)` | Get all roles for a user as formatted string | 219 |
-| `isCurrentUser(user)` | Check if a user is the current user | 233 |
-| `startedByCurrentUser(appointment)` | Check if an appointment was started by the current user | 247 |
+| `hasRole(user, role)` | Check if a user has a specific role | 14 |
+| `hasAnyRole(user, roles)` | Check if a user has any of the specified roles | 28 |
+| `hasAllRoles(user, roles)` | Check if a user has all of the specified roles | 42 |
+| `hasPermission(user, permission)` | Check if a user has a specific permission | 56 |
+| `hasAnyPermission(user, permissions)` | Check if a user has any of the specified permissions | 74 |
+| `requiresImplantImaging(appointment)` | Check whether an appointment needs a user with implant imaging training | 104 |
+| `getImplantImagingReason(appointment)` | Describe why an appointment needs a mammographer with implant imaging | 121 |
+| `canUserScreenAppointment(user, appointment)` | Check whether a user is able to screen a given appointment | 140 |
+| `isClinician(user)` | Check if a user is a clinician | 158 |
+| `isAdministrative(user)` | Check if a user has an administrative role | 168 |
+| `isHybridUser(user)` | Check if a user has both clinical and administrative roles | 178 |
+| `getRolesText(user, separator)` | Get all roles for a user as formatted string | 188 |
+| `isCurrentUser(user)` | Check if a user is the current user | 202 |
+| `getEntriesSinceStart(appointment)` | Get an appointment's activity log entries since it was last started, so | 219 |
+| `getAppointmentOwnerId(appointment)` | Get the id of the user who owns an appointment now: whoever last started, — e.g. `{{ appointment \| getAppointmentOwnerId \| getUsername }}` | 239 |
+| `isOwnedByCurrentUser(appointment)` | Check if the current user owns an appointment | 252 |
+| `getImagesTakenByName(appointment, [options])` | Get the display name of whoever is taking, or took, an appointment's — e.g. `{{ (appointment \| getImagesTakenByName) or (currentUser.id \| getUsername) }}` | 265 |
+| `getAppointmentMammographerIds(appointment)` | Get the ids of every user who worked on an appointment since it was last | 285 |
+| `getEndedByLabel(appointment)` | Get the label for who gave an appointment that was never started its — e.g. `{{ appointment \| getEndedByLabel }} // 'Cancelled by'` | 313 |
+| `getAppointmentMammographerSummary(appointment, [options])` | Get everyone who worked on an appointment, with what they did, for — e.g. `{{ appointment \| getAppointmentMammographerSummary({ identifyCurrentUser: true }) }}` | 383 |
+| `getAppointmentMammographerNames(appointment, [options], [options.currentUserFirst])` | Get the names of everyone who worked on an appointment, most relevant — e.g. `{{ appointment \| getAppointmentMammographerNames({ identifyCurrentUser: true, currentUserFirst: true }) \| join(", ") }}` | 405 |
 
 ### filter-list.js
 
@@ -575,7 +722,8 @@ Display formatting for yes/no answers and ordinal names.
 |---|---|---|
 | `formatAnswer(value, [options], [options.yesValue], [options.noText], [options.notAnsweredText], [options.yesPrefix])` | Format a yes/no/not answered response with optional additional details — e.g. `formatAnswer("yes", { yesValue: "Details here" }) // Returns "Yes - Details here"` | 3 |
 | `getOrdinalName(integer)` | Convert a 1-based integer to its ordinal name — e.g. `getOrdinalName(1) // 'first'` | 41 |
-| `getOrdinalNameIndex0(integer)` | Convert a 0-based index to its ordinal name (0 → 'first', 1 → 'second', etc) — e.g. `getOrdinalNameIndex0(0) // 'first'` | 77 |
+| `getOrdinalNameIndex0(integer)` | Convert a 0-based index to its ordinal name (0 → 'first', 1 → 'second', etc) — e.g. `getOrdinalNameIndex0(0) // 'first'` | 79 |
+| `getOrdinalNumber(integer)` | Convert a 1-based integer to its ordinal number with suffix — e.g. `getOrdinalNumber(1) // '1st'` | 90 |
 
 ### forms.js
 
@@ -597,11 +745,11 @@ Nunjucks-specific helpers: joining arrays, resolving user names from IDs, templa
 
 | Function | Description | Line |
 |---|---|---|
-| `log(a, [description])` | Render a value to the browser console via an inline script tag (for template debugging) | 5 |
-| `join(input, [delimiter], [attribute], [options], [options.filterEmpty], [options.toString])` | Safely join array elements with proper undefined/null handling — e.g. `join(['a', 'b', 'c'], ', ') // 'a, b, c'` | 22 |
-| `getUsername(userId, [options], [options.identifyCurrentUser], [options.useYou], [options.format])` | Get user name by user ID with format options | 94 |
-| `getContext()` | Return the full Nunjucks template context — useful for debugging | 145 |
-| `parseJsonString(value)` | Safely parse a JSON string and return the resulting object, or return structured data as-is | 154 |
+| `log(a, [description])` | Render a value to the browser console via an inline script tag (for template debugging) | 6 |
+| `join(input, [delimiter], [attribute], [options], [options.filterEmpty], [options.toString])` | Safely join array elements with proper undefined/null handling — e.g. `join(['a', 'b', 'c'], ', ') // 'a, b, c'` | 23 |
+| `getUsername(userId, [options], [options.identifyCurrentUser], [options.useYou])` | Get a user's name by user ID, as 'Firstname Lastname' | 99 |
+| `getContext()` | Return the full Nunjucks template context — useful for debugging | 132 |
+| `parseJsonString(value)` | Safely parse a JSON string and return the resulting object, or return structured data as-is | 141 |
 
 ### tags.js
 

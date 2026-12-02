@@ -2,8 +2,8 @@
 
 const { generateSymptoms } = require('./medical-information/symptoms-generator')
 const {
-  generateBreastDensityFactors
-} = require('./medical-information/breast-density-factors-generator')
+  generateHrtPregnancyAndBreastfeeding
+} = require('./medical-information/hrt-pregnancy-and-breastfeeding-generator')
 const {
   generateOtherMedicalInformation
 } = require('./medical-information/other-medical-information-generator')
@@ -20,7 +20,7 @@ const {
  * All medical information is attributed to the user who ran the appointment
  *
  * @param {object} options - Generation options
- * @param {string} [options.addedByUserId] - User ID who collected this information (typically from sessionDetails.startedBy)
+ * @param {string} [options.addedByUserId] - User ID who collected this information (typically from attribution.startedBy)
  * @param {number} [options.probabilityOfSymptoms=0.15] - Chance of having symptoms
  * @param {number} [options.probabilityOfHRT=0.30] - Chance of having HRT data
  * @param {number} [options.probabilityOfPregnancyBreastfeeding=0.05] - Chance of having pregnancy/breastfeeding data
@@ -28,6 +28,7 @@ const {
  * @param {number} [options.probabilityOfBreastFeatures=0.15] - Chance of having breast features
  * @param {number} [options.probabilityOfMultipleBreastFeatures=0.30] - If breast features exist, chance of multiple markers
  * @param {number} [options.probabilityOfMedicalHistory=0.50] - Chance of having medical history
+ * @param {number} [options.probabilityOfMastectomy=0.35] - Chance each recorded breast procedure is a mastectomy rather than a lumpectomy
  * @param {Array} [options.forceMedicalHistoryTypes] - Array of medical history types to force generation (e.g. ['breastCancer', 'cysts'])
  * @param {object} [options.config] - Participant config for overrides and forced generation
  * @returns {object} Complete medicalInformation object
@@ -42,6 +43,7 @@ const generateMedicalInformation = (options = {}) => {
     probabilityOfBreastFeatures = 0.15,
     probabilityOfMultipleBreastFeatures = 0.3,
     probabilityOfMedicalHistory = 0.5,
+    probabilityOfMastectomy,
     forceMedicalHistoryTypes,
     config
   } = options
@@ -58,13 +60,13 @@ const generateMedicalInformation = (options = {}) => {
     medicalInfo.symptoms = symptoms
   }
 
-  // Generate breast density factors (HRT, pregnancy, breastfeeding)
-  const breastDensityFactors = generateBreastDensityFactors({
+  // Generate HRT, pregnancy and breastfeeding
+  const hrtPregnancyAndBreastfeeding = generateHrtPregnancyAndBreastfeeding({
     probabilityOfHrt: probabilityOfHRT,
     probabilityOfPregnancyBreastfeeding
   })
 
-  Object.assign(medicalInfo, breastDensityFactors)
+  Object.assign(medicalInfo, hrtPregnancyAndBreastfeeding)
 
   // Generate other medical information
   const otherMedicalInformation = generateOtherMedicalInformation({
@@ -79,6 +81,7 @@ const generateMedicalInformation = (options = {}) => {
   const medicalHistory = generateMedicalHistory({
     addedByUserId,
     probability: probabilityOfMedicalHistory,
+    probabilityOfMastectomy,
     forceMedicalHistoryTypes,
     config
   })

@@ -33,7 +33,7 @@ generate-seed-data.js (main orchestrator)
   │     └─> medical-information/ generators (for completed and in-progress
   │           appointments)
   │           ├─> symptoms-generator.js
-  │           ├─> breast-density-factors-generator.js
+  │           ├─> hrt-pregnancy-and-breastfeeding-generator.js
   │           ├─> other-medical-information-generator.js
   │           ├─> breast-features-generator.js
   │           └─> medical-history-generator.js
@@ -43,11 +43,15 @@ generate-seed-data.js (main orchestrator)
   │     finaliseEpisodeStage() then sets each episode's stage/outcome from
   │     its appointments and reads
   │
-  └─> episode-generator.js (historic episodes)
-        generateHistoricEpisodes() adds summary-level past screening rounds
-        per participant (outcome-first: dates, outcome and a
-        mammogramSummary — no appointments or reads).
-        checkEpisodes() validates the combined result
+  ├─> episode-generator.js (historic episodes)
+  │     generateHistoricEpisodes() adds summary-level past screening rounds
+  │     per participant (outcome-first: dates, outcome and a
+  │     mammogramSummary — no appointments or reads).
+  │     checkEpisodes() validates the combined result
+  │
+  └─> issue-generator.js
+        generateIssues() seeds open and resolved issues on current episodes
+        (see docs/issues.md). checkIssues() confirms every link resolves
 ```
 
 **Key points:**
@@ -56,6 +60,7 @@ generate-seed-data.js (main orchestrator)
 - Medical information is generated for completed and in-progress appointments
 - Participants are mostly created upfront, but can be generated on-demand
 - Reading data is added after all appointments are created, then episode stages are finalised
+- Issues are generated last, from the finished episodes, and written to their own `issues.json`
 - Historic episodes are summary-level only — see `docs/data-conventions.md` for the episode data model
 
 ### Storage Locations
@@ -318,7 +323,7 @@ const appointment = generateAppointment({
 
 // Inside generateAppointment, for completed appointments:
 const medicalInfo = generateMedicalInformation({
-  addedByUserId: appointment.sessionDetails.startedBy,
+  addedByUserId: mammographerId,
   config: participant.config  // Pass config down
 })
 
@@ -338,8 +343,8 @@ For complex data with multiple sub-generators, use an umbrella generator to orch
 
 const { generateSymptoms } = require('./medical-information/symptoms-generator')
 const {
-  generateBreastDensityFactors
-} = require('./medical-information/breast-density-factors-generator')
+  generateHrtPregnancyAndBreastfeeding
+} = require('./medical-information/hrt-pregnancy-and-breastfeeding-generator')
 // ... other generators
 
 const generateMedicalInformation = (options = {}) => {
@@ -364,11 +369,11 @@ const generateMedicalInformation = (options = {}) => {
   }
 
   // Sub-generators can return several keys at once, merged into the parent object
-  const breastDensityFactors = generateBreastDensityFactors({
+  const hrtPregnancyAndBreastfeeding = generateHrtPregnancyAndBreastfeeding({
     probabilityOfHrt: probabilityOfHRT
   })
 
-  Object.assign(medicalInfo, breastDensityFactors)
+  Object.assign(medicalInfo, hrtPregnancyAndBreastfeeding)
 
   // Only return if we generated anything
   return medicalInfo
@@ -408,7 +413,7 @@ Medical information should be attributed to the user who collected it:
 // In appointment-generator.js
 if (isCompleted(appointmentStatus)) {
   const medicalInfo = generateMedicalInformation({
-    addedByUserId: appointment.sessionDetails.startedBy  // Who ran appointment
+    addedByUserId: mammographerId  // Who did the appointment
   })
 }
 
@@ -511,7 +516,7 @@ app/lib/generators/
 ├── medical-information-generator.js  # Umbrella generator
 ├── medical-information/              # Sub-generators
 │   ├── symptoms-generator.js
-│   ├── breast-density-factors-generator.js
+│   ├── hrt-pregnancy-and-breastfeeding-generator.js
 │   └── medical-history-generator.js
 └── [new]-generator.js                # New generators here
 ```
@@ -612,6 +617,14 @@ const appointmentsWithReadingData = generateReadingData(
 
 ### In appointment-generator.js
 
+Started appointments (in progress, paused, completed and attended not screened) get `attribution` and `activityLog` from `buildAttribution`, in the shape the appointment workflow writes (see "Appointment attribution" in [data-conventions.md](data-conventions.md)). One mammographer does a seeded appointment throughout: they start it, confirm identity, authorise imaging (`authorisedBy`) and take the images (`imagesTakenBy`), with those steps spread across the appointment, and end it. Completed appointments have every step; in-progress ones have the steps their `workflowStatus` says are done; attended not screened ones only start and end. Appointments with a check-in in their status history get a `checked_in` log entry by an administrative user.
+
+Each of today's screening clinics gets one paused appointment, in a slot that is already due. Its attribution comes from `buildAttribution` too: the same mammographer (never the default signed-in user) started and paused it, so they own it, its log holds both, and its status history records the check-in, start and pause.
+
+Cancelled and did not attend appointments were not started, so their `attribution` has only `endedAt` and `endedBy` (who cancelled it or marked it, an administrative user), with a matching `ended` log entry and status history entry, never after now. Cancelled appointments are cancelled after the booking and get a `cancellation` with a reason and the reschedule answer. Did not attend appointments are marked 15 to 90 minutes after their slot. The clinic list uses the cancellation time from `getStatusTime` (through `getCompletedTime`) for sorting, but does not display it in the completed column.
+
+Attended appointments with a final outcome get a `completionOrder`, numbered 1 to N per clinic by their completion time. This includes attended not screened, and in the running app appointments cancelled or rescheduled after starting (see `wasAttended`). In-progress appointments and cancellations before starting are not numbered. If an outcome is undone, the remaining attended appointments are renumbered to close the gap. Runtime session timestamps use the same simulated clinic clock as status changes, so they line up with the seeded appointments.
+
 Medical information is generated for completed appointments (and again, similarly, for today's in-progress appointment):
 
 ```javascript
@@ -619,7 +632,7 @@ Medical information is generated for completed appointments (and again, similarl
 if (isCompleted(appointmentStatus)) {
   // Generate medical information (symptoms, medical history, etc.)
   const medicalInformation = generateMedicalInformation({
-    addedByUserId: appointment.sessionDetails.startedBy,
+    addedByUserId: mammographerId,
     config: participant.config,
     // Allow config to override probabilities
     ...(participant.config?.medicalInformation || {})
@@ -653,7 +666,7 @@ if (availableParticipants.length === 0) {
 1. **Don't store appointment data on participants** - Medical information goes on appointments
 2. **Check `canHaveMultiple` flags** - Some types limited to single entry
 3. **Pass config through** - Test scenario config must flow to sub-generators
-4. **Attribute to correct user** - Use `sessionDetails.startedBy` for medical info
+4. **Attribute to correct user** - Use the appointment's mammographer (`attribution.startedBy`) for medical info
 5. **Layer probabilities** - Avoid too many participants with rare conditions
 6. **Match form structure** - Generated data must match what forms expect
 

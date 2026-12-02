@@ -24,6 +24,7 @@ A form can post to any URL. Its fields are already in the session before any rou
 
 {% block pageContent %}
   {{ radios({
+    small: true,
     name: "participant[healthStatus]",
     value: participant.healthStatus,
     ...
@@ -37,7 +38,7 @@ Posting this saves `data.participant.healthStatus` and lands on `current-symptom
 Rules that follow:
 
 - **Do not write a route whose only job is to receive a form.** If the next page is a template, post straight to it.
-- **Read submitted values from `req.session.data`, never `req.body`.** By the time a route runs, the body has already been merged into the session. Reading `req.body` bypasses the session and breaks the auto-store behaviour everything else relies on. The only exceptions are JSON endpoints called from client-side JavaScript.
+- **Read submitted values from `req.session.data`, not `req.body`.** By the time a route runs, the body has already been merged into the session. Reading `req.body` bypasses the session and breaks the auto-store behaviour everything else relies on. There are two exceptions. JSON endpoints called from client-side JavaScript must use `req.body`, because JSON is parsed after the auto-store runs. One-off action parameters, such as a submit button's value or the hidden ids and optional flags on a fragment action, are better read from `req.body` too (or `req.query` when a link sends them): in the session they stay after the request, so a later request that leaves them out would pick up an old value. Starting such a field's name with an underscore (`_exitAction`) keeps it out of the session altogether, because the kit skips those.
 - **Name fields for where the data should live.** `name="participant[healthStatus]"` stores to `data.participant.healthStatus`. Prefer a structured object like `appointment[...]` or `participant[...]` over new top-level keys on `data`.
 - **Prefill from the same place.** Give the component `value` (or `values` for checkboxes) from the object the field writes to.
 - Unchecked checkboxes send nothing, so the kit's hidden `_unchecked` value is what clears a previously ticked box. The NHS macros handle this for you.
@@ -95,8 +96,9 @@ Page conventions:
 
 - Start the file with a comment naming it: `{# app/views/participants/show.html #}`.
 - `{% set pageHeading = "..." %}` and put content in `{% block pageContent %}`. Back links go in `{% block beforeContent %}`.
+- The `<title>` is `pageHeading – service name – NHS`. Set `pageName` to override it when the heading holds a name or other personal data, or needs more context to be unique, such as `"Your opinion – Reading case"`. Set `pageHeading` (and `pageName` if needed) at the top level of the page, not inside a block, or the title will not see it.
 - Setting `formAction` makes the layout wrap the page in a form posting there. Setting `isForm` does the same with the current URL. Do not add a second `<form>` inside.
-- Reuse `_includes/` and `_components/` before writing new markup. The style guide at `/style-guide/` shows every custom component.
+- Reuse `_includes/` and `_components/` before writing new markup. [components.md](components.md) lists every component and the style guide at `/style-guide/` shows the reusable ones.
 
 ## Common mistakes
 

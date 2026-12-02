@@ -1,4 +1,4 @@
-{# app/views/_includes/summary-lists/medical-information/mammogram-history.njk #}
+{# app/views/_includes/medical-information/mammogram-history.njk #}
 
 {% set hasAdditionalMammograms = appointment.previousMammograms | length > 0 %}
 
@@ -62,11 +62,11 @@
     {% if previousMammogram.location == "currentBsu" %}
       {% set mammogramValueLines = mammogramValueLines | push(unit.name) %}
     {% elseif previousMammogram.location == "bsu" %}
-      {% set mammogramValueLines = mammogramValueLines | push("NHS BSU: " + previousMammogram.bsu) %}
+      {% set mammogramValueLines = mammogramValueLines | push("NHS BSU: " + (previousMammogram.bsu | escape | nl2br)) %}
     {% elseif previousMammogram.location == "otherUk" %}
-      {% set mammogramValueLines = mammogramValueLines | push("In the UK: " + (previousMammogram.otherUk | nl2br | safe)) %}
+      {% set mammogramValueLines = mammogramValueLines | push("In the UK: " + (previousMammogram.otherUk | escape | nl2br)) %}
     {% elseif previousMammogram.location == "otherNonUk" %}
-      {% set mammogramValueLines = mammogramValueLines | push("Outside the UK: " + (previousMammogram.otherNonUk | nl2br | safe)) %}
+      {% set mammogramValueLines = mammogramValueLines | push("Outside the UK: " + (previousMammogram.otherNonUk | escape | nl2br)) %}
     {% elseif previousMammogram.location == "preferNotToSay" %}
       {% set mammogramValueLines = mammogramValueLines | push("Location: prefer not to say") %}
     {% else %}
@@ -94,10 +94,7 @@
       Added {{ previousMammogram.dateAdded | formatDate }}
       {% if previousMammogram.addedBy %}
         <span class="nhsuk-u-secondary-text-colour app-nowrap nhsuk-body-s nhsuk-u-font-weight-normal nhsuk-u-margin-bottom-0 ">by {{ previousMammogram.addedBy
-          | getUsername({
-          format: 'short',
-          identifyCurrentUser: true
-          }) }}</span>
+          | getUsername({ identifyCurrentUser: true }) }}</span>
       {% endif %}
     {% endset %}
       

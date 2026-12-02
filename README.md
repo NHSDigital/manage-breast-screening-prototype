@@ -1,4 +1,4 @@
-# NHS Manage breast screening service (prototype)
+# NHS Run breast screening in England (Rubie) service (prototype)
 
 A prototype for managing breast screening, built using the [NHS.UK prototype kit](https://prototype-kit.service-manual.nhs.uk).
 
@@ -23,6 +23,8 @@ You can [read our design histories](https://design-history.prevention-services.n
 4. Run `npm run watch`
 
 The prototype will generate example data on first run, and from then on once per day.
+
+If a copy of the prototype is left running after you quit, `npm run kill` stops it (macOS and Linux).
 
 ## Features
 
