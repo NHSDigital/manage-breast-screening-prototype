@@ -8,7 +8,13 @@ const {
   getSeedDataProfileFromState,
   mergeDeep
 } = require('../lib/generators/seed-profiles')
-const { isValidClinicTime } = require('../lib/generators/generation-options')
+const {
+  SESSION_NAMES,
+  ensureGenerationSettings,
+  isValidClinicTime,
+  isValidOptionalPercent,
+  isValidSessionTimes
+} = require('../lib/generators/generation-options')
 
 const parsePercentageAsProbability = (value, fallbackProbability) => {
   const parsed = Number(value)
@@ -86,6 +92,16 @@ module.exports = (router) => {
   // Ensure any POST to settings resolves to a GET render
   router.post('/settings', (req, res) => {
     return res.redirect(303, '/settings')
+  })
+
+  // Sessions keep the settings they started with, so fill in generation
+  // settings added since then before the page shows them
+  router.get('/settings', (req, res, next) => {
+    if (!req.session.data.settings) {
+      req.session.data.settings = {}
+    }
+    ensureGenerationSettings(req.session.data.settings)
+    next()
   })
 
   router.get('/settings/seed-profiles/custom', (req, res) => {
@@ -183,6 +199,66 @@ module.exports = (router) => {
         href: '#generationClinicTime'
       })
     }
+    const percentFields = [
+      {
+        field: 'specialAppointmentPercent',
+        id: 'generationSpecialAppointmentPercent',
+        description: 'special appointments'
+      },
+      {
+        field: 'appointmentNotePercent',
+        id: 'generationAppointmentNotePercent',
+        description: 'appointment notes'
+      }
+    ]
+    percentFields.forEach(({ field, id, description }) => {
+      if (!isValidOptionalPercent(generation[field])) {
+        errors.push({
+          text: `Enter a percentage of ${description} from 0 to 100, or leave it blank`,
+          name: `settings[generation][${field}]`,
+          href: `#${id}`
+        })
+      }
+    })
+    const sessionTimeFields = {
+      morning: {
+        startId: 'generationMorningStart',
+        endId: 'generationMorningEnd'
+      },
+      afternoon: {
+        startId: 'generationAfternoonStart',
+        endId: 'generationAfternoonEnd'
+      }
+    }
+    SESSION_NAMES.forEach((sessionName) => {
+      const session = generation.sessionTimes?.[sessionName] || {}
+      const { startId, endId } = sessionTimeFields[sessionName]
+      const fieldName = (time) =>
+        `settings[generation][sessionTimes][${sessionName}][${time}]`
+      if (!isValidClinicTime(session.startTime)) {
+        errors.push({
+          text: `Enter a ${sessionName} start time in 24-hour format, for example 09:00`,
+          name: fieldName('startTime'),
+          href: `#${startId}`
+        })
+      }
+      if (!isValidClinicTime(session.endTime)) {
+        errors.push({
+          text: `Enter a ${sessionName} end time in 24-hour format, for example 12:00`,
+          name: fieldName('endTime'),
+          href: `#${endId}`
+        })
+      } else if (
+        isValidClinicTime(session.startTime) &&
+        !isValidSessionTimes(session)
+      ) {
+        errors.push({
+          text: `The ${sessionName} end time must be after the start time`,
+          name: fieldName('endTime'),
+          href: `#${endId}`
+        })
+      }
+    })
     if (errors.length) {
       req.flash('error', errors)
       return res.redirect(303, '/settings#clinics')

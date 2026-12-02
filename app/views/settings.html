@@ -424,13 +424,61 @@
           text: "Clinic time"
         },
         hint: {
-          text: "Sets what has happened in today’s clinics so far. Use 24-hour format, for example 10:30. At 17:30 every clinic is ready to close."
+          text: "Sets what has happened in today’s clinics so far. Use 24-hour format, for example 10:30. Clinics that have ended by then are ready to close."
         },
         id: "generationClinicTime",
         name: "settings[generation][clinicTime]",
         value: generation.clinicTime,
         width: 5
       } | populateErrors) }}
+
+      {% set sessionTimes = generation.sessionTimes %}
+      {% set sessionTimeFieldsets = [
+        {
+          name: "morning",
+          legend: "Morning clinics",
+          idPrefix: "generationMorning"
+        },
+        {
+          name: "afternoon",
+          legend: "Afternoon clinics",
+          idPrefix: "generationAfternoon"
+        }
+      ] %}
+      <p class="nhsuk-u-margin-bottom-3">Clinic times are in 24-hour format. Changing them changes who is booked.</p>
+      {% for session in sessionTimeFieldsets %}
+        {% call fieldset({
+          legend: {
+            text: session.legend,
+            classes: "nhsuk-fieldset__legend--s"
+          }
+        }) %}
+          {{ input({
+            label: {
+              text: "Start"
+            },
+            id: session.idPrefix ~ "Start",
+            name: "settings[generation][sessionTimes][" ~ session.name ~ "][startTime]",
+            value: sessionTimes[session.name].startTime,
+            width: 5,
+            formGroup: {
+              classes: "nhsuk-u-display-inline-block nhsuk-u-margin-right-4"
+            }
+          } | populateErrors) }}
+          {{ input({
+            label: {
+              text: "End"
+            },
+            id: session.idPrefix ~ "End",
+            name: "settings[generation][sessionTimes][" ~ session.name ~ "][endTime]",
+            value: sessionTimes[session.name].endTime,
+            width: 5,
+            formGroup: {
+              classes: "nhsuk-u-display-inline-block"
+            }
+          } | populateErrors) }}
+        {% endcall %}
+      {% endfor %}
 
       {% set todaysClinics = getTodaysClinics(data.clinics) %}
       {% set clinicStateNames = {
@@ -522,6 +570,45 @@
         ]
       }) }}
 
+      {% set selectedSeedProfile = seedProfiles.profiles[selectedSeedProfileKey] %}
+      {% set rateFields = [
+        {
+          id: "generationSpecialAppointmentPercent",
+          field: "specialAppointmentPercent",
+          label: "Special appointments",
+          profileProbability: selectedSeedProfile.specialAppointment.probability
+        },
+        {
+          id: "generationAppointmentNotePercent",
+          field: "appointmentNotePercent",
+          label: "Appointment notes",
+          profileProbability: selectedSeedProfile.appointmentNotes.probability
+        }
+      ] %}
+      {% for rateField in rateFields %}
+        {% set rateHint -%}
+          Leave blank to use the seed data profile’s rate
+          {%- if rateField.profileProbability is number %} ({{ rateField.profileProbability * 100 }}% for {{ selectedSeedProfile.label }}){% endif %}.
+          {%- if loop.first %} Test participants keep their set special appointments.{% endif %}
+        {%- endset %}
+        {{ input({
+          label: {
+            text: rateField.label
+          },
+          hint: {
+            text: rateHint
+          },
+          id: rateField.id,
+          name: "settings[generation][" ~ rateField.field ~ "]",
+          value: generation[rateField.field],
+          inputmode: "decimal",
+          width: 3,
+          suffix: {
+            text: "%"
+          }
+        } | populateErrors) }}
+      {% endfor %}
+
       {{ radios({
         idPrefix: "generationIncludeTestParticipants",
         name: "settings[generation][includeTestParticipants]",
@@ -535,7 +622,7 @@
           }
         },
         hint: {
-          text: "Set people, such as Janet Williams, with fixed details and scenarios that the automated tests rely on. They go in the first clinic that follows the clinic time and has been running for at least 90 minutes, so they’re left out before 10:30 and between 12:00 and 14:30."
+          text: "Set people, such as Janet Williams, with fixed details and scenarios that the automated tests rely on. They go in the first clinic that follows the clinic time and has been running for at least 90 minutes, so with the standard clinic times they’re left out before 10:30 and between 12:00 and 14:30."
         },
         items: [
           {

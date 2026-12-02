@@ -109,6 +109,9 @@ const SUPPORT_TYPES = {
 /**
  * Generate special appointment requirements for an appointment
  *
+ * The requirements are chosen whether or not they are kept, so changing the
+ * probability doesn't change the random choices made after them.
+ *
  * @param {object} [options] - Generation options
  * @param {number} [options.probability] - Probability of needing special appointment
  * @param {number} [options.maxSupportTypes] - Maximum number of support types to select
@@ -118,9 +121,7 @@ const generateSpecialAppointment = (options = {}) => {
   const { probability = 0.08, maxSupportTypes = 3 } = options
 
   // Check if they need special appointment support
-  if (Math.random() > probability) {
-    return null
-  }
+  const needsSupport = Math.random() < probability
 
   // Create weights object for weighted selection
   const typeWeights = {}
@@ -189,7 +190,7 @@ const generateSpecialAppointment = (options = {}) => {
     specialAppointment.temporaryReasons = 'no'
   }
 
-  return specialAppointment
+  return needsSupport ? specialAppointment : null
 }
 
 /**

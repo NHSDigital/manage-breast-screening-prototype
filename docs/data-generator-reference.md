@@ -91,13 +91,18 @@ The Clinics section of `/settings` stores options in `settings.generation` for t
 | `todaysClinicStates` | `[]` (all `as-now`) | A state for each of today's clinics, by position in generation order (the same order as `getTodaysClinics`). Clinics without one are `as-now` |
 | `maxPeoplePerSlot` | `2` | The most people in one of today's screening slots, from 1 to 5. 1 is no overbooking. 2 is the standard amount: some slots have 2 people. Higher numbers give each of those slots that is booked from 2 up to the maximum, with at least one at the maximum in each of today's screening clinics |
 | `includeTestParticipants` | `true` | Whether the test scenario participants are booked |
+| `specialAppointmentPercent` | blank | Percentage of appointments with special appointment requirements, in place of the seed data profile's `specialAppointment.probability`. Blank uses the profile's rate. Test participants with a set special appointment keep it |
+| `appointmentNotePercent` | blank | Percentage of scheduled and completed appointments with an appointment note, in place of the profile's `appointmentNotes.probability`. Blank uses the profile's rate |
+| `sessionTimes` | The unit's split day pattern (09:00 to 12:00 and 13:00 to 17:00) | `startTime` and `endTime` for `morning` and `afternoon` clinics, used for every clinic on every day. An all day session runs from the morning start to the afternoon end. Changing them changes the slots, so it changes who is booked |
+
+The special appointment and note generators make the same random choices whatever the rate, and the rate only decides whether the result is kept, so changing a rate doesn't change anything else.
 
 Clinic states:
 - **As now** (“Follow the clinic time” on the page): statuses follow the clinic time. A clinic that has ended by the clinic time is treated as finished.
 - **Not started:** everyone is scheduled. No in-progress or paused appointment. The final-invite participant is still booked, as scheduled.
 - **Finished:** generated as if the clock is just after the clinic ended. Mostly complete, with some did not attend, attended not screened and cancelled, a few left scheduled and one paused, for testing closing a clinic. The clinic is not closed.
 
-Test participants are written for a clinic starting at 09:00 with the clock at 10:30. They go in the first clinic, in generation order, that is `as-now` and has been running for at least 90 minutes, with their times moved by the clinic time's difference from 10:30 (no later than fits in the clinic). Each goes in the nearest slot that still has room. They take the place of the regular bookings in their slots, so including them or moving them only changes who is booked in those slots. If there is no such clinic, for example before 10:30 or between 12:00 and 14:30, they are left out.
+Test participants are written for a clinic starting at 09:00 with the clock at 10:30. They go in the first clinic, in generation order, that is `as-now` and has been running for at least 90 minutes, with their times moved by the clinic time's difference from 10:30 (no later than fits in the clinic). Each goes in the nearest slot that still has room. They take the place of the regular bookings in their slots, so including them or moving them only changes who is booked in those slots. If there is no such clinic, for example (with the default clinic times) before 10:30 or between 12:00 and 14:30, they are left out.
 
 ### Storage Locations
 

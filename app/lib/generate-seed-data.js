@@ -34,6 +34,7 @@ const {
 const { getSeedDataProfile } = require('./generators/seed-profiles')
 const {
   normaliseGenerationOptions,
+  applyGenerationRates,
   getTodaysClinicState,
   getClinicTimeToday
 } = require('./generators/generation-options')
@@ -177,7 +178,7 @@ const generateClinicsForDay = (
   generationOptions,
   todaysClinicOffset = 0
 ) => {
-  const { seed, clinicTime, maxPeoplePerSlot } = generationOptions
+  const { seed, clinicTime, maxPeoplePerSlot, sessionTimes } = generationOptions
   const clinicNow = getClinicTimeToday(clinicTime)
   const clinics = []
   const appointments = []
@@ -233,7 +234,8 @@ const generateClinicsForDay = (
   const newClinics = generateClinicsForBSU({
     date: date.toDate(),
     breastScreeningUnit: unit,
-    maxPeoplePerSlot
+    maxPeoplePerSlot,
+    sessionTimes
   })
 
   // A clinic is generated as if the clock is just after it ended when it is
@@ -289,31 +291,47 @@ const generateClinicsForDay = (
   }
   const testScenarioClinicStartMinutes = 9 * 60
   const testScenarioClockMinutes = 10 * 60 + 30
+  const testScenarioTimes = testScenariosForDay
+    .flatMap(({ participant }) => {
+      const { approximateTime, checkInTime, screenedAt } =
+        participant.config.scheduling
+      return [approximateTime, checkInTime, screenedAt]
+    })
+    .filter(Boolean)
+    .map(clockTimeToMinutes)
+  const earliestTestScenarioMinutes = Math.min(
+    ...testScenarioTimes,
+    testScenarioClinicStartMinutes
+  )
   const latestTestScenarioMinutes = Math.max(
-    ...testScenariosForDay
-      .map((scenario) => scenario.participant.config.scheduling.approximateTime)
-      .filter(Boolean)
-      .map(clockTimeToMinutes),
+    ...testScenarioTimes,
     testScenarioClockMinutes
   )
+
+  // The scenario times move with the clinic time, but no later than fits in
+  // the clinic's last slot and no earlier than the clinic starts. Null if
+  // they can't fit the clinic.
+  const getTestScenarioTimeShift = (clinic) => {
+    const latestShift = Math.min(
+      minutesIntoDay(clinicNow) - testScenarioClockMinutes,
+      minutesIntoDay(dayjs(clinic.slots.at(-1).dateTime)) -
+        latestTestScenarioMinutes
+    )
+    const earliestShift =
+      minutesIntoDay(dayjs(clinic.slots[0].dateTime)) -
+      earliestTestScenarioMinutes
+    return latestShift >= earliestShift ? latestShift : null
+  }
   const testScenarioClinic = generationOptions.includeTestParticipants
     ? newClinics.find(
         (clinic, clinicIndex) =>
           clinicStates[clinicIndex] === 'as-now' &&
-          minutesIntoDay(clinicNow) -
-            minutesIntoDay(dayjs(clinic.slots[0]?.dateTime)) >=
-            testScenarioClockMinutes - testScenarioClinicStartMinutes
+          clinic.slots.length > 0 &&
+          getTestScenarioTimeShift(clinic) !== null
       )
     : null
-
-  // Move the scenario times with the clinic time, but no later than fits in
-  // the clinic's last slot
   const testScenarioTimeShift = testScenarioClinic
-    ? Math.min(
-        minutesIntoDay(clinicNow) - testScenarioClockMinutes,
-        minutesIntoDay(dayjs(testScenarioClinic.slots.at(-1).dateTime)) -
-          latestTestScenarioMinutes
-      )
+    ? getTestScenarioTimeShift(testScenarioClinic)
     : 0
   const shiftTestScenarioTime = (clockTime) => {
     if (!clockTime) {
@@ -964,8 +982,15 @@ const generateData = async (options = {}) => {
 }
 
 const generateSeededData = async (options = {}) => {
-  const selectedSeedDataProfile =
-    options.seedDataProfileObject || getSeedDataProfile(options.seedDataProfile)
+  const generationOptions = normaliseGenerationOptions(
+    options.generationOptions
+  )
+  const { seed, clinicTime } = generationOptions
+  const selectedSeedDataProfile = applyGenerationRates(
+    options.seedDataProfileObject ||
+      getSeedDataProfile(options.seedDataProfile),
+    generationOptions
+  )
 
   if (!fs.existsSync(config.paths.generatedData)) {
     fs.mkdirSync(config.paths.generatedData, { recursive: true })
@@ -975,10 +1000,6 @@ const generateSeededData = async (options = {}) => {
     `Using seed data profile: ${selectedSeedDataProfile.label.toLowerCase()}`
   )
 
-  const generationOptions = normaliseGenerationOptions(
-    options.generationOptions
-  )
-  const { seed, clinicTime } = generationOptions
   seedRandomness(seed, 'participants')
 
   // Create test participants first, using generateParticipant but with overrides

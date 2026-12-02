@@ -151,6 +151,29 @@ const determineSessionType = (sessionTimes) => {
   return startHour < 12 ? 'morning' : 'afternoon'
 }
 
+/**
+ * The times to run a session pattern's session at, from the morning and
+ * afternoon times chosen in /settings. An all day session runs from the
+ * morning start to the afternoon end.
+ *
+ * @param {object} patternSessionTimes - Session's times from the pattern
+ * @param {object} [sessionTimes] - Morning and afternoon times to use instead
+ * @returns {object} startTime and endTime
+ */
+const getSessionTimes = (patternSessionTimes, sessionTimes) => {
+  if (!sessionTimes) {
+    return patternSessionTimes
+  }
+  const sessionType = determineSessionType(patternSessionTimes)
+  if (sessionType === 'all day') {
+    return {
+      startTime: sessionTimes.morning.startTime,
+      endTime: sessionTimes.afternoon.endTime
+    }
+  }
+  return { ...sessionTimes[sessionType] }
+}
+
 const generateClinic = (
   date,
   location,
@@ -158,7 +181,8 @@ const generateClinic = (
   sessionTimes,
   overrides = null,
   id = null,
-  maxPeoplePerSlot = 2
+  maxPeoplePerSlot = 2,
+  sessionType = determineSessionType(sessionTimes)
 ) => {
   const clinicType =
     overrides?.clinicType || determineClinicType(location, breastScreeningUnit)
@@ -220,14 +244,15 @@ const generateClinic = (
     },
     notes: null,
     sessionTimes,
-    sessionType: determineSessionType(sessionTimes)
+    sessionType
   }
 }
 
 const generateClinicsForBSU = ({
   date,
   breastScreeningUnit,
-  maxPeoplePerSlot = 2
+  maxPeoplePerSlot = 2,
+  sessionTimes = null
 }) => {
   // Check if this is today's generation
   const isToday = dayjs(date).startOf('day').isSame(dayjs().startOf('day'))
@@ -258,24 +283,26 @@ const generateClinicsForBSU = ({
         date,
         location,
         breastScreeningUnit,
-        selectedPattern.sessions[0],
+        getSessionTimes(selectedPattern.sessions[0], sessionTimes),
         isToday && locationIndex === 0 ? { clinicType: 'screening' } : null,
         isFirstClinicOfToday ? firstClinicHardcodedId : null,
-        maxPeoplePerSlot
+        maxPeoplePerSlot,
+        determineSessionType(selectedPattern.sessions[0])
       )
       isFirstClinicOfToday = false
       return [clinic]
     } else {
       // For paired sessions, create two clinics
-      return selectedPattern.sessions.map((sessionTimes) => {
+      return selectedPattern.sessions.map((patternSessionTimes) => {
         const clinic = generateClinic(
           date,
           location,
           breastScreeningUnit,
-          sessionTimes,
+          getSessionTimes(patternSessionTimes, sessionTimes),
           isToday && locationIndex === 0 ? { clinicType: 'screening' } : null,
           isFirstClinicOfToday ? firstClinicHardcodedId : null,
-          maxPeoplePerSlot
+          maxPeoplePerSlot,
+          determineSessionType(patternSessionTimes)
         )
         isFirstClinicOfToday = false
         return clinic

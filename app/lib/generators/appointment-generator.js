@@ -495,10 +495,11 @@ const generateAppointment = ({
     forceStatus !== 'paused' &&
     appointmentStatus !== 'checked_in'
   ) {
-    // Generate appointment note for scheduled appointments (5% probability)
+    // Generate appointment note for scheduled appointments
     const appointmentNote = generateAppointmentNote({
       isScheduled: true,
-      isCompleted: false
+      isCompleted: false,
+      probability: seedDataProfile?.appointmentNotes?.probability
     })
     if (appointmentNote) {
       appointmentBase.appointmentNote = appointmentNote
@@ -525,10 +526,11 @@ const generateAppointment = ({
       appointment.specialAppointment = specialAppointment
     }
 
-    // Generate appointment note for past/completed appointments (10% probability)
+    // Generate appointment note for past/completed appointments
     const appointmentNote = generateAppointmentNote({
       isScheduled: false,
-      isCompleted: isCompleted(appointmentStatus)
+      isCompleted: isCompleted(appointmentStatus),
+      probability: seedDataProfile?.appointmentNotes?.probability
     })
     if (appointmentNote) {
       appointment.appointmentNote = appointmentNote
