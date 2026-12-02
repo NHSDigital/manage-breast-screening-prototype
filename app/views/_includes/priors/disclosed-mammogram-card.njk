@@ -17,7 +17,7 @@
 
 {% set mammogramRows = mammogramRows | push({
   key: { text: "Location" },
-  value: { text: describePriorMammogramLocation(mammogram) or "Not known" }
+  value: { html: (describePriorMammogramLocation(mammogram) or "Not known") | escape | nl2br }
 }) %}
 
 {% if mammogram.sameName == "differentName" %}

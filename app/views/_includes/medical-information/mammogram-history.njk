@@ -62,11 +62,11 @@
     {% if previousMammogram.location == "currentBsu" %}
       {% set mammogramValueLines = mammogramValueLines | push(unit.name) %}
     {% elseif previousMammogram.location == "bsu" %}
-      {% set mammogramValueLines = mammogramValueLines | push("NHS BSU: " + previousMammogram.bsu) %}
+      {% set mammogramValueLines = mammogramValueLines | push("NHS BSU: " + (previousMammogram.bsu | escape | nl2br)) %}
     {% elseif previousMammogram.location == "otherUk" %}
-      {% set mammogramValueLines = mammogramValueLines | push("In the UK: " + (previousMammogram.otherUk | nl2br | safe)) %}
+      {% set mammogramValueLines = mammogramValueLines | push("In the UK: " + (previousMammogram.otherUk | escape | nl2br)) %}
     {% elseif previousMammogram.location == "otherNonUk" %}
-      {% set mammogramValueLines = mammogramValueLines | push("Outside the UK: " + (previousMammogram.otherNonUk | nl2br | safe)) %}
+      {% set mammogramValueLines = mammogramValueLines | push("Outside the UK: " + (previousMammogram.otherNonUk | escape | nl2br)) %}
     {% elseif previousMammogram.location == "preferNotToSay" %}
       {% set mammogramValueLines = mammogramValueLines | push("Location: prefer not to say") %}
     {% else %}

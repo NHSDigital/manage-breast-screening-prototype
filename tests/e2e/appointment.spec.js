@@ -196,9 +196,8 @@ test.describe('Screening appointment', () => {
   test('records medical history and a symptom, then completes', async ({
     page
   }) => {
-    const { clinic, appointment, fullName, shortName } = findTodayAppointment({
-      index: 0
-    })
+    const { clinic, appointment, participant, fullName, shortName } =
+      findTodayAppointment({ index: 0 })
 
     await pinSettings(page, appointmentSettings)
     await page.goto(`/clinics/${clinic.id}`)
@@ -257,6 +256,17 @@ test.describe('Screening appointment', () => {
     )
     await revealInModal(lumpectomySide)
     await lumpectomySide.check()
+
+    const treatmentLocation = historyModal.locator(
+      'input[name="appointment[medicalHistoryTemp][location]"][value="At an NHS clinic or hospital"]'
+    )
+    await revealInModal(treatmentLocation)
+    await treatmentLocation.check()
+    await historyModal
+      .locator(
+        'textarea[name="appointment[medicalHistoryTemp][locationNhsHospitalDetails]"]'
+      )
+      .fill('First clinic\n<Second & clinic>')
     await saveButton.click()
     await expectModalClosed(historyModal)
 
@@ -269,6 +279,13 @@ test.describe('Screening appointment', () => {
         exact: true
       })
     })
+    const treatmentLocationRow = breastCancerCard
+      .locator('.nhsuk-summary-list__row')
+      .filter({ hasText: 'Treatment location' })
+    await expect(treatmentLocationRow).toContainText('First clinic')
+    await expect(treatmentLocationRow).toContainText('<Second & clinic>')
+    await expect(treatmentLocationRow.locator('br')).toHaveCount(2)
+    await expect(treatmentLocationRow.locator('second')).toHaveCount(0)
     await waitForModalsReady(page)
     await breastCancerCard.getByRole('link', { name: 'Change' }).click()
     const editHistoryModal = await openFormModal(page)
@@ -284,6 +301,79 @@ test.describe('Screening appointment', () => {
     await expect(savedLumpectomySide).toBeChecked()
     await editHistoryModal.getByRole('button', { name: 'Save' }).click()
     await expectModalClosed(editHistoryModal)
+
+    const mammogramModal = await clickToOpenModal(
+      page,
+      /Add (another )?mammogram/
+    )
+    const mammogramLocation = mammogramModal.locator(
+      'input[name="appointment[previousMammogramTemp][location]"][value="bsu"]'
+    )
+    await revealInModal(mammogramLocation)
+    await mammogramLocation.check()
+    await mammogramModal
+      .locator('textarea[name="appointment[previousMammogramTemp][bsu]"]')
+      .fill('First unit\n<Second & unit>')
+    const mammogramDate = mammogramModal.locator(
+      'input[name="appointment[previousMammogramTemp][dateType]"][value="moreThanSixMonths"]'
+    )
+    await revealInModal(mammogramDate)
+    await mammogramDate.check()
+    await mammogramModal.getByRole('button', { name: 'Save' }).click()
+    await expectModalClosed(mammogramModal)
+
+    const mammogramRow = page
+      .locator('.nhsuk-summary-list__row')
+      .filter({ hasText: 'NHS BSU: First unit' })
+    await expect(mammogramRow).toContainText('<Second & unit>')
+    await expect(mammogramRow.locator('br')).toHaveCount(2)
+    await expect(mammogramRow.locator('second')).toHaveCount(0)
+
+    for (const [location, field, prefix, first, second] of [
+      [
+        'otherUk',
+        'otherUk',
+        'In the UK',
+        'First UK place',
+        '<Second & UK place>'
+      ],
+      [
+        'otherNonUk',
+        'otherNonUk',
+        'Outside the UK',
+        'First overseas place',
+        '<Second & overseas place>'
+      ]
+    ]) {
+      const locationModal = await clickToOpenModal(
+        page,
+        'Add another mammogram'
+      )
+      const locationRadio = locationModal.locator(
+        `input[name="appointment[previousMammogramTemp][location]"][value="${location}"]`
+      )
+      await revealInModal(locationRadio)
+      await locationRadio.check()
+      await locationModal
+        .locator(
+          `textarea[name="appointment[previousMammogramTemp][${field}]"]`
+        )
+        .fill(`${first}\n${second}`)
+      const dateRadio = locationModal.locator(
+        'input[name="appointment[previousMammogramTemp][dateType]"][value="moreThanSixMonths"]'
+      )
+      await revealInModal(dateRadio)
+      await dateRadio.check()
+      await locationModal.getByRole('button', { name: 'Save' }).click()
+      await expectModalClosed(locationModal)
+
+      const locationRow = page
+        .locator('.nhsuk-summary-list__row')
+        .filter({ hasText: `${prefix}: ${first}` })
+      await expect(locationRow).toContainText(second)
+      await expect(locationRow.locator('br')).toHaveCount(2)
+      await expect(locationRow.locator('second')).toHaveCount(0)
+    }
 
     // Symptom
     await openSection(page, 'Symptoms')
@@ -330,6 +420,37 @@ test.describe('Screening appointment', () => {
       `${users[0].firstName} ${users[0].lastName}`
     )
     await expect(mammographerRow).not.toContainText('(')
+
+    await page.goto(
+      `/reading/cases?q=${participant.medicalInformation.nhsNumber}`
+    )
+    await page.getByRole('link', { name: `View case for ${shortName}` }).click()
+    await page.goto(`${page.url()}/priors`)
+    for (const [first, second] of [
+      ['First unit', '<Second & unit>'],
+      ['First UK place', '<Second & UK place>'],
+      ['First overseas place', '<Second & overseas place>']
+    ]) {
+      const locationRow = page
+        .locator('.nhsuk-summary-list__row')
+        .filter({ hasText: first })
+        .first()
+      await expect(locationRow).toContainText(second)
+      await expect(locationRow.locator('br')).toHaveCount(1)
+      await expect(locationRow.locator('second')).toHaveCount(0)
+    }
+
+    await page.goto('/reading/priors')
+    for (const [first, second] of [
+      ['First unit', '<Second & unit>'],
+      ['First UK place', '<Second & UK place>'],
+      ['First overseas place', '<Second & overseas place>']
+    ]) {
+      const location = page.locator('p').filter({ hasText: first })
+      await expect(location).toContainText(second)
+      await expect(location.locator('br')).toHaveCount(1)
+      await expect(location.locator('second')).toHaveCount(0)
+    }
   })
 
   test('goes straight through with nothing to record', async ({ page }) => {

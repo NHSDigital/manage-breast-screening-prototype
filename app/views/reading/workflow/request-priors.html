@@ -42,7 +42,7 @@
           {% set mammogram = unrequestedPriors[0] %}
 
           {% set mammogramDetailsHtml %}
-            <p>{{ mammogram | summarisePriorMammogram({ unitName: unit.name }) }}</p>
+            <p>{{ mammogram | summarisePriorMammogram({ unitName: unit.name }) | escape | nl2br }}</p>
           {% endset %}
 
           {{ insetText({
@@ -58,7 +58,7 @@
           {% for mammogram in unrequestedPriors %}
             {% set mammogramItems = mammogramItems | push({
               value: mammogram.id,
-              text: mammogram | summarisePriorMammogram({ unitName: unit.name }),
+              html: mammogram | summarisePriorMammogram({ unitName: unit.name }) | escape | nl2br,
               checked: true
             }) %}
           {% endfor %}
