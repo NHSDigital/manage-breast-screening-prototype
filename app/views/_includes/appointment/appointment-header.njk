@@ -20,10 +20,10 @@
   {% endif %}
 
   {# Banner if appointment is in progress (not paused) by someone else #}
-  {% if (appointment | isInProgressNotPaused) and not appointment | isRunByCurrentUser %}
+  {% if (appointment | isInProgressNotPaused) and not appointment | isOwnedByCurrentUser %}
     {% set notificationBannerHtml %}
       <p class="nhsuk-notification-banner__heading">
-        This appointment is currently being run by {{ appointment | getAppointmentRunnerId | getUsername({ identifyCurrentUser: true }) }}.
+        This appointment is currently being run by {{ appointment | getAppointmentOwnerId | getUsername({ identifyCurrentUser: true }) }}.
       </p>
     {% endset %}
 
@@ -116,7 +116,7 @@
   </p>
 
   {% if currentUser | isClinician %}
-    {% if appointment | isPaused or (appointment | isInProgress and appointment | isRunByCurrentUser) %}
+    {% if appointment | isPaused or (appointment | isInProgress and appointment | isOwnedByCurrentUser) %}
       <div class="nhsuk-button-group">
         {{ button({
           text: "Resume appointment",

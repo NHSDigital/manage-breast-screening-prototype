@@ -8,7 +8,6 @@ const {
   saveTempParticipantToParticipant
 } = require('../../lib/utils/participants')
 const {
-  getAppointment,
   saveTempAppointmentToAppointment
 } = require('../../lib/utils/appointment-data')
 const {
@@ -40,7 +39,6 @@ const {
   hasBilateralMastectomyWithoutImages,
   getBilateralMastectomySuccessMessage
 } = require('../../lib/utils/mastectomy')
-const { captureSessionEndTime } = require('./shared')
 
 // Editing mastectomy or lumpectomy skips the reason question, which is asked first when adding
 const getFormPage = (dataKey, type) =>
@@ -382,10 +380,6 @@ module.exports = (router) => {
         return res.redirect(modalBreakout(`/clinics/${clinicId}/`))
       }
 
-      if (data.appointment?.sessionDetails?.startedAt) {
-        captureSessionEndTime(data, appointmentId, data.currentUser.id)
-      }
-
       data.appointment.appointmentStopped = {
         stoppedReason: [OTHER_REASON],
         otherDetails: BILATERAL_MASTECTOMY,
@@ -516,12 +510,6 @@ module.exports = (router) => {
         return res.redirect(
           `/clinics/${clinicId}/appointments/${appointmentId}/medical-information/medical-history/appointment-cannot-proceed`
         )
-      }
-
-      // Capture session end time only if appointment was started
-      const appointment = getAppointment(data, appointmentId)
-      if (appointment?.sessionDetails?.startedAt) {
-        captureSessionEndTime(data, appointmentId, data.currentUser.id)
       }
 
       // Save the data

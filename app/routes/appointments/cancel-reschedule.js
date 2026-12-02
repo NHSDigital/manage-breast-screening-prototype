@@ -18,7 +18,6 @@ const {
   updateAppointmentStatus
 } = require('../../lib/utils/appointment-status')
 const { getReturnUrl, modalBreakout } = require('../../lib/utils/referrers')
-const { captureSessionEndTime } = require('./shared')
 
 module.exports = (router) => {
   // Handle cancel or reschedule appointment form submission
@@ -51,15 +50,8 @@ module.exports = (router) => {
           `/clinics/${clinicId}/appointments/${appointmentId}/cancel-or-reschedule-appointment/reschedule`
         )
       } else {
-        // Capture session end time only if appointment was started
-        const appointment = getAppointment(data, appointmentId)
-        if (appointment?.sessionDetails?.startedAt) {
-          captureSessionEndTime(data, appointmentId, data.currentUser.id)
-        }
-
-        // Save the cancellation data, with who cancelled. When is in the
-        // status history
-        data.appointment.cancellation.cancelledBy = data.currentUser.id
+        // Save the cancellation data. Who cancelled it and when are recorded
+        // with the status
         saveTempAppointmentToAppointment(data)
         saveTempParticipantToParticipant(data)
 
@@ -104,12 +96,6 @@ module.exports = (router) => {
         return res.redirect(
           `/clinics/${clinicId}/appointments/${appointmentId}/cancel-or-reschedule-appointment/reschedule`
         )
-      }
-
-      // Capture session end time only if appointment was started (appointments might be rescheduled over the phone or that never started)
-      const appointment = getAppointment(data, appointmentId)
-      if (appointment?.sessionDetails?.startedAt) {
-        captureSessionEndTime(data, appointmentId, data.currentUser.id)
       }
 
       // Save the reschedule data

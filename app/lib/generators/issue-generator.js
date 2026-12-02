@@ -245,7 +245,7 @@ const generateIssues = ({
     .filter(
       (appointment) =>
         isCompleted(appointment) &&
-        appointment.sessionDetails?.startedBy &&
+        appointment.attribution?.startedBy &&
         !usedEpisodeIds.has(appointment.episodeId) &&
         dayjs(appointment.timing.startTime).isBefore(dayjs())
     )
@@ -265,7 +265,7 @@ const generateIssues = ({
     issues.push(
       buildIssue({
         ...OPEN_APPOINTMENT_ISSUE,
-        raisedBy: appointmentToday.sessionDetails.startedBy,
+        raisedBy: appointmentToday.attribution.startedBy,
         raisedAt: dayjs(imagesTakenAt).subtract(1, 'minute').toISOString(),
         raisedFrom: 'appointment',
         breastScreeningUnitId: getEpisodeUnitId(appointmentEpisode),

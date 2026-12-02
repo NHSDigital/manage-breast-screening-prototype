@@ -374,7 +374,7 @@ const generateSymptom = (options = {}) => {
  * @param {object} [options] - Generation options
  * @param {number} [options.probabilityOfSymptoms] - Chance of having any symptoms
  * @param {number} [options.maxSymptoms] - Maximum number of symptoms to generate
- * @param {string} [options.addedByUserId] - User ID who added these symptoms (typically from sessionDetails.startedBy)
+ * @param {string} [options.addedByUserId] - User ID who added these symptoms (typically from attribution.startedBy)
  * @returns {Array} Array of generated symptoms
  */
 const generateSymptoms = (options = {}) => {

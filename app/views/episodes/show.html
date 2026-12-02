@@ -76,8 +76,8 @@
     {% if mammogram %}
       {% set mammogramTakenHtml %}
         {{ mammogram.takenDate | formatDate }}
-        {% if mammogram.operatorId %}
-          <br>by {{ mammogram.operatorId | getUsername | escape }}
+        {% if mammogram.imagesTakenBy %}
+          <br>by {{ mammogram.imagesTakenBy | getUsername | escape }}
         {% endif %}
       {% endset %}
     {% endif %}

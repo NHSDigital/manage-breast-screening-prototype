@@ -391,9 +391,9 @@ The generator for all of these is `app/lib/generators/medical-information/medica
 ```javascript
 if (isCompleted(appointmentStatus)) {
   // Generate medical information (symptoms, medical history, etc.)
-  // All attributed to the user who ran the appointment
+  // All attributed to the mammographer doing the appointment
   const medicalInformation = generateMedicalInformation({
-    addedByUserId: appointment.sessionDetails.startedBy,
+    addedByUserId: mammographerId,
     config: participant.config
   })
 
@@ -405,7 +405,7 @@ if (isCompleted(appointmentStatus)) {
 ```
 
 **Key improvements:**
-- ✅ All medical information attributed to `sessionDetails.startedBy` (user who ran the appointment)
+- ✅ All medical information attributed to the appointment's mammographer (`attribution.startedBy`)
 - ✅ Default probabilities set only in umbrella generator (single source of truth)
 - ✅ Supports config overrides for test scenarios
 
@@ -1087,7 +1087,7 @@ if (isCompleted(appointmentStatus)) {
 3. ✅ **Updated appointment-generator.js:**
    - Replaced direct `generateSymptoms()` calls with `generateMedicalInformation()`
    - Simplified medical information logic
-   - All medical info attributed to `sessionDetails.startedBy`
+   - All medical info attributed to the appointment's mammographer
 
 4. ✅ **Fixed user attribution:**
    - All medical information attributed to the user who ran the appointment

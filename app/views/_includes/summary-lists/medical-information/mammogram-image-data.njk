@@ -171,31 +171,30 @@
   }) %}
 {% endif %}
 
-{# Authorised mammographer - whoever was nominated to take the images, falling
-   back to whoever ran the appointment #}
-{% set authorisedMammographerName = (appointment | getAuthorisedMammographerName) or (appointment | getScreenedByName) %}
+{# Whoever took the images, recorded when imaging started #}
+{% set imagesTakenByName = appointment | getImagesTakenByName %}
 
-{% if authorisedMammographerName %}
-  {% set authorisedMammographerActions = [] %}
-  {% if allowEdits and authorisedMammographerChangeHref %}
-    {% set authorisedMammographerActions = [
+{% if imagesTakenByName %}
+  {% set imagesTakenByActions = [] %}
+  {% if allowEdits and imagesTakenByChangeHref and (appointment | canChangeImagesTakenBy) %}
+    {% set imagesTakenByActions = [
       ({
-        href: authorisedMammographerChangeHref,
+        href: imagesTakenByChangeHref,
         text: "Change",
-        visuallyHiddenText: "operator"
+        visuallyHiddenText: "who took the images"
       } | openInModal)
     ] %}
   {% endif %}
 
   {% set summaryRows = summaryRows | push({
     key: {
-      text: "Operator"
+      text: "Images taken by"
     },
     value: {
-      text: authorisedMammographerName
+      text: imagesTakenByName
     },
     actions: {
-      items: authorisedMammographerActions
+      items: imagesTakenByActions
     }
   }) %}
 {% endif %}
