@@ -41,7 +41,7 @@
 
     {# Value: location, any additional details on their own line, then the request timeline #}
     {% set priorValueHtml %}
-      {{ mammogram | summarisePriorMammogram({ unitName: unit.name, includeDate: false, prefix: "Taken" }) }}
+      {{ mammogram | summarisePriorMammogram({ unitName: unit.name, includeDate: false, prefix: "Taken" }) | escape | nl2br }}
       {% if mammogram.otherDetails %}
         <br>{{ mammogram.otherDetails }}
       {% endif %}

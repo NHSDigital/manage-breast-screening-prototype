@@ -23,7 +23,7 @@
     {% set changedBy = mammogram.statusChangedBy or mammogram.requestedBy %}
   {% endif %}
 
-  <p class="nhsuk-u-margin-bottom-0">{{ mammogram | summarisePriorMammogram }}</p>
+  <p class="nhsuk-u-margin-bottom-0">{{ mammogram | summarisePriorMammogram | escape | nl2br }}</p>
 
   {% if changedDate or mammogram.requestReason %}
     <p class="nhsuk-u-margin-top-3 nhsuk-u-margin-bottom-0">

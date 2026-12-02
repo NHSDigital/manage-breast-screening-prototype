@@ -95,7 +95,7 @@
   {% elseif additionalMammogramsCount == 1 %}
     {% set mammogram = appointment.previousMammograms[0] %}
     <p>
-      {{ mammogram | summarisePriorMammogram }}
+      {{ mammogram | summarisePriorMammogram | escape | nl2br }}
       {{ mammogram.requestStatus | toTag({ vocabulary: "priorsRequest" }) }}
       {% if mammogram.requestedBy or mammogram.requestReason %}
         <br>
@@ -109,7 +109,7 @@
     <ul class="nhsuk-list">
       {% for mammogram in appointment.previousMammograms %}
         <li>
-          {{ mammogram | summarisePriorMammogram }}
+          {{ mammogram | summarisePriorMammogram | escape | nl2br }}
           {{ mammogram.requestStatus | toTag({ vocabulary: "priorsRequest" }) }}
           {% if mammogram.requestedBy or mammogram.requestReason %}
             <br>
