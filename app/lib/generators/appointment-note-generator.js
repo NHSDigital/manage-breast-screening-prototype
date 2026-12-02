@@ -64,20 +64,11 @@ const NOTE_CATEGORIES = {
  * change the random choices made after it.
  *
  * @param {object} options - Generation options
- * @param {boolean} options.isScheduled - Whether the appointment is scheduled (not yet happened)
- * @param {boolean} options.isCompleted - Whether the appointment is completed
- * @param {number} [options.probability] - Probability of a note for scheduled or completed appointments
+ * @param {number} [options.probability] - Probability of a note
  * @returns {string | null} Appointment note or null if no note should be generated
  */
 const generateAppointmentNote = (options = {}) => {
-  const {
-    isScheduled = false,
-    isCompleted = false,
-    probability: noteProbability = 0.2
-  } = options
-
-  // Only scheduled and completed appointments have notes
-  const probability = isScheduled || isCompleted ? noteProbability : 0
+  const { probability = 0.2 } = options
 
   const hasNote = Math.random() < probability
 

@@ -92,7 +92,7 @@ The Clinics section of `/settings` stores options in `settings.generation` for t
 | `maxPeoplePerSlot` | `2` | The most people in one of today's screening slots, from 1 to 5. 1 is no overbooking. 2 is the standard amount: some slots have 2 people. Higher numbers give each of those slots that is booked from 2 up to the maximum, with at least one at the maximum in each of today's screening clinics |
 | `includeTestParticipants` | `true` | Whether the test scenario participants are booked |
 | `specialAppointmentPercent` | blank | Percentage of appointments with special appointment requirements, in place of the seed data profile's `specialAppointment.probability`. Blank uses the profile's rate. Test participants with a set special appointment keep it |
-| `appointmentNotePercent` | blank | Percentage of scheduled and completed appointments with an appointment note, in place of the profile's `appointmentNotes.probability`. Blank uses the profile's rate |
+| `appointmentNotePercent` | blank | Percentage of appointments with an appointment note, in place of the profile's `appointmentNotes.probability`. Blank uses the profile's rate |
 | `sessionTimes` | The unit's split day pattern (09:00 to 12:00 and 13:00 to 17:00) | `startTime` and `endTime` for `morning` and `afternoon` clinics, used for every clinic on every day. An all day session runs from the morning start to the afternoon end. Changing them changes the slots, so it changes who is booked |
 
 The special appointment and note generators make the same random choices whatever the rate, and the rate only decides whether the result is kept, so changing a rate doesn't change anything else.

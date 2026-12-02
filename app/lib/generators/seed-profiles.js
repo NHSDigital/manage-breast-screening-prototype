@@ -66,7 +66,6 @@ const SEED_DATA_PROFILE_DEFAULTS = {
   specialAppointment: {
     probability: 0.04
   },
-  // Of scheduled and completed appointments
   appointmentNotes: {
     probability: 0.2
   },
