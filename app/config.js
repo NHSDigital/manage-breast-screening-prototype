@@ -101,6 +101,11 @@ module.exports = {
 
   // Data generation settings
   generation: {
+    // Seed for the random choices in seed data. The same seed gives the same
+    // participants, clinics and bookings each time data is generated, on any
+    // day. Change it to get a different set. Changes to the generators or to
+    // other generation settings also change the result.
+    seed: 'rubie',
     numberOfParticipants: 1000,
     bookingProbability: 0.8, // 80% of slots are booked
     previousMammogramRate: 0.05, // Rate of completed appointments with recorded previous mammograms

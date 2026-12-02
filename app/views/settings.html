@@ -44,14 +44,6 @@
 
 {{ data.settings | log("Settings")}}
 
-{% if flash.error %}
-  <div class="nhsuk-error-summary" aria-labelledby="error-summary-title" role="alert" tabindex="-1" data-module="nhsuk-error-summary">
-    <h2 class="nhsuk-error-summary__title" id="error-summary-title">Error</h2>
-    <div class="nhsuk-error-summary__body">
-      <p>{{ flash.error }}</p>
-    </div>
-  </div>
-{% endif %}
 
 {% if flash.success %}
 
@@ -355,6 +347,16 @@
       </div>
 
       <div class="nhsuk-summary-list__row">
+        <dt class="nhsuk-summary-list__key">Seed used</dt>
+        <dd class="nhsuk-summary-list__value">{{ data.generationInfo.seed }}</dd>
+      </div>
+
+      <div class="nhsuk-summary-list__row">
+        <dt class="nhsuk-summary-list__key">Clinic time used</dt>
+        <dd class="nhsuk-summary-list__value">{{ data.generationInfo.clinicTime }}</dd>
+      </div>
+
+      <div class="nhsuk-summary-list__row">
         <dt class="nhsuk-summary-list__key">Participants</dt>
         <dd class="nhsuk-summary-list__value">{{ data.generationInfo.stats.participants }}</dd>
       </div>
@@ -396,6 +398,243 @@
           {% endfor %}
         </select>
       </div>
+
+      {% set generation = data.settings.generation or data.defaultSettings.generation %}
+
+      <h2 id="clinics">Clinics</h2>
+
+      <p>Changes take effect when you regenerate data.</p>
+
+      {{ input({
+        label: {
+          text: "Seed"
+        },
+        hint: {
+          text: "The same seed and settings give the same people at the same times"
+        },
+        id: "generationSeed",
+        name: "settings[generation][seed]",
+        value: generation.seed,
+        width: 10,
+        spellcheck: false
+      } | populateErrors) }}
+
+      {{ input({
+        label: {
+          text: "Clinic time"
+        },
+        hint: {
+          text: "Sets what has happened in today’s clinics so far. Use 24-hour format, for example 10:30. Clinics that have ended by then are ready to close."
+        },
+        id: "generationClinicTime",
+        name: "settings[generation][clinicTime]",
+        value: generation.clinicTime,
+        width: 5
+      } | populateErrors) }}
+
+      {% set sessionTimes = generation.sessionTimes %}
+      {% set sessionTimeFieldsets = [
+        {
+          name: "morning",
+          legend: "Morning clinics",
+          idPrefix: "generationMorning"
+        },
+        {
+          name: "afternoon",
+          legend: "Afternoon clinics",
+          idPrefix: "generationAfternoon"
+        }
+      ] %}
+      <p class="nhsuk-u-margin-bottom-3">Clinic times are in 24-hour format. Changing them changes who is booked.</p>
+      {% for session in sessionTimeFieldsets %}
+        {% call fieldset({
+          legend: {
+            text: session.legend,
+            classes: "nhsuk-fieldset__legend--s"
+          }
+        }) %}
+          {{ input({
+            label: {
+              text: "Start"
+            },
+            id: session.idPrefix ~ "Start",
+            name: "settings[generation][sessionTimes][" ~ session.name ~ "][startTime]",
+            value: sessionTimes[session.name].startTime,
+            width: 5,
+            formGroup: {
+              classes: "nhsuk-u-display-inline-block nhsuk-u-margin-right-4"
+            }
+          } | populateErrors) }}
+          {{ input({
+            label: {
+              text: "End"
+            },
+            id: session.idPrefix ~ "End",
+            name: "settings[generation][sessionTimes][" ~ session.name ~ "][endTime]",
+            value: sessionTimes[session.name].endTime,
+            width: 5,
+            formGroup: {
+              classes: "nhsuk-u-display-inline-block"
+            }
+          } | populateErrors) }}
+        {% endcall %}
+      {% endfor %}
+
+      {% set todaysClinics = getTodaysClinics(data.clinics) %}
+      {% set clinicStateNames = {
+        "not-started": "not started",
+        "finished": "finished"
+      } %}
+      {% set clinicOverrides = [] %}
+      {% for clinic in todaysClinics %}
+        {% set clinicState = generation.todaysClinicStates[loop.index0] or "as-now" %}
+        {% if clinicStateNames[clinicState] %}
+          {% set ignored = clinicOverrides.push("Clinic " ~ loop.index ~ " " ~ clinicStateNames[clinicState]) %}
+        {% endif %}
+      {% endfor %}
+
+      {% call appDetails({
+        summaryText: "Change individual clinics",
+        contentsSummary: (clinicOverrides | join(", ")) if clinicOverrides | length else "All follow the clinic time"
+      }) %}
+        <p>“Follow the clinic time” shows what has happened by then, and the clinic is finished once it has ended. “Not started” has everyone scheduled. “Finished” is ready to close, with a few people left to deal with.</p>
+
+        {% for clinic in todaysClinics %}
+          {% set clinicState = generation.todaysClinicStates[loop.index0] or "as-now" %}
+          {{ radios({
+            idPrefix: "generationClinicState" ~ loop.index0,
+            name: "settings[generation][todaysClinicStates][" ~ loop.index0 ~ "]",
+            value: clinicState,
+            small: true,
+            inline: true,
+            fieldset: {
+              legend: {
+                text: "Clinic " ~ loop.index ~ " (" ~ clinic.clinicCode ~ "): " ~ getClinicLocationName(data, clinic) ~ ", " ~ (clinic.sessionTimes | formatTimeRange),
+                classes: "nhsuk-fieldset__legend--s"
+              }
+            },
+            items: [
+              {
+                value: "as-now",
+                text: "Follow the clinic time"
+              },
+              {
+                value: "not-started",
+                text: "Not started"
+              },
+              {
+                value: "finished",
+                text: "Finished"
+              }
+            ]
+          }) }}
+        {% endfor %}
+      {% endcall %}
+
+      {{ radios({
+        idPrefix: "generationMaxPeoplePerSlot",
+        name: "settings[generation][maxPeoplePerSlot]",
+        value: generation.maxPeoplePerSlot,
+        small: true,
+        inline: true,
+        fieldset: {
+          legend: {
+            text: "Most people in a slot today",
+            classes: "nhsuk-fieldset__legend--s"
+          }
+        },
+        hint: {
+          text: "1 is no overbooking. With 2, some screening slots have 2 people. Higher numbers give those slots from 2 up to that many, with at least one slot at the maximum in each clinic."
+        },
+        items: [
+          {
+            value: "1",
+            text: "1"
+          },
+          {
+            value: "2",
+            text: "2"
+          },
+          {
+            value: "3",
+            text: "3"
+          },
+          {
+            value: "4",
+            text: "4"
+          },
+          {
+            value: "5",
+            text: "5"
+          }
+        ]
+      }) }}
+
+      {% set selectedSeedProfile = seedProfiles.profiles[selectedSeedProfileKey] %}
+      {% set rateFields = [
+        {
+          id: "generationSpecialAppointmentPercent",
+          field: "specialAppointmentPercent",
+          label: "Special appointments",
+          profileProbability: selectedSeedProfile.specialAppointment.probability
+        },
+        {
+          id: "generationAppointmentNotePercent",
+          field: "appointmentNotePercent",
+          label: "Appointment notes",
+          profileProbability: selectedSeedProfile.appointmentNotes.probability
+        }
+      ] %}
+      {% for rateField in rateFields %}
+        {% set rateHint -%}
+          Leave blank to use the seed data profile’s rate
+          {%- if rateField.profileProbability is number %} ({{ rateField.profileProbability * 100 }}% for {{ selectedSeedProfile.label }}){% endif %}.
+          {%- if loop.first %} Test participants keep their set special appointments.{% endif %}
+        {%- endset %}
+        {{ input({
+          label: {
+            text: rateField.label
+          },
+          hint: {
+            text: rateHint
+          },
+          id: rateField.id,
+          name: "settings[generation][" ~ rateField.field ~ "]",
+          value: generation[rateField.field],
+          inputmode: "decimal",
+          width: 3,
+          suffix: {
+            text: "%"
+          }
+        } | populateErrors) }}
+      {% endfor %}
+
+      {{ radios({
+        idPrefix: "generationIncludeTestParticipants",
+        name: "settings[generation][includeTestParticipants]",
+        value: generation.includeTestParticipants,
+        small: true,
+        inline: true,
+        fieldset: {
+          legend: {
+            text: "Include test participants",
+            classes: "nhsuk-fieldset__legend--s"
+          }
+        },
+        hint: {
+          text: "Set people, such as Janet Williams, with fixed details and scenarios that the automated tests rely on. They go in the first clinic that follows the clinic time and has been running for at least 90 minutes, so with the standard clinic times they’re left out before 10:30 and between 12:00 and 14:30."
+        },
+        items: [
+          {
+            value: "true",
+            text: "Yes"
+          },
+          {
+            value: "false",
+            text: "No"
+          }
+        ]
+      }) }}
 
       <button class="nhsuk-button nhsuk-button--secondary" data-module="nhsuk-button" type="submit">
         Regenerate data

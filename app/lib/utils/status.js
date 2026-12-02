@@ -557,13 +557,19 @@ const getCompletedTime = (appointment) => {
 }
 
 /**
- * The simulated clinic clock starts at config.clinics.simulatedTime when the
- * app starts and advances in real time, so live durations and seed times agree.
+ * The simulated clinic clock starts at the clinic time the seed data was
+ * generated for (config.clinics.simulatedTime unless changed in /settings)
+ * when the app starts or data is regenerated, and advances in real time, so
+ * live durations and seed times agree.
  *
  * @returns {object} dayjs instance for the simulated current time
  */
 const getSimulatedNow = () => {
-  const [hours, minutes] = config.clinics.simulatedTime.split(':')
+  // Required here, as the data store loads after this module
+  const clinicTime =
+    require('../data-store').state.generationInfo?.clinicTime ||
+    config.clinics.simulatedTime
+  const [hours, minutes] = clinicTime.split(':')
   return dayjs(simulatedClockStartedAt)
     .hour(parseInt(hours, 10))
     .minute(parseInt(minutes, 10))

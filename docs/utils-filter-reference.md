@@ -3,7 +3,7 @@
 ---
 **Auto-generated** — do not edit manually.
 
-- **Generated:** 2026-12-02 10:46 UTC
+- **Generated:** 2026-12-02 12:19 UTC
 - **Source:** `app/lib/utils/` and `app/filters/`
 - **Regenerate:** `npm run docs`
 
@@ -37,19 +37,19 @@
 | `objects.js` | Object utilities for extracting and flattening values. | 565 |
 | `summary-list.js` | NHS summary list helpers: replace empty row values with "Enter X" links or "Not provided" text, and remove the bottom border from the last row. | 576 |
 | `random.js` | Seeded random functions for stable prototype data | 586 |
-| `urls.js` | Canonical URLs for the main pages (participant, episode, clinic, appointment, reading case) | 603 |
-| `breadcrumbs.js` | The participant-rooted breadcrumb trail case pages carry | 618 |
-| `referrers.js` | Referrer chain navigation for multi-level back links | 628 |
-| `roles-and-permissions.js` | User role checks | 641 |
-| `filter-list.js` | Generic checkbox filtering for index pages: parse selected values from the query, apply filter groups, count options (faceted), and describe what is selected | 671 |
-| `search.js` | Shared free-text participant search: name orderings (including “SURNAME, Firstname”) and NHS number. | 687 |
-| `utility.js` | General-purpose type coercion (`falsify`) and limiting utilities. | 699 |
+| `urls.js` | Canonical URLs for the main pages (participant, episode, clinic, appointment, reading case) | 604 |
+| `breadcrumbs.js` | The participant-rooted breadcrumb trail case pages carry | 619 |
+| `referrers.js` | Referrer chain navigation for multi-level back links | 629 |
+| `roles-and-permissions.js` | User role checks | 642 |
+| `filter-list.js` | Generic checkbox filtering for index pages: parse selected values from the query, apply filter groups, count options (faceted), and describe what is selected | 672 |
+| `search.js` | Shared free-text participant search: name orderings (including “SURNAME, Firstname”) and NHS number. | 688 |
+| `utility.js` | General-purpose type coercion (`falsify`) and limiting utilities. | 700 |
 | | | |
-| `formatting.js` | Display formatting for yes/no answers and ordinal names. (filter only) | 715 |
-| `forms.js` | Injects matching flash error messages into NHS form component configs by field name. (filter only) | 728 |
-| `nunjucks.js` | Nunjucks-specific helpers: joining arrays, resolving user names from IDs, template debugging, and template literal support. (filter only) | 740 |
-| `tags.js` | Convert status strings to NHS `<strong class="nhsuk-tag">` HTML elements. (filter only) | 754 |
-| `markdown.js` | Convert markdown strings to Nunjucks-safe HTML using markdown-it (filter only) | 764 |
+| `formatting.js` | Display formatting for yes/no answers and ordinal names. (filter only) | 716 |
+| `forms.js` | Injects matching flash error messages into NHS form component configs by field name. (filter only) | 729 |
+| `nunjucks.js` | Nunjucks-specific helpers: joining arrays, resolving user names from IDs, template debugging, and template literal support. (filter only) | 741 |
+| `tags.js` | Convert status strings to NHS `<strong class="nhsuk-tag">` HTML elements. (filter only) | 755 |
+| `markdown.js` | Convert markdown strings to Nunjucks-safe HTML using markdown-it (filter only) | 765 |
 
 ---
 
@@ -159,13 +159,13 @@ Appointment status checks and display helpers. Use these instead of comparing st
 | `getCheckInTime(appointment)` | The timestamp an appointment was checked in, taken from its status history. | 501 |
 | `wasAttended(appointment)` | Whether an appointment that has ended was attended: screened, attended not | 509 |
 | `getCompletedTime(appointment)` | When an appointment reached its outcome, for the clinic list's Time | 539 |
-| `getSimulatedNow()` | The simulated clinic clock starts at config.clinics.simulatedTime when the | 559 |
-| `resetSimulatedClock()` | Reset the simulated clock when seed data is regenerated. | 575 |
-| `getMinutesSince(timestamp)` | Whole minutes from a timestamp to the prototype's simulated clinic clock. — e.g. `{{ appointment.attribution.startedAt \| getMinutesSince \| formatWaitingTime }} ago` | 584 |
-| `getElapsedSince(timestamp)` | A real-time anchor for an elapsed time: real now minus the minutes since the | 598 |
-| `getWaitingMinutes(appointment)` | How long a checked-in participant has been waiting, in whole minutes | 614 |
-| `getWaitingSince(appointment)` | A real-time anchor for the waiting figure (see getElapsedSince). | 624 |
-| `formatWaitingTime(totalMinutes)` | Format an elapsed time, such as a wait or time since screening started, as | 633 |
+| `getSimulatedNow()` | The simulated clinic clock starts at the clinic time the seed data was | 559 |
+| `resetSimulatedClock()` | Reset the simulated clock when seed data is regenerated. | 581 |
+| `getMinutesSince(timestamp)` | Whole minutes from a timestamp to the prototype's simulated clinic clock. — e.g. `{{ appointment.attribution.startedAt \| getMinutesSince \| formatWaitingTime }} ago` | 590 |
+| `getElapsedSince(timestamp)` | A real-time anchor for an elapsed time: real now minus the minutes since the | 604 |
+| `getWaitingMinutes(appointment)` | How long a checked-in participant has been waiting, in whole minutes | 620 |
+| `getWaitingSince(appointment)` | A real-time anchor for the waiting figure (see getElapsedSince). | 630 |
+| `formatWaitingTime(totalMinutes)` | Format an elapsed time, such as a wait or time since screening started, as | 639 |
 
 ### participants.js
 
@@ -598,7 +598,8 @@ Seeded random functions for stable prototype data. Results are stable per page U
 | `randomInt(min, max, [name], [seed])` | Generate a random integer in a range | 162 |
 | `randomWeighted(weights, [name], [seed])` | Use weighted selection with consistent results | 181 |
 | `seededFaker([name], [seed])` | Create a seeded faker instance with consistent results | 224 |
-| `resetCallSequence()` | Reset the per-render call sequence counter — call once per page load (via middleware) | 256 |
+| `createSeededRandom(seed)` | Make a seeded random number generator: a drop-in for Math.random that gives the same sequence for the same seed. — e.g. `const bookingRandom = createSeededRandom('rubie-day0-clinic1')` | 256 |
+| `resetCallSequence()` | Reset the per-render call sequence counter — call once per page load (via middleware) | 284 |
 
 ### urls.js
 

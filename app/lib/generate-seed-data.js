@@ -8,6 +8,8 @@ const fs = require('fs')
 const path = require('path')
 const config = require('../config')
 const weighted = require('weighted')
+const { faker } = require('@faker-js/faker')
+const { createSeededRandom } = require('./utils/random')
 
 const { generateParticipant } = require('./generators/participant-generator')
 const { generateClinicsForBSU } = require('./generators/clinic-generator')
@@ -31,6 +33,12 @@ const {
 } = require('./generators/reading-generator')
 const { getSeedDataProfile } = require('./generators/seed-profiles')
 const {
+  normaliseGenerationOptions,
+  applyGenerationRates,
+  getTodaysClinicState,
+  getClinicTimeToday
+} = require('./generators/generation-options')
+const {
   OTHER_REASON,
   BILATERAL_MASTECTOMY,
   PERMANENT_EXCLUSION,
@@ -51,6 +59,16 @@ const users = require('../data/users')
 
 // Hardcoded scenarios for user research
 const testScenarios = require('../data/test-scenarios')
+
+// The generators use Math.random (directly and through the weighted library)
+// and the shared faker instance. Seeding both at the start of each stage of
+// generation makes the result repeatable, and stops a change in one stage
+// reshuffling the stages after it. Seeds are built from day offsets rather
+// than dates, so the same seed gives the same data on any day.
+const seedRandomness = (...seedParts) => {
+  Math.random = createSeededRandom(seedParts.join('-'))
+  faker.seed(Math.floor(Math.random() * 4294967296))
+}
 
 // Make sure at least one appointment shows the bilateral mastectomy outcome,
 // where no images were needed and the participant is permanently excluded
@@ -156,8 +174,12 @@ const generateClinicsForDay = (
   usedParticipantsInPeriod,
   indices,
   testScenarioParticipantIds = new Set(),
-  seedDataProfile
+  seedDataProfile,
+  generationOptions,
+  todaysClinicOffset = 0
 ) => {
+  const { seed, clinicTime, maxPeoplePerSlot, sessionTimes } = generationOptions
+  const clinicNow = getClinicTimeToday(clinicTime)
   const clinics = []
   const appointments = []
   const episodes = []
@@ -185,6 +207,17 @@ const generateClinicsForDay = (
 
   // Check if this is today - we want one in-progress appointment for today only
   const isToday = dayjs(date).isSame(dayjs(), 'day')
+  const dayOffset = dayjs(date)
+    .startOf('day')
+    .diff(dayjs().startOf('day'), 'day')
+
+  seedRandomness(seed, unit.id, `day${dayOffset}`)
+
+  // Participants made during booking (when the pool runs out, or for a
+  // particular case) get their own seed, so they are the same whatever was
+  // generated before them
+  const seedForExtraParticipant = (label) =>
+    seedRandomness(seed, unit.id, `day${dayOffset}`, label)
 
   const testScenariosForDay = testScenarios.filter((scenario) => {
     const targetDate = dayjs()
@@ -200,7 +233,34 @@ const generateClinicsForDay = (
   // Generate clinics for this day
   const newClinics = generateClinicsForBSU({
     date: date.toDate(),
-    breastScreeningUnit: unit
+    breastScreeningUnit: unit,
+    maxPeoplePerSlot,
+    sessionTimes
+  })
+
+  // A clinic is generated as if the clock is just after it ended when it is
+  // finished
+  const getJustAfterClinicEnds = (clinic) => {
+    const lastSlot = clinic.slots.at(-1)
+    return dayjs(lastSlot.dateTime).add(lastSlot.duration + 15, 'minute')
+  }
+
+  // Today's clinics can each be set to 'not-started', where everyone is still
+  // scheduled, or 'finished', ready to close. An 'as-now' clinic that has
+  // ended by the clinic time is finished too. Other days follow the clinic
+  // time as usual.
+  const clinicStates = newClinics.map((clinic, clinicIndex) => {
+    if (!isToday) {
+      return 'as-now'
+    }
+    const state = getTodaysClinicState(
+      generationOptions,
+      todaysClinicOffset + clinicIndex
+    )
+    return state === 'as-now' &&
+      !getJustAfterClinicEnds(clinic).isAfter(clinicNow)
+      ? 'finished'
+      : state
   })
 
   // Staff each clinic with a small team of two or three mammographers, so its
@@ -219,10 +279,78 @@ const generateClinicsForDay = (
   // Track if we've created an in-progress appointment for today
   let hasCreatedInProgressAppointment = false
 
-  // For test scenarios, only use first clinic of the day
-  if (testScenariosForDay.length > 0 && newClinics.length > 0) {
-    const firstClinic = newClinics[0]
+  // Test scenario times are written for a clinic starting at 09:00 with the
+  // clock at 10:30, so they go in the first clinic that is 'as-now' and has
+  // been running at least that long, and don't fit a clinic that is still to
+  // come or has ended. If there isn't one, or they are turned off, they are
+  // left out.
+  const minutesIntoDay = (time) => time.hour() * 60 + time.minute()
+  const clockTimeToMinutes = (clockTime) => {
+    const [hours, minutes] = clockTime.split(':').map(Number)
+    return hours * 60 + minutes
+  }
+  const testScenarioClinicStartMinutes = 9 * 60
+  const testScenarioClockMinutes = 10 * 60 + 30
+  const testScenarioTimes = testScenariosForDay
+    .flatMap(({ participant }) => {
+      const { approximateTime, checkInTime, screenedAt } =
+        participant.config.scheduling
+      return [approximateTime, checkInTime, screenedAt]
+    })
+    .filter(Boolean)
+    .map(clockTimeToMinutes)
+  const earliestTestScenarioMinutes = Math.min(
+    ...testScenarioTimes,
+    testScenarioClinicStartMinutes
+  )
+  const latestTestScenarioMinutes = Math.max(
+    ...testScenarioTimes,
+    testScenarioClockMinutes
+  )
 
+  // The scenario times move with the clinic time, but no later than fits in
+  // the clinic's last slot and no earlier than the clinic starts. Null if
+  // they can't fit the clinic.
+  const getTestScenarioTimeShift = (clinic) => {
+    const latestShift = Math.min(
+      minutesIntoDay(clinicNow) - testScenarioClockMinutes,
+      minutesIntoDay(dayjs(clinic.slots.at(-1).dateTime)) -
+        latestTestScenarioMinutes
+    )
+    const earliestShift =
+      minutesIntoDay(dayjs(clinic.slots[0].dateTime)) -
+      earliestTestScenarioMinutes
+    return latestShift >= earliestShift ? latestShift : null
+  }
+  const testScenarioClinic = generationOptions.includeTestParticipants
+    ? newClinics.find(
+        (clinic, clinicIndex) =>
+          clinicStates[clinicIndex] === 'as-now' &&
+          clinic.slots.length > 0 &&
+          getTestScenarioTimeShift(clinic) !== null
+      )
+    : null
+  const testScenarioTimeShift = testScenarioClinic
+    ? getTestScenarioTimeShift(testScenarioClinic)
+    : 0
+  const shiftTestScenarioTime = (clockTime) => {
+    if (!clockTime) {
+      return clockTime
+    }
+    return dayjs()
+      .startOf('day')
+      .add(clockTimeToMinutes(clockTime) + testScenarioTimeShift, 'minute')
+      .format('H:mm')
+  }
+
+  if (testScenariosForDay.length > 0 && testScenarioClinic) {
+    // Moved times can bring two test participants to the same slot, so each
+    // goes in the nearest slot that still has room
+    const testBookingsBySlot = new Map()
+    const slotsWithRoom = () =>
+      testScenarioClinic.slots.filter(
+        (slot) => (testBookingsBySlot.get(slot.id) || 0) < slot.capacity
+      )
     testScenariosForDay.forEach((scenario) => {
       const participant = participants.find(
         (p) => p.id === scenario.participant.id
@@ -231,10 +359,14 @@ const generateClinicsForDay = (
 
       const slot =
         scenario.participant.config.scheduling.slotIndex !== undefined
-          ? firstClinic.slots[scenario.participant.config.scheduling.slotIndex]
+          ? testScenarioClinic.slots[
+              scenario.participant.config.scheduling.slotIndex
+            ]
           : findNearestSlot(
-              firstClinic.slots,
-              scenario.participant.config.scheduling.approximateTime
+              slotsWithRoom(),
+              shiftTestScenarioTime(
+                scenario.participant.config.scheduling.approximateTime
+              )
             )
 
       if (!slot) {
@@ -243,21 +375,27 @@ const generateClinicsForDay = (
         )
         return
       }
+      testBookingsBySlot.set(
+        slot.id,
+        (testBookingsBySlot.get(slot.id) || 0) + 1
+      )
 
       const scheduling = scenario.participant.config.scheduling
       addAppointmentToNewEpisode(participant, {
         slot,
         participant,
-        clinic: firstClinic,
+        clinic: testScenarioClinic,
         id: scenario?.participant?.config?.appointmentId,
-        outcomeWeights: config.screening.outcomes[firstClinic.clinicType],
+        outcomeWeights:
+          config.screening.outcomes[testScenarioClinic.clinicType],
         forceStatus: scheduling.status,
-        checkInTime: scheduling.checkInTime,
-        screenedAt: scheduling.screenedAt,
-        mammographers: mammographersByClinic.get(firstClinic.id),
+        checkInTime: shiftTestScenarioTime(scheduling.checkInTime),
+        screenedAt: shiftTestScenarioTime(scheduling.screenedAt),
+        mammographers: mammographersByClinic.get(testScenarioClinic.id),
         specialAppointmentOverride:
           scenario?.participant?.config?.specialAppointment,
-        seedDataProfile
+        seedDataProfile,
+        clinicTime
       })
 
       usedParticipantsInPeriod.add(participant.id)
@@ -265,29 +403,109 @@ const generateClinicsForDay = (
   }
 
   // Handle regular clinic slot allocation for all clinics
-  newClinics.forEach((clinic) => {
+  newClinics.forEach((clinic, clinicIndex) => {
     const episodesBefore = episodes.length
-    const availableFinalInviteSlots =
-      clinic.clinicType === 'screening'
-        ? clinic.slots.filter((slot) => {
-            const bookedCount = appointments.filter(
-              (appointment) => appointment.slotId === slot.id
-            ).length
-            return bookedCount < slot.capacity
-          })
-        : []
+    const clinicState = clinicStates[clinicIndex]
+    const notStarted = clinicState === 'not-started'
+
+    const justAfterClinicEnds = getJustAfterClinicEnds(clinic)
+    const thisClinicNow =
+      clinicState === 'finished' && justAfterClinicEnds.isAfter(clinicNow)
+        ? justAfterClinicEnds
+        : clinicNow
+    const thisClinicTime = thisClinicNow.format('HH:mm')
+
+    // Who is booked into which slot comes from the clinic's own random
+    // sequence, so settings that change statuses or other details don't
+    // change the people booked or their order
+    const bookingRandom = createSeededRandom(
+      [
+        seed,
+        unit.id,
+        `day${dayOffset}`,
+        `clinic${clinicIndex}`,
+        'booking'
+      ].join('-')
+    )
+    seedRandomness(seed, unit.id, `day${dayOffset}`, `clinic${clinicIndex}`)
+
+    // Test participants are already booked. They take the place of the
+    // regular bookings in their slots, rather than changing which slots are
+    // booked, so including or moving them changes nothing else.
+    const testParticipantCountBySlot = new Map()
+    appointments
+      .filter((appointment) => appointment.clinicId === clinic.id)
+      .forEach((appointment) => {
+        testParticipantCountBySlot.set(
+          appointment.slotId,
+          (testParticipantCountBySlot.get(appointment.slotId) || 0) + 1
+        )
+      })
+
     const reserveCandidates =
-      availableFinalInviteSlots.length > 1
-        ? availableFinalInviteSlots.slice(1)
-        : availableFinalInviteSlots
+      clinic.clinicType === 'screening' ? clinic.slots.slice(1) : []
     const reservedFinalInviteSlot = reserveCandidates.length
-      ? reserveCandidates[Math.floor(Math.random() * reserveCandidates.length)]
+      ? reserveCandidates[
+          Math.floor(bookingRandom() * reserveCandidates.length)
+        ]
       : null
 
     const remainingSlots = clinic.slots
-      .filter(() => Math.random() < config.generation.bookingProbability)
+      .filter(() => bookingRandom() < config.generation.bookingProbability)
       .filter((slot) => slot.id !== reservedFinalInviteSlot?.id)
-      .filter((slot) => !appointments.some((e) => e.slotId === slot.id))
+
+    // Heavier overbooking: some of today's screening slots already take 2
+    // people. With a higher maximum, each of those being booked takes from 2
+    // up to the maximum, and one of them takes the maximum. Picked from the
+    // slots that will be booked, so they are always filled, with their own
+    // random sequence so the choice doesn't change anything else.
+    const overbookedSlots = remainingSlots.filter((slot) => slot.capacity > 1)
+    if (isToday && maxPeoplePerSlot > 2 && overbookedSlots.length) {
+      const overbookingRandom = createSeededRandom(
+        [
+          seed,
+          unit.id,
+          `day${dayOffset}`,
+          `clinic${clinicIndex}`,
+          'overbooking'
+        ].join('-')
+      )
+      overbookedSlots.forEach((slot) => {
+        slot.capacity =
+          2 + Math.floor(overbookingRandom() * (maxPeoplePerSlot - 1))
+      })
+      overbookedSlots[
+        Math.floor(overbookingRandom() * overbookedSlots.length)
+      ].capacity = maxPeoplePerSlot
+    }
+
+    // Today's screening clinics that have started each have one paused
+    // appointment, to show claiming an appointment someone else paused. It's
+    // one of the regular bookings with a slot that is already due, so it
+    // changes a status rather than who is booked. Not the first booking, as
+    // that may be the in-progress one.
+    const pausedSlotCandidates =
+      isToday && clinic.clinicType === 'screening' && !notStarted
+        ? remainingSlots
+            .slice(1)
+            .filter(
+              (slot) =>
+                !testParticipantCountBySlot.has(slot.id) &&
+                dayjs(slot.dateTime).isBefore(
+                  thisClinicNow.subtract(15, 'minute')
+                )
+            )
+        : []
+    const pausedRandom = createSeededRandom(
+      [seed, unit.id, `day${dayOffset}`, `clinic${clinicIndex}`, 'paused'].join(
+        '-'
+      )
+    )
+    const pausedSlot = pausedSlotCandidates.length
+      ? pausedSlotCandidates[
+          Math.floor(pausedRandom() * pausedSlotCandidates.length)
+        ]
+      : null
 
     remainingSlots.forEach((slot) => {
       // Pick risk level based on clinic's supported levels
@@ -296,39 +514,59 @@ const generateClinicsForDay = (
       const selectedRiskLevel = weighted.select(
         Object.fromEntries(
           availableRiskLevels.map((level) => [level, riskLevels[level].weight])
-        )
+        ),
+        { rand: bookingRandom }
       )
 
-      // Get available participants of selected risk level
-      // EXCLUDE test scenario participants from random selection
+      // Get available participants of selected risk level, leaving out test
+      // scenario participants. Today's pool is split between today's
+      // clinics, so overbooking one clinic doesn't change who is booked in
+      // the others.
       const availableParticipants = indices.riskLevelIndex[
         selectedRiskLevel
       ].filter(
-        (participant) =>
+        (participant, poolIndex) =>
           !usedParticipantsInPeriod.has(participant.id) &&
-          !testScenarioParticipantIds.has(participant.id)
+          !testScenarioParticipantIds.has(participant.id) &&
+          (!isToday || poolIndex % newClinics.length === clinicIndex)
       )
 
-      if (availableParticipants.length === 0) {
-        const newParticipant = generateParticipant({
-          ethnicities,
-          breastScreeningUnits: [unit],
-          riskLevel: selectedRiskLevel
-        })
-        participants.push(newParticipant)
-        availableParticipants.push(newParticipant)
-      }
+      // Places in this slot already taken by test participants
+      const testParticipantCount = testParticipantCountBySlot.get(slot.id) || 0
 
       for (let i = 0; i < slot.capacity; i++) {
-        if (availableParticipants.length === 0) break
+        if (availableParticipants.length === 0) {
+          seedForExtraParticipant(`clinic${clinicIndex}-${slot.id}-${i}`)
+          availableParticipants.push(
+            generateParticipant({
+              ethnicities,
+              breastScreeningUnits: [unit],
+              riskLevel: selectedRiskLevel
+            })
+          )
+          participants.push(availableParticipants.at(-1))
+        }
         const randomIndex = Math.floor(
-          Math.random() * availableParticipants.length
+          bookingRandom() * availableParticipants.length
         )
         const participant = availableParticipants[randomIndex]
+        usedParticipantsInPeriod.add(participant.id)
+        availableParticipants.splice(randomIndex, 1)
 
-        // For today, create one in-progress appointment (first participant in first available slot)
+        // Still picked, so the picks after it are the same, but a test
+        // participant has this place
+        if (i >= slot.capacity - testParticipantCount) continue
+
+        // For today, create one in-progress appointment (first participant
+        // in the first available slot of a clinic that has started)
+        const isPaused = slot === pausedSlot && i === 0
         const shouldBeInProgress =
-          isToday && !hasCreatedInProgressAppointment && i === 0
+          isToday &&
+          clinicState === 'as-now' &&
+          !hasCreatedInProgressAppointment &&
+          !isPaused &&
+          i === 0 &&
+          dayjs(slot.dateTime).isBefore(clinicNow)
 
         addAppointmentToNewEpisode(participant, {
           slot,
@@ -336,8 +574,11 @@ const generateClinicsForDay = (
           clinic,
           outcomeWeights: config.screening.outcomes[clinic.clinicType],
           forceInProgress: shouldBeInProgress,
+          forceStatus: isPaused ? 'paused' : undefined,
           mammographers: mammographersByClinic.get(clinic.id),
-          seedDataProfile
+          seedDataProfile,
+          clinicTime: thisClinicTime,
+          clinicState
         })
 
         if (shouldBeInProgress) {
@@ -346,9 +587,6 @@ const generateClinicsForDay = (
             `Created in-progress appointment for participant ${participant.demographicInformation.firstName} ${participant.demographicInformation.lastName}`
           )
         }
-
-        usedParticipantsInPeriod.add(participant.id)
-        availableParticipants.splice(randomIndex, 1)
       }
     })
 
@@ -367,7 +605,7 @@ const generateClinicsForDay = (
       })
       const firstTimeCount = Math.min(
         youngestFirst.length,
-        Math.random() < 0.5 ? 1 : 2
+        bookingRandom() < 0.5 ? 1 : 2
       )
       youngestFirst.slice(0, firstTimeCount).forEach((episode) => {
         episode.isFirstScreening = true
@@ -403,11 +641,15 @@ const generateClinicsForDay = (
 
       if (lastScreeningEpisode) {
         lastScreeningEpisode.isLastScreening = true
-      } else if (!reservedFinalInviteSlot) {
+      } else if (
+        !reservedFinalInviteSlot ||
+        testParticipantCountBySlot.has(reservedFinalInviteSlot.id)
+      ) {
         console.warn(
           `No free slot for a final screening invite in clinic ${clinic.id}, so it has none`
         )
       } else {
+        seedForExtraParticipant(`clinic${clinicIndex}-final-invite`)
         const finalInviteParticipant = generateParticipant({
           ethnicities,
           breastScreeningUnits: [unit],
@@ -427,7 +669,9 @@ const generateClinicsForDay = (
             clinic,
             outcomeWeights: config.screening.outcomes[clinic.clinicType],
             mammographers: mammographersByClinic.get(clinic.id),
-            seedDataProfile
+            seedDataProfile,
+            clinicTime: thisClinicTime,
+            clinicState
           }
         )
         const finalInviteEpisode = episodes.find(
@@ -440,89 +684,19 @@ const generateClinicsForDay = (
       }
     }
 
-    // Today's screening clinics each get one paused appointment, to show
-    // claiming an appointment someone else paused. Made before the order of
-    // screening is assigned, as it was started too.
-    if (isToday && clinic.clinicType === 'screening') {
-      // An unused slot that is already due, so the participant could have
-      // been started and paused by now
-      const usedSlotIds = new Set(appointments.map((a) => a.slotId))
-      const [simulatedHours, simulatedMinutes] =
-        config.clinics.simulatedTime.split(':')
-      const simulatedNow = dayjs()
-        .hour(parseInt(simulatedHours, 10))
-        .minute(parseInt(simulatedMinutes, 10))
-      const dueSlots = clinic.slots.filter(
-        (slot) =>
-          !usedSlotIds.has(slot.id) &&
-          dayjs(slot.dateTime).isBefore(simulatedNow.subtract(15, 'minute'))
+    const hasSlotDue = clinic.slots.some((slot) =>
+      dayjs(slot.dateTime).isBefore(thisClinicNow.subtract(15, 'minute'))
+    )
+    if (
+      isToday &&
+      clinic.clinicType === 'screening' &&
+      !notStarted &&
+      hasSlotDue &&
+      !pausedSlot
+    ) {
+      console.warn(
+        `No booked slot due for a paused appointment in clinic ${clinic.id}, so it has none`
       )
-      const unusedSlot = dueSlots.length
-        ? dueSlots[Math.floor(Math.random() * dueSlots.length)]
-        : null
-
-      if (!unusedSlot) {
-        console.warn(
-          `No free slot for a paused appointment in clinic ${clinic.id}, so it has none`
-        )
-      } else {
-        // Get or create a participant for the paused appointment
-        const availableRiskLevels = clinic.riskLevels
-        const selectedRiskLevel = weighted.select(
-          Object.fromEntries(
-            availableRiskLevels.map((level) => [
-              level,
-              riskLevels[level].weight
-            ])
-          )
-        )
-
-        let pausedParticipant = indices.riskLevelIndex[selectedRiskLevel].find(
-          (participant) =>
-            !usedParticipantsInPeriod.has(participant.id) &&
-            !testScenarioParticipantIds.has(participant.id)
-        )
-
-        if (!pausedParticipant) {
-          pausedParticipant = generateParticipant({
-            ethnicities,
-            breastScreeningUnits: [unit],
-            riskLevel: selectedRiskLevel
-          })
-          participants.push(pausedParticipant)
-        }
-
-        // Create episode for paused appointment
-        const pausedEpisode = generateEpisode({
-          participant: pausedParticipant,
-          type: getCurrentRiskLevel(
-            pausedParticipant,
-            dayjs(clinic.date).toDate()
-          ),
-          appointmentDate: unusedSlot.dateTime
-        })
-
-        // Create the paused appointment
-        const pausedAppointment = generateAppointment({
-          slot: unusedSlot,
-          participant: pausedParticipant,
-          clinic,
-          episodeId: pausedEpisode.id,
-          outcomeWeights: config.screening.outcomes[clinic.clinicType],
-          forceStatus: 'paused',
-          mammographers: mammographersByClinic.get(clinic.id),
-          seedDataProfile
-        })
-
-        pausedEpisode.appointmentIds.push(pausedAppointment.id)
-        episodes.push(pausedEpisode)
-        appointments.push(pausedAppointment)
-        usedParticipantsInPeriod.add(pausedParticipant.id)
-
-        console.log(
-          `Created paused appointment for participant ${pausedParticipant.demographicInformation.firstName} ${pausedParticipant.demographicInformation.lastName}`
-        )
-      }
     }
 
     const screenedAppointments = getAppointmentsInCompletionOrder(
@@ -636,6 +810,7 @@ const generateHistoricEpisodesForParticipants = (
  * @param {Array} options.participants - All participants
  * @param {Array} options.users - Users who can read
  * @param {object} options.seedDataProfile - Active seed profile
+ * @param {string} options.clinicTime - Clinic time the data is generated for
  * @returns {object | null} The re-screen appointment, or null if no case was found
  */
 const seedTechnicalRecallRescreen = ({
@@ -644,7 +819,8 @@ const seedTechnicalRecallRescreen = ({
   clinics,
   participants,
   users,
-  seedDataProfile
+  seedDataProfile,
+  clinicTime
 }) => {
   const participantsById = new Map(
     participants.map((participant) => [participant.id, participant])
@@ -779,7 +955,8 @@ const seedTechnicalRecallRescreen = ({
     episodeId: episode.id,
     outcomeWeights: config.screening.outcomes[clinic.clinicType],
     forceStatus: 'scheduled',
-    seedDataProfile
+    seedDataProfile,
+    clinicTime
   })
 
   episode.appointmentIds.push(rescreenAppointment.id)
@@ -793,8 +970,27 @@ const seedTechnicalRecallRescreen = ({
 }
 
 const generateData = async (options = {}) => {
-  const selectedSeedDataProfile =
-    options.seedDataProfileObject || getSeedDataProfile(options.seedDataProfile)
+  // Seeding replaces Math.random and seeds faker, so put both back afterwards:
+  // ids made while the prototype is used should stay random
+  const originalRandom = Math.random
+  try {
+    return await generateSeededData(options)
+  } finally {
+    Math.random = originalRandom
+    faker.seed()
+  }
+}
+
+const generateSeededData = async (options = {}) => {
+  const generationOptions = normaliseGenerationOptions(
+    options.generationOptions
+  )
+  const { seed, clinicTime } = generationOptions
+  const selectedSeedDataProfile = applyGenerationRates(
+    options.seedDataProfileObject ||
+      getSeedDataProfile(options.seedDataProfile),
+    generationOptions
+  )
 
   if (!fs.existsSync(config.paths.generatedData)) {
     fs.mkdirSync(config.paths.generatedData, { recursive: true })
@@ -803,6 +999,8 @@ const generateData = async (options = {}) => {
   console.log(
     `Using seed data profile: ${selectedSeedDataProfile.label.toLowerCase()}`
   )
+
+  seedRandomness(seed, 'participants')
 
   // Create test participants first, using generateParticipant but with overrides
   console.log('Generating test scenario participants...')
@@ -841,6 +1039,10 @@ const generateData = async (options = {}) => {
     config.clinics.daysToGenerate
   )
 
+  // Today's clinics are numbered across every unit, for the per-clinic
+  // settings
+  let todaysClinicCount = 0
+
   // Generate all data in batches per BSU
   const allData = breastScreeningUnits.map((unit) => {
     console.log(`Generating data for ${unit.name}...`)
@@ -850,17 +1052,34 @@ const generateData = async (options = {}) => {
 
     const indices = createParticipantIndices(participants, dates[0])
 
-    const daysData = dates.map((date) =>
-      generateClinicsForDay(
+    // Today is generated last. Its settings change who is booked today, and
+    // this way that can't change who is left for the other days.
+    const generationOrder = [
+      ...dates.filter((date) => !date.isSame(today, 'day')),
+      ...dates.filter((date) => date.isSame(today, 'day'))
+    ]
+
+    const dayDataByDate = new Map()
+    generationOrder.forEach((date) => {
+      const dayData = generateClinicsForDay(
         date,
         participants,
         unit,
         usedParticipantsInPeriod,
         indices,
         testScenarioParticipantIds,
-        selectedSeedDataProfile
+        selectedSeedDataProfile,
+        generationOptions,
+        todaysClinicCount
       )
-    )
+
+      if (date.isSame(today, 'day')) {
+        todaysClinicCount += dayData.clinics.length
+      }
+
+      dayDataByDate.set(date, dayData)
+    })
+    const daysData = dates.map((date) => dayDataByDate.get(date))
 
     return {
       clinics: [].concat(...daysData.map((day) => day.clinics)),
@@ -876,6 +1095,7 @@ const generateData = async (options = {}) => {
   const allEpisodes = [].concat(...allData.map((d) => d.episodes))
   const allNewParticipants = [].concat(...allData.map((d) => d.newParticipants))
 
+  seedRandomness(seed, 'after-clinics')
   ensurePermanentExclusionExample(allAppointments)
 
   // Combine initial and new participants
@@ -908,6 +1128,7 @@ const generateData = async (options = {}) => {
   })
 
   console.log('Generating sample reading data...')
+  seedRandomness(seed, 'reading')
   generateReadingData(
     sortedAppointments,
     users,
@@ -918,6 +1139,7 @@ const generateData = async (options = {}) => {
   // Episodes: settle the stage now that reading data exists, add the seeded
   // multi-appointment (technical recall) case, then the summary-level past rounds
   console.log('Finalising episodes...')
+  seedRandomness(seed, 'episodes')
 
   allEpisodes.forEach((episode) => {
     finaliseEpisodeStage(episode, episodeAppointmentsFor(episode), clinicsById)
@@ -929,7 +1151,8 @@ const generateData = async (options = {}) => {
     clinics: allClinics,
     participants: finalParticipants,
     users,
-    seedDataProfile: selectedSeedDataProfile
+    seedDataProfile: selectedSeedDataProfile,
+    clinicTime
   })
   if (rescreenAppointment) {
     sortedAppointments.push(rescreenAppointment)
@@ -973,12 +1196,14 @@ const generateData = async (options = {}) => {
   }
 
   console.log('Generating issues...')
+  seedRandomness(seed, 'issues')
   const issues = generateIssues({
     episodes: allEpisodes,
     appointments: sortedAppointments,
     clinics: allClinics,
     participants: finalParticipants,
-    users
+    users,
+    clinicTime
   })
 
   const issueProblems = checkIssues(issues, {
@@ -1017,6 +1242,10 @@ const generateData = async (options = {}) => {
   writeData('issues.json', { generatedAt, issues })
   writeData('generation-info.json', {
     generatedAt,
+    seed,
+    // The simulated clock starts from this (see getSimulatedNow)
+    clinicTime,
+    options: generationOptions,
     seedDataProfile: selectedSeedDataProfile.key,
     stats: {
       participants: finalParticipants.length,

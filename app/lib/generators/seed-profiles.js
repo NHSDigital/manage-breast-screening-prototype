@@ -66,6 +66,9 @@ const SEED_DATA_PROFILE_DEFAULTS = {
   specialAppointment: {
     probability: 0.04
   },
+  appointmentNotes: {
+    probability: 0.2
+  },
   previousMammograms: {
     rate: 0.02
   },

@@ -60,26 +60,17 @@ const NOTE_CATEGORIES = {
 /**
  * Generate an appointment note for an appointment
  *
+ * The note is chosen whether or not it is kept, so changing the rate doesn't
+ * change the random choices made after it.
+ *
  * @param {object} options - Generation options
- * @param {boolean} options.isScheduled - Whether the appointment is scheduled (not yet happened)
- * @param {boolean} options.isCompleted - Whether the appointment is completed
+ * @param {number} [options.probability] - Probability of a note
  * @returns {string | null} Appointment note or null if no note should be generated
  */
 const generateAppointmentNote = (options = {}) => {
-  const { isScheduled = false, isCompleted = false } = options
+  const { probability = 0.2 } = options
 
-  // Determine probability based on appointment status
-  let probability = 0
-  if (isScheduled) {
-    probability = 0.2 // 20% of scheduled appointments have notes
-  } else if (isCompleted) {
-    probability = 0.2 // 20% of completed appointments have notes
-  }
-
-  // Check if this appointment should have a note
-  if (Math.random() > probability) {
-    return null
-  }
+  const hasNote = Math.random() < probability
 
   // Build weights object for category selection
   const categoryWeights = {}
@@ -94,7 +85,7 @@ const generateAppointmentNote = (options = {}) => {
   // Select a random note from that category
   const note = faker.helpers.arrayElement(categoryConfig.notes)
 
-  return note
+  return hasNote ? note : null
 }
 
 module.exports = {

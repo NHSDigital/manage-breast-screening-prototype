@@ -20,6 +20,9 @@ const {
   SEED_DATA_PROFILES,
   createSeedProfilesState
 } = require('../lib/generators/seed-profiles')
+const {
+  GENERATION_SETTINGS_DEFAULTS
+} = require('../lib/generators/generation-options')
 
 // Check if generated data folder exists and create if needed
 const generatedDataPath = path.join(__dirname, 'generated')
@@ -92,6 +95,8 @@ const defaultSettings = {
     ...createSeedProfilesState(),
     selectedKey: generationInfo.seedDataProfile
   },
+  // Seed and clinic options for regenerating data (the Clinics section)
+  generation: _.cloneDeep(GENERATION_SETTINGS_DEFAULTS),
   appointment: {
     confirmIdentityOnCheckIn: 'true',
     manualImageCollection: 'false',
