@@ -8,6 +8,8 @@ const fs = require('fs')
 const path = require('path')
 const config = require('../config')
 const weighted = require('weighted')
+const { faker } = require('@faker-js/faker')
+const { createSeededRandom } = require('./utils/random')
 
 const { generateParticipant } = require('./generators/participant-generator')
 const { generateClinicsForBSU } = require('./generators/clinic-generator')
@@ -51,6 +53,16 @@ const users = require('../data/users')
 
 // Hardcoded scenarios for user research
 const testScenarios = require('../data/test-scenarios')
+
+// The generators use Math.random (directly and through the weighted library)
+// and the shared faker instance. Seeding both at the start of each stage of
+// generation makes the result repeatable, and stops a change in one stage
+// reshuffling the stages after it. Seeds are built from day offsets rather
+// than dates, so the same seed gives the same data on any day.
+const seedRandomness = (...seedParts) => {
+  Math.random = createSeededRandom(seedParts.join('-'))
+  faker.seed(Math.floor(Math.random() * 4294967296))
+}
 
 // Make sure at least one appointment shows the bilateral mastectomy outcome,
 // where no images were needed and the participant is permanently excluded
@@ -156,7 +168,8 @@ const generateClinicsForDay = (
   usedParticipantsInPeriod,
   indices,
   testScenarioParticipantIds = new Set(),
-  seedDataProfile
+  seedDataProfile,
+  seed
 ) => {
   const clinics = []
   const appointments = []
@@ -185,6 +198,17 @@ const generateClinicsForDay = (
 
   // Check if this is today - we want one in-progress appointment for today only
   const isToday = dayjs(date).isSame(dayjs(), 'day')
+  const dayOffset = dayjs(date)
+    .startOf('day')
+    .diff(dayjs().startOf('day'), 'day')
+
+  seedRandomness(seed, unit.id, `day${dayOffset}`)
+
+  // Participants made during booking (when the pool runs out, or for a
+  // particular case) get their own seed, so they are the same whatever was
+  // generated before them
+  const seedForExtraParticipant = (label) =>
+    seedRandomness(seed, unit.id, `day${dayOffset}`, label)
 
   const testScenariosForDay = testScenarios.filter((scenario) => {
     const targetDate = dayjs()
@@ -265,8 +289,23 @@ const generateClinicsForDay = (
   }
 
   // Handle regular clinic slot allocation for all clinics
-  newClinics.forEach((clinic) => {
+  newClinics.forEach((clinic, clinicIndex) => {
     const episodesBefore = episodes.length
+
+    // Who is booked into which slot comes from the clinic's own random
+    // sequence, so settings that change statuses or other details don't
+    // change the people booked or their order
+    const bookingRandom = createSeededRandom(
+      [
+        seed,
+        unit.id,
+        `day${dayOffset}`,
+        `clinic${clinicIndex}`,
+        'booking'
+      ].join('-')
+    )
+    seedRandomness(seed, unit.id, `day${dayOffset}`, `clinic${clinicIndex}`)
+
     const availableFinalInviteSlots =
       clinic.clinicType === 'screening'
         ? clinic.slots.filter((slot) => {
@@ -281,11 +320,13 @@ const generateClinicsForDay = (
         ? availableFinalInviteSlots.slice(1)
         : availableFinalInviteSlots
     const reservedFinalInviteSlot = reserveCandidates.length
-      ? reserveCandidates[Math.floor(Math.random() * reserveCandidates.length)]
+      ? reserveCandidates[
+          Math.floor(bookingRandom() * reserveCandidates.length)
+        ]
       : null
 
     const remainingSlots = clinic.slots
-      .filter(() => Math.random() < config.generation.bookingProbability)
+      .filter(() => bookingRandom() < config.generation.bookingProbability)
       .filter((slot) => slot.id !== reservedFinalInviteSlot?.id)
       .filter((slot) => !appointments.some((e) => e.slotId === slot.id))
 
@@ -296,7 +337,8 @@ const generateClinicsForDay = (
       const selectedRiskLevel = weighted.select(
         Object.fromEntries(
           availableRiskLevels.map((level) => [level, riskLevels[level].weight])
-        )
+        ),
+        { rand: bookingRandom }
       )
 
       // Get available participants of selected risk level
@@ -310,6 +352,7 @@ const generateClinicsForDay = (
       )
 
       if (availableParticipants.length === 0) {
+        seedForExtraParticipant(`clinic${clinicIndex}-${slot.id}`)
         const newParticipant = generateParticipant({
           ethnicities,
           breastScreeningUnits: [unit],
@@ -322,7 +365,7 @@ const generateClinicsForDay = (
       for (let i = 0; i < slot.capacity; i++) {
         if (availableParticipants.length === 0) break
         const randomIndex = Math.floor(
-          Math.random() * availableParticipants.length
+          bookingRandom() * availableParticipants.length
         )
         const participant = availableParticipants[randomIndex]
 
@@ -367,7 +410,7 @@ const generateClinicsForDay = (
       })
       const firstTimeCount = Math.min(
         youngestFirst.length,
-        Math.random() < 0.5 ? 1 : 2
+        bookingRandom() < 0.5 ? 1 : 2
       )
       youngestFirst.slice(0, firstTimeCount).forEach((episode) => {
         episode.isFirstScreening = true
@@ -408,6 +451,7 @@ const generateClinicsForDay = (
           `No free slot for a final screening invite in clinic ${clinic.id}, so it has none`
         )
       } else {
+        seedForExtraParticipant(`clinic${clinicIndex}-final-invite`)
         const finalInviteParticipant = generateParticipant({
           ethnicities,
           breastScreeningUnits: [unit],
@@ -466,7 +510,9 @@ const generateClinicsForDay = (
           `No free slot for a paused appointment in clinic ${clinic.id}, so it has none`
         )
       } else {
-        // Get or create a participant for the paused appointment
+        // A new participant rather than one from the pool, so whether there
+        // is a paused appointment doesn't change who is booked elsewhere
+        seedForExtraParticipant(`clinic${clinicIndex}-paused`)
         const availableRiskLevels = clinic.riskLevels
         const selectedRiskLevel = weighted.select(
           Object.fromEntries(
@@ -477,20 +523,12 @@ const generateClinicsForDay = (
           )
         )
 
-        let pausedParticipant = indices.riskLevelIndex[selectedRiskLevel].find(
-          (participant) =>
-            !usedParticipantsInPeriod.has(participant.id) &&
-            !testScenarioParticipantIds.has(participant.id)
-        )
-
-        if (!pausedParticipant) {
-          pausedParticipant = generateParticipant({
-            ethnicities,
-            breastScreeningUnits: [unit],
-            riskLevel: selectedRiskLevel
-          })
-          participants.push(pausedParticipant)
-        }
+        const pausedParticipant = generateParticipant({
+          ethnicities,
+          breastScreeningUnits: [unit],
+          riskLevel: selectedRiskLevel
+        })
+        participants.push(pausedParticipant)
 
         // Create episode for paused appointment
         const pausedEpisode = generateEpisode({
@@ -793,6 +831,18 @@ const seedTechnicalRecallRescreen = ({
 }
 
 const generateData = async (options = {}) => {
+  // Seeding replaces Math.random and seeds faker, so put both back afterwards:
+  // ids made while the prototype is used should stay random
+  const originalRandom = Math.random
+  try {
+    return await generateSeededData(options)
+  } finally {
+    Math.random = originalRandom
+    faker.seed()
+  }
+}
+
+const generateSeededData = async (options = {}) => {
   const selectedSeedDataProfile =
     options.seedDataProfileObject || getSeedDataProfile(options.seedDataProfile)
 
@@ -803,6 +853,9 @@ const generateData = async (options = {}) => {
   console.log(
     `Using seed data profile: ${selectedSeedDataProfile.label.toLowerCase()}`
   )
+
+  const seed = config.generation.seed
+  seedRandomness(seed, 'participants')
 
   // Create test participants first, using generateParticipant but with overrides
   console.log('Generating test scenario participants...')
@@ -858,7 +911,8 @@ const generateData = async (options = {}) => {
         usedParticipantsInPeriod,
         indices,
         testScenarioParticipantIds,
-        selectedSeedDataProfile
+        selectedSeedDataProfile,
+        seed
       )
     )
 
@@ -876,6 +930,7 @@ const generateData = async (options = {}) => {
   const allEpisodes = [].concat(...allData.map((d) => d.episodes))
   const allNewParticipants = [].concat(...allData.map((d) => d.newParticipants))
 
+  seedRandomness(seed, 'after-clinics')
   ensurePermanentExclusionExample(allAppointments)
 
   // Combine initial and new participants
@@ -908,6 +963,7 @@ const generateData = async (options = {}) => {
   })
 
   console.log('Generating sample reading data...')
+  seedRandomness(seed, 'reading')
   generateReadingData(
     sortedAppointments,
     users,
@@ -918,6 +974,7 @@ const generateData = async (options = {}) => {
   // Episodes: settle the stage now that reading data exists, add the seeded
   // multi-appointment (technical recall) case, then the summary-level past rounds
   console.log('Finalising episodes...')
+  seedRandomness(seed, 'episodes')
 
   allEpisodes.forEach((episode) => {
     finaliseEpisodeStage(episode, episodeAppointmentsFor(episode), clinicsById)
@@ -973,6 +1030,7 @@ const generateData = async (options = {}) => {
   }
 
   console.log('Generating issues...')
+  seedRandomness(seed, 'issues')
   const issues = generateIssues({
     episodes: allEpisodes,
     appointments: sortedAppointments,
@@ -1017,6 +1075,7 @@ const generateData = async (options = {}) => {
   writeData('issues.json', { generatedAt, issues })
   writeData('generation-info.json', {
     generatedAt,
+    seed,
     seedDataProfile: selectedSeedDataProfile.key,
     stats: {
       participants: finalParticipants.length,

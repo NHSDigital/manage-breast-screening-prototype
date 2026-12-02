@@ -63,6 +63,20 @@ generate-seed-data.js (main orchestrator)
 - Issues are generated last, from the finished episodes, and written to their own `issues.json`
 - Historic episodes are summary-level only — see `docs/data-conventions.md` for the episode data model
 
+### Seeded randomness
+
+Generation is repeatable: the same seed (`config.generation.seed`) gives the same participants, clinics, bookings and statuses every time, on any day. It is recorded in `generation-info.json`.
+
+Generators use `Math.random` and faker as normal. `generate-seed-data.js` seeds both with `seedRandomness()` at the start of each stage, and again for each day, each clinic and each participant made during booking, then puts the original `Math.random` back so ids made while the prototype is used stay random. Seeds are built from day offsets (`day0` is today), not dates, so the data moves with today.
+
+Who is booked into which slot comes from a separate sequence for each clinic (`bookingRandom`), so a setting that changes statuses, such as `config.clinics.simulatedTime`, does not change who is booked. Changing the generator code or other generation settings changes the result.
+
+To keep this working:
+- Use `Math.random` or faker, not other sources of randomness such as `crypto`
+- Compare times with the clinic time (`config.clinics.simulatedTime`), not the real time, so the result doesn't depend on when generation runs
+- Use `bookingRandom` for anything that decides who is booked into a slot
+- Make participants needed during booking with their own seed (`seedForExtraParticipant`) rather than taking them from the pool, so they don't change who is booked elsewhere
+
 ### Storage Locations
 
 **Participant level:**

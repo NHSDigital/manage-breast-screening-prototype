@@ -6,6 +6,7 @@
 // appointment today, and a few already resolved.
 
 const dayjs = require('dayjs')
+const config = require('../../config')
 const {
   buildIssue,
   getBreastScreeningUnitIdForEpisode,
@@ -240,14 +241,23 @@ const generateIssues = ({
 
   // One open issue raised by the mammographer during an appointment today,
   // falling back to the most recent screened appointment, on an episode with
-  // no issue yet
+  // no issue yet. Judged against the clinic time the appointments were
+  // generated for, not the real time, so the result doesn't depend on when
+  // generation runs.
+  const [simulatedHours, simulatedMinutes] =
+    config.clinics.simulatedTime.split(':')
+  const simulatedNow = dayjs()
+    .hour(parseInt(simulatedHours, 10))
+    .minute(parseInt(simulatedMinutes, 10))
+    .second(0)
+    .millisecond(0)
   const screenedAppointments = appointments
     .filter(
       (appointment) =>
         isCompleted(appointment) &&
         appointment.attribution?.startedBy &&
         !usedEpisodeIds.has(appointment.episodeId) &&
-        dayjs(appointment.timing.startTime).isBefore(dayjs())
+        dayjs(appointment.timing.startTime).isBefore(simulatedNow)
     )
     .sort((a, b) => new Date(b.timing.startTime) - new Date(a.timing.startTime))
   const appointmentToday =

@@ -253,6 +253,34 @@ const seededFaker = function (name, seed) {
   return localFaker
 }
 
+/**
+ * Make a seeded random number generator: a drop-in for Math.random that gives the same sequence for the same seed.
+ *
+ * Used to make seed data predictable. Long runs of numbers are evenly
+ * spread, unlike seededRandom above, which is only meant for a few picks per
+ * page.
+ *
+ * @param {string|number} seed - Any string or number
+ * @returns {Function} Returns a number from 0 up to (not including) 1
+ * @example
+ * const bookingRandom = createSeededRandom('rubie-day0-clinic1')
+ * bookingRandom() // Same number every time for this seed
+ */
+const createSeededRandom = (seed) => {
+  // Hash the seed to a 32-bit number (FNV-1a), then run mulberry32 from it
+  let state = 2166136261
+  for (const character of String(seed)) {
+    state = Math.imul(state ^ character.charCodeAt(0), 16777619)
+  }
+
+  return () => {
+    state = (state + 0x6d2b79f5) | 0
+    let result = Math.imul(state ^ (state >>> 15), 1 | state)
+    result = (result + Math.imul(result ^ (result >>> 7), 61 | result)) ^ result
+    return ((result ^ (result >>> 14)) >>> 0) / 4294967296
+  }
+}
+
 /** Reset the per-render call sequence counter — call once per page load (via middleware) */
 const resetCallSequence = () => {
   callSequence = {}
@@ -266,6 +294,7 @@ module.exports = {
   randomInt,
   randomWeighted,
   seededFaker,
+  createSeededRandom,
   resetCallSequence
 }
 
