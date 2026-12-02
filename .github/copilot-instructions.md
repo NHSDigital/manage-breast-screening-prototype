@@ -54,7 +54,7 @@ These are the mistakes that happen most. [docs/routing-and-forms.md](../docs/rou
 
 ## Coding standards
 
-- Modern JavaScript: `const`, arrow functions, template strings. No semicolons except in Sass. 2-space indentation. Allman style, with conditions on their own lines
+- Modern JavaScript: `const`, arrow functions, template strings. No semicolons except in Sass. 2-space indentation. Conditions on their own lines
 - Descriptive names in plain English: `index` not `i`, `button` not `btn`
 - Double quotes for strings in Nunjucks and HTML attributes; single quotes in JavaScript
 - First line of every JavaScript, Nunjucks and Sass file is a comment with its path, for example `// app/routes/clinics.js` or `{# app/views/clinics/index.html #}`
