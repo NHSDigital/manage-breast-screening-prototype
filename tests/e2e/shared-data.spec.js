@@ -131,7 +131,13 @@ test.describe('Shared data', () => {
     const notInRoom = await openBrowser(browser)
 
     try {
+      // Live updates only reach a browser once its event stream is open
+      const eventStream = mammographyRoom.page.waitForResponse(
+        (response) =>
+          response.url().includes('/shared-data/events') && response.ok()
+      )
       await mammographyRoom.page.goto(`${checkedInUrl}?room=research-1`)
+      await eventStream
       await otherRoom.page.goto(`${checkedInUrl}?room=research-2`)
       await notInRoom.page.goto(checkedInUrl)
       await expect(row(mammographyRoom.page)).toHaveCount(0)
@@ -195,7 +201,12 @@ test.describe('Shared data', () => {
 
     try {
       const otherPage = mammographyRoom.page
+      const eventStream = otherPage.waitForResponse(
+        (response) =>
+          response.url().includes('/shared-data/events') && response.ok()
+      )
       await otherPage.goto(`${appointmentUrl}?room=research-2`)
+      await eventStream
       const header = otherPage.locator('#appointment-header')
       const details = otherPage.locator('#appointment-details')
       const banner = otherPage.locator('[data-live-updates-shown]')

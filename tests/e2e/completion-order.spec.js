@@ -3,6 +3,9 @@
 const { test, expect } = require('./helpers/fixtures')
 const { findTodayAppointment, readCollection } = require('./helpers/seed-data')
 const { wasAttended, getCompletedTime } = require('../../app/lib/utils/status')
+const {
+  getAppointmentsInCompletionOrder
+} = require('../../app/lib/utils/clinics')
 
 test('a stopped appointment rescheduled before screening is numbered', async ({
   page
@@ -69,11 +72,9 @@ test('seeded completion numbers are consecutive and the list sorts by completion
     const clinicAppointments = appointments.filter(
       (item) => item.clinicId === clinicId
     )
-    const attended = clinicAppointments
-      .filter(wasAttended)
-      .sort(
-        (a, b) => new Date(getCompletedTime(a)) - new Date(getCompletedTime(b))
-      )
+    // Appointments can end in the same minute, and either order is right for
+    // those, so ties are broken by their number as the app does
+    const attended = getAppointmentsInCompletionOrder(clinicAppointments)
     expect(attended.map((item) => item.completionOrder)).toEqual(
       attended.map((item, index) => index + 1)
     )
