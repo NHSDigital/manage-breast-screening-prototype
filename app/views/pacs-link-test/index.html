@@ -287,6 +287,21 @@
       }) }}
     </div>
 
+    {# The connector is a page of ours in another window that opens links for
+       this one, so the viewer's tabs collect there. Needs JavaScript. #}
+    <div hidden data-pacs-connector>
+      <h3 class="nhsuk-heading-s nhsuk-u-margin-bottom-2">Connector</h3>
+      <p class="nhsuk-body-s nhsuk-u-margin-bottom-3" data-pacs-connector-status aria-live="polite">Not open</p>
+      {{ button({
+        text: "Open the connector",
+        type: "button",
+        classes: "nhsuk-button--secondary",
+        attributes: {
+          "data-pacs-open-connector": "true"
+        }
+      }) }}
+    </div>
+
     <ol class="nhsuk-list" id="pacs-links">
       {% for participant in launchRows %}
         <li class="nhsuk-u-margin-bottom-6" data-url="{{ participant.url }}" data-label="{{ participant.label }}"{% if participant.isDirect %} data-pacs-direct{% endif %}>
@@ -319,9 +334,17 @@
                 "data-pacs-open": "New tab"
               }
             }) }}
-            <button type="button" class="nhsuk-button nhsuk-button--secondary nhsuk-u-margin-bottom-2" data-pacs-open="Popup" hidden>Popup</button>
-            <button type="button" class="nhsuk-button nhsuk-button--secondary nhsuk-u-margin-bottom-2" data-pacs-open="Fetch" hidden>Fetch</button>
-            <button type="button" class="nhsuk-button nhsuk-button--secondary nhsuk-u-margin-bottom-2" data-pacs-open="Hidden iframe" hidden>Hidden iframe</button>
+            {% for style in ["Popup", "Fetch", "Hidden iframe", "Connector"] %}
+              {{ button({
+                text: style,
+                type: "button",
+                classes: "nhsuk-button--secondary nhsuk-u-margin-bottom-2",
+                attributes: {
+                  "data-pacs-open": style,
+                  "hidden": ""
+                }
+              }) }}
+            {% endfor %}
           </div>
         </li>
       {% endfor %}
@@ -334,6 +357,7 @@
         <li><strong>Popup</strong>: the same, but with a fixed size, so the browser opens a separate window. Tabs that the viewer’s page opens land in another window.</li>
         <li><strong>Fetch</strong>: a background GET. Tries mode cors first, which shows the status and body if the viewer allows this origin, then falls back to no-cors, which only shows whether a response came back. Nothing opens in the browser.</li>
         <li><strong>Hidden iframe</strong>: loads the URL in an invisible frame, so this page stays put. Its load event fires for error pages too.</li>
+        <li><strong>Connector</strong>: sends the URL to the connector page, which opens it in a launch tab in its own window. Move the connector to a window of its own first, and follow the set up steps on it. Delays work, because the connector only changes its launch tab’s address.</li>
       </ul>
     {% endset %}
 
@@ -345,6 +369,7 @@
     <div class="nhsuk-button-group" hidden data-pacs-controls>
       {{ button({
         text: "Cancel queued launches",
+        type: "button",
         classes: "nhsuk-button--secondary",
         attributes: {
           "data-pacs-cancel": "true"
@@ -352,6 +377,7 @@
       }) }}
       {{ button({
         text: "Close new tab and popup",
+        type: "button",
         classes: "nhsuk-button--secondary",
         attributes: {
           "data-pacs-close-launched": "true"
@@ -359,6 +385,7 @@
       }) }}
       {{ button({
         text: "Open this page in a popup window",
+        type: "button",
         classes: "nhsuk-button--secondary",
         attributes: {
           "data-pacs-open-self": "true"
@@ -379,6 +406,7 @@
         }) }}
         {{ button({
           text: "Close window by name",
+          type: "button",
           classes: "nhsuk-button--secondary",
           attributes: {
             "data-pacs-close-by-name-button": "true"
@@ -403,6 +431,7 @@
     <div class="nhsuk-button-group" hidden data-pacs-log-controls>
       {{ button({
         text: "Clear log",
+        type: "button",
         classes: "nhsuk-button--secondary",
         attributes: {
           "data-pacs-clear-log": "true"

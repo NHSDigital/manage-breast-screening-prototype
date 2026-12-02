@@ -4,6 +4,8 @@
 // as data attributes; this module sends the JSON commands, keeps the
 // heartbeat going, and logs every message in both directions.
 
+import { createLog } from './lib/event-log.js'
+
 const CYCLE_DELAY = 5000
 const LEAVE_GRACE = 500
 
@@ -26,6 +28,7 @@ class PacsWebSocketTest {
 
     this.status = container.querySelector('[data-pacs-status]')
     this.log = document.getElementById('pacs-event-log')
+    this.record = createLog(this.log, 'PACS WebSocket test')
     this.studies = Array.from(
       document.querySelectorAll('#pacs-studies [data-label]')
     ).map((item) => ({
@@ -332,20 +335,6 @@ class PacsWebSocketTest {
 
   setStatus(text) {
     this.status.textContent = text
-  }
-
-  record(message) {
-    const item = document.createElement('li')
-    const time = new Date().toLocaleTimeString('en-GB', {
-      hour12: false,
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      fractionalSecondDigits: 3
-    })
-    item.textContent = `${time} ${message}`
-    this.log.appendChild(item)
-    console.log(`[PACS WebSocket test] ${message}`)
   }
 }
 

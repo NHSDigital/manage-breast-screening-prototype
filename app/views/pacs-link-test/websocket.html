@@ -124,12 +124,14 @@
       <div class="nhsuk-button-group" hidden data-pacs-connection>
         {{ button({
           text: "Connect and join",
+          type: "button",
           attributes: {
             "data-pacs-command": "connect"
           }
         }) }}
         {{ button({
           text: "Heartbeat now",
+          type: "button",
           classes: "nhsuk-button--secondary",
           attributes: {
             "data-pacs-command": "heartbeat"
@@ -137,6 +139,7 @@
         }) }}
         {{ button({
           text: "Leave and disconnect",
+          type: "button",
           classes: "nhsuk-button--secondary",
           attributes: {
             "data-pacs-command": "disconnect"
@@ -170,6 +173,7 @@
       <div class="nhsuk-button-group" hidden data-pacs-cycle>
         {{ button({
           text: "Show each in turn, 5 seconds apart",
+          type: "button",
           classes: "nhsuk-button--secondary",
           attributes: {
             "data-pacs-command": "cycle"
@@ -177,6 +181,7 @@
         }) }}
         {{ button({
           text: "Cancel",
+          type: "button",
           classes: "nhsuk-button--secondary",
           attributes: {
             "data-pacs-command": "cancel"
@@ -210,6 +215,7 @@
     <div class="nhsuk-button-group" hidden data-pacs-log-controls>
       {{ button({
         text: "Clear log",
+        type: "button",
         classes: "nhsuk-button--secondary",
         attributes: {
           "data-pacs-clear-log": "true"

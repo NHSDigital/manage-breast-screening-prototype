@@ -62,7 +62,8 @@ const pageTemplateUrls = [
   '/review',
   '/style-guide/issues',
   '/pacs-link-test',
-  '/pacs-link-test/websocket'
+  '/pacs-link-test/websocket',
+  '/pacs-link-test/connector'
 ]
 
 /**

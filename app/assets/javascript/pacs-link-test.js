@@ -12,6 +12,22 @@
 // changes its address rather than calling window.open, which needs no click.
 // Opening a new window 5 seconds after a click is usually blocked. The Direct
 // URL row is left out of the cycle, which is for participants.
+//
+// The Connector button sends the URL to the connector page instead, over a
+// BroadcastChannel. That page sits in a window of its own and opens the URL
+// in its own launch tab, so the viewer's tabs collect in its window.
+
+import { createLog } from './lib/event-log.js'
+import {
+  CONNECTOR_URL,
+  CONNECTOR_WINDOW_NAME,
+  MISSED_PINGS_LIMIT,
+  PING_INTERVAL,
+  compareWindows,
+  createPageId,
+  describeWindow,
+  openConnectorChannel
+} from './lib/pacs-connector-channel.js'
 
 const DELAY = 5000
 const COUNTDOWN_REFRESH = 500
@@ -40,6 +56,7 @@ class PacsLinkTest {
     }))
 
     this.log = document.getElementById('pacs-event-log')
+    this.record = createLog(this.log, 'PACS link test')
     this.countdown = document.querySelector('[data-pacs-countdown]')
     this.queue = []
     this.countdownInterval = null
@@ -47,6 +64,14 @@ class PacsLinkTest {
     // when it was opened and any pending auto-close
     this.launched = new Map()
     this.launchWatcher = null
+    this.connectorStatus = document.querySelector(
+      '[data-pacs-connector-status]'
+    )
+    // Each connector that has answered, by id, with its last status message
+    // and how many pings it has missed since
+    this.connectors = new Map()
+    this.id = createPageId()
+    this.channel = openConnectorChannel()
 
     this.init()
   }
@@ -54,7 +79,7 @@ class PacsLinkTest {
   init() {
     document
       .querySelectorAll(
-        '[data-pacs-timing], [data-pacs-controls], [data-pacs-log-controls], [data-pacs-close-by-name], [data-pacs-open][hidden]'
+        '[data-pacs-timing], [data-pacs-controls], [data-pacs-log-controls], [data-pacs-close-by-name], [data-pacs-connector], [data-pacs-open][hidden]'
       )
       .forEach((element) => {
         element.removeAttribute('hidden')
@@ -74,6 +99,9 @@ class PacsLinkTest {
       .addEventListener('click', () =>
         this.closeByName(document.getElementById('close-by-name').value.trim())
       )
+    document
+      .querySelector('[data-pacs-open-connector]')
+      .addEventListener('click', () => this.openConnector())
     document
       .querySelector('[data-pacs-clear-log]')
       .addEventListener('click', () => this.log.replaceChildren())
@@ -96,6 +124,8 @@ class PacsLinkTest {
     this.record(
       `Ready with ${this.participants.length} participant(s), running in ${where}`
     )
+
+    this.watchConnector()
   }
 
   get timing() {
@@ -212,6 +242,9 @@ class PacsLinkTest {
         break
       case 'Hidden iframe':
         this.loadInIframe(participant)
+        break
+      case 'Connector':
+        this.sendToConnector(participant)
         break
       default:
         this.record(
@@ -376,6 +409,126 @@ class PacsLinkTest {
     this.record('Opened this page in a popup window. Carry on testing there')
   }
 
+  // Pings the connector so it can reply with its status, which it does as
+  // soon as the message arrives. Its own timers slow down when it is in the
+  // background, so it does not send status on a timer.
+  watchConnector() {
+    if (!this.channel) {
+      this.connectorStatus.textContent =
+        'Not available: this browser has no BroadcastChannel'
+      return
+    }
+    this.channel.addEventListener('message', (event) =>
+      this.handleConnectorMessage(event.data)
+    )
+    // A connector replies as soon as a ping arrives, so one that is still
+    // open never misses more than one in a row, however slow the timers are
+    const ping = () => {
+      for (const [id, connector] of this.connectors) {
+        connector.missedPings += 1
+        if (connector.missedPings > MISSED_PINGS_LIMIT) {
+          this.connectors.delete(id)
+        }
+      }
+      this.channel.postMessage({
+        type: 'ping',
+        id: this.id,
+        window: describeWindow()
+      })
+      this.updateConnectorStatus()
+    }
+    setInterval(ping, PING_INTERVAL)
+    ping()
+  }
+
+  handleConnectorMessage(message) {
+    switch (message.type) {
+      case 'status':
+        this.connectors.set(message.id, { status: message, missedPings: 0 })
+        this.updateConnectorStatus()
+        break
+      case 'launched':
+        // Another test page, such as this one opened in a popup, may share
+        // the connector
+        if (message.to !== this.id) {
+          break
+        }
+        this.record(
+          `Connector: ${message.label} ${message.outcome} (the connector is ${message.visibility})`
+        )
+        break
+    }
+  }
+
+  get isConnectorOpen() {
+    return this.connectors.size > 0
+  }
+
+  // Logs only changes, as this runs every ping
+  updateConnectorStatus() {
+    let text = 'Not open'
+    if (this.connectors.size > 1) {
+      text = `${this.connectors.size} connectors are open. Close all but one, or each will open the viewer`
+    } else if (this.isConnectorOpen) {
+      const [{ status }] = this.connectors.values()
+      const where = compareWindows(describeWindow(), status.window)
+      const launchTab = status.isLaunchTabOpen
+        ? 'Launch tab open'
+        : 'Launch tab not open'
+      text = `Open. ${where}. ${launchTab}`
+    }
+    if (text !== this.connectorStatus.textContent) {
+      this.connectorStatus.textContent = text
+      this.record(`Connector: ${text}`)
+    }
+  }
+
+  // With no URL, window.open finds the connector if it is already open,
+  // without reloading it, or opens a blank tab, which is same-origin, so its
+  // address can be read and set
+  openConnector() {
+    const found = window.open('', CONNECTOR_WINDOW_NAME)
+    if (found === null) {
+      this.record('Opening the connector was blocked by the browser')
+      return
+    }
+    if (found.location.href === 'about:blank') {
+      // A connector opened some other way, such as by typing its address,
+      // can't be found by name, and a second one would double every launch
+      if (this.isConnectorOpen) {
+        found.close()
+        this.record(
+          'A connector is already open, but this page cannot switch to it. Go to it yourself'
+        )
+        return
+      }
+      found.location.href = CONNECTOR_URL
+      this.record(
+        'Opened the connector in a new tab. Move it to a window of its own and follow the steps on it'
+      )
+    } else {
+      this.record('Switched to the connector, which was already open')
+    }
+  }
+
+  sendToConnector({ label, url }) {
+    if (!this.channel) {
+      this.record('Cannot reach the connector: no BroadcastChannel')
+      return
+    }
+    if (!this.isConnectorOpen) {
+      this.record(
+        `No connector has answered recently. Sending ${label} anyway, in case it is only slow`
+      )
+    } else if (this.connectors.size > 1) {
+      this.record(
+        `${this.connectors.size} connectors are open, so each will open ${label}`
+      )
+    }
+    this.channel.postMessage({ type: 'launch', from: this.id, label, url })
+    this.record(`Sent ${label} to the connector`)
+  }
+
   // Tries a CORS request first so the response can be read when the viewer
   // allows our origin, and falls back to no-cors, which still sends the
   // request but returns an opaque response
@@ -449,20 +602,6 @@ class PacsLinkTest {
 
   elapsed(started) {
     return `${Math.round(performance.now() - started)}ms`
-  }
-
-  record(message) {
-    const item = document.createElement('li')
-    const time = new Date().toLocaleTimeString('en-GB', {
-      hour12: false,
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      fractionalSecondDigits: 3
-    })
-    item.textContent = `${time} ${message}`
-    this.log.appendChild(item)
-    console.log(`[PACS link test] ${message}`)
   }
 }
 
