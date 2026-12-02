@@ -3,7 +3,7 @@
 ---
 **Auto-generated** — do not edit manually.
 
-- **Generated:** 2026-12-01 16:02 UTC
+- **Generated:** 2026-12-02 10:46 UTC
 - **Source:** `app/lib/utils/` and `app/filters/`
 - **Regenerate:** `npm run docs`
 
@@ -664,9 +664,9 @@ User role checks. Use these instead of comparing role strings directly.
 | `isOwnedByCurrentUser(appointment)` | Check if the current user owns an appointment | 252 |
 | `getImagesTakenByName(appointment, [options])` | Get the display name of whoever is taking, or took, an appointment's — e.g. `{{ (appointment \| getImagesTakenByName) or (currentUser.id \| getUsername) }}` | 265 |
 | `getAppointmentMammographerIds(appointment)` | Get the ids of every user who worked on an appointment since it was last | 285 |
-| `getEndedByLabel(appointment)` | Get the label for who gave an appointment that was never started its — e.g. `{{ appointment \| getEndedByLabel }} // 'Cancelled by'` | 321 |
-| `getAppointmentMammographerSummary(appointment, [options])` | Get everyone who worked on an appointment, with what they did, for — e.g. `{{ appointment \| getAppointmentMammographerSummary({ identifyCurrentUser: true }) }}` | 381 |
-| `getAppointmentMammographerNames(appointment, [options], [options.currentUserFirst])` | Get the names of everyone who worked on an appointment, most relevant — e.g. `{{ appointment \| getAppointmentMammographerNames({ identifyCurrentUser: true, currentUserFirst: true }) \| join(", ") }}` | 403 |
+| `getEndedByLabel(appointment)` | Get the label for who gave an appointment that was never started its — e.g. `{{ appointment \| getEndedByLabel }} // 'Cancelled by'` | 313 |
+| `getAppointmentMammographerSummary(appointment, [options])` | Get everyone who worked on an appointment, with what they did, for — e.g. `{{ appointment \| getAppointmentMammographerSummary({ identifyCurrentUser: true }) }}` | 383 |
+| `getAppointmentMammographerNames(appointment, [options], [options.currentUserFirst])` | Get the names of everyone who worked on an appointment, most relevant — e.g. `{{ appointment \| getAppointmentMammographerNames({ identifyCurrentUser: true, currentUserFirst: true }) \| join(", ") }}` | 405 |
 
 ### filter-list.js
 

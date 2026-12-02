@@ -377,7 +377,7 @@ test.describe('Screening appointment', () => {
       .locator('.nhsuk-summary-list__row')
       .filter({ has: page.getByText('Mammographers', { exact: true }) })
     await expect(mammographersRow).toContainText(
-      `${users[0].firstName} ${users[0].lastName} (authorised imaging and completed appointment)`
+      `${users[0].firstName} ${users[0].lastName} (authorised imaging)`
     )
     await expect(mammographersRow).toContainText(
       `${imager.firstName} ${imager.lastName} (took images)`

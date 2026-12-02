@@ -278,7 +278,7 @@ Read them through the display helpers in
 [app/lib/utils/roles-and-permissions.js](../app/lib/utils/roles-and-permissions.js):
 `getAppointmentOwnerId` and `isOwnedByCurrentUser`, `getImagesTakenByName`,
 `getAppointmentMammographerSummary` (everyone with what they did, including
-who ended it), `getEndedByLabel` (for an appointment never started) and
+who ended it unless they completed it), `getEndedByLabel` (for an appointment never started) and
 `getAppointmentMammographerNames` (names, most relevant first).
 
 ## Episodes

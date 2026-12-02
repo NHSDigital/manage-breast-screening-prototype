@@ -310,14 +310,6 @@ const getAppointmentMammographerIds = (appointment) => {
   ]
 }
 
-// What ending an appointment is called, by the status it ended with
-const ENDED_ACTIONS = {
-  complete: 'completed appointment',
-  partially_screened: 'completed appointment',
-  cancelled: 'cancelled appointment',
-  rescheduled: 'requested reschedule'
-}
-
 /**
  * Get the label for who gave an appointment that was never started its
  * final status, such as who cancelled it.
@@ -338,6 +330,14 @@ const getEndedByLabel = (appointment) => {
   return labels[appointment.status] || 'Ended by'
 }
 
+// What ending an appointment is called, by the status it ended with.
+// Completing isn't listed: it's implied by the status.
+const ENDED_ACTIONS = {
+  cancelled: 'cancelled appointment',
+  rescheduled: 'requested reschedule'
+}
+const COMPLETED_STATUSES = ['complete', 'partially_screened']
+
 // Everyone who worked on an appointment with what they did, in the order of
 // getAppointmentMammographerIds. Someone taking the images who isn't a user
 // has a name and no id, and comes after whoever authorised imaging.
@@ -347,7 +347,9 @@ const getAppointmentPeople = function (appointment, options = {}) {
     (entry) => entry.type === 'imaging_started'
   )
   const imagesAction = hasImagingStarted ? 'took images' : 'taking images'
-  const endedAction = ENDED_ACTIONS[appointment?.status] || 'ended appointment'
+  const endedAction = COMPLETED_STATUSES.includes(appointment?.status)
+    ? null
+    : ENDED_ACTIONS[appointment?.status] || 'ended appointment'
 
   const people = getAppointmentMammographerIds(appointment).map((id) => ({
     id,
@@ -373,7 +375,7 @@ const getAppointmentPeople = function (appointment, options = {}) {
     actions: [
       ...(person.hasAuthorised ? ['authorised imaging'] : []),
       ...(person.isTakingImages ? [imagesAction] : []),
-      ...(person.hasEnded ? [endedAction] : [])
+      ...(person.hasEnded && endedAction ? [endedAction] : [])
     ]
   }))
 }
@@ -381,8 +383,8 @@ const getAppointmentPeople = function (appointment, options = {}) {
 /**
  * Get everyone who worked on an appointment, with what they did, for
  * showing in full: who authorised imaging, who is taking the images, anyone
- * else who owned it, then whoever ended it. Someone who did more than one
- * of these is listed once.
+ * else who owned it, then whoever ended it (with what they did, unless they
+ * completed it). Someone who did more than one of these is listed once.
  *
  * @param {object} appointment - Appointment object
  * @param {object} [options] - Display options, as accepted by getUsername
