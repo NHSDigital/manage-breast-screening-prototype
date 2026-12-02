@@ -26,7 +26,9 @@ class PacsWebSocketTest {
 
     this.status = container.querySelector('[data-pacs-status]')
     this.log = document.getElementById('pacs-event-log')
-    this.studies = Array.from(document.querySelectorAll('#pacs-studies [data-label]')).map((item) => ({
+    this.studies = Array.from(
+      document.querySelectorAll('#pacs-studies [data-label]')
+    ).map((item) => ({
       label: item.dataset.label,
       accessionNumber: item.dataset.accessionNumber,
       patientId: item.dataset.patientId
@@ -41,27 +43,36 @@ class PacsWebSocketTest {
   }
 
   init() {
-    document.querySelectorAll('[data-pacs-connection], [data-pacs-study-buttons], [data-pacs-cycle], [data-pacs-log-controls]').forEach((element) => {
-      element.removeAttribute('hidden')
-    })
+    document
+      .querySelectorAll(
+        '[data-pacs-connection], [data-pacs-study-buttons], [data-pacs-cycle], [data-pacs-log-controls]'
+      )
+      .forEach((element) => {
+        element.removeAttribute('hidden')
+      })
 
-    document.querySelector('[data-pacs-clear-log]').addEventListener('click', () => this.log.replaceChildren())
+    document
+      .querySelector('[data-pacs-clear-log]')
+      .addEventListener('click', () => this.log.replaceChildren())
 
     document.querySelectorAll('[data-pacs-command]').forEach((button) => {
       button.addEventListener('click', () => this.handleCommand(button))
     })
 
-    window.addEventListener('beforeunload', () => this.disconnect({ quietly: true }))
+    window.addEventListener('beforeunload', () =>
+      this.disconnect({ quietly: true })
+    )
 
     this.setStatus('Not connected')
-    this.record(`Ready with ${this.studies.length} participant(s). WebSocket URL ${this.url}`)
+    this.record(
+      `Ready with ${this.studies.length} participant(s). WebSocket URL ${this.url}`
+    )
   }
 
   handleCommand(button) {
     const command = button.dataset.pacsCommand
 
-    switch (command)
-    {
+    switch (command) {
       case 'connect':
         this.connect()
         break
@@ -91,8 +102,7 @@ class PacsWebSocketTest {
   // Connection
 
   connect() {
-    if (this.socket)
-    {
+    if (this.socket) {
       this.record('Already connected')
       return
     }
@@ -100,12 +110,9 @@ class PacsWebSocketTest {
     this.record(`Connecting to ${this.url}`)
     this.setStatus('Connecting')
 
-    try
-    {
+    try {
       this.socket = new WebSocket(this.url)
-    }
-    catch (error)
-    {
+    } catch (error) {
       this.record(`Could not open a WebSocket: ${error.message}`)
       this.setStatus('Not connected')
       this.socket = null
@@ -125,11 +132,15 @@ class PacsWebSocketTest {
 
     this.socket.addEventListener('error', () => {
       // The browser gives no detail for security reasons; the close event follows
-      this.record('Socket error (the browser hides the reason; check the viewer is running, the port, and whether this page may reach ws://localhost)')
+      this.record(
+        'Socket error (the browser hides the reason; check the viewer is running, the port, and whether this page may reach ws://localhost)'
+      )
     })
 
     this.socket.addEventListener('close', (event) => {
-      this.record(`Socket closed (code ${event.code}${event.reason ? `, ${event.reason}` : ''})`)
+      this.record(
+        `Socket closed (code ${event.code}${event.reason ? `, ${event.reason}` : ''})`
+      )
       this.stopHeartbeat()
       this.cancelCycle()
       this.socket = null
@@ -139,10 +150,8 @@ class PacsWebSocketTest {
   }
 
   disconnect({ quietly = false } = {}) {
-    if (!this.socket)
-    {
-      if (!quietly)
-      {
+    if (!this.socket) {
+      if (!quietly) {
         this.record('Not connected')
       }
       return
@@ -150,8 +159,7 @@ class PacsWebSocketTest {
 
     this.stopHeartbeat()
 
-    if (!this.guid)
-    {
+    if (!this.guid) {
       this.socket.close(1000, 'Leaving')
       return
     }
@@ -162,8 +170,7 @@ class PacsWebSocketTest {
     })
     // Give the viewer's LeaveContextNotification time to arrive and be logged
     setTimeout(() => {
-      if (this.socket)
-      {
+      if (this.socket) {
         this.socket.close(1000, 'Leaving')
       }
     }, LEAVE_GRACE)
@@ -176,8 +183,7 @@ class PacsWebSocketTest {
   }
 
   send(message) {
-    if (!this.socket || this.socket.readyState !== WebSocket.OPEN)
-    {
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
       this.record(`Not connected, cannot send ${message.command}`)
       return false
     }
@@ -187,8 +193,7 @@ class PacsWebSocketTest {
   }
 
   sendStudyCommand(command, study) {
-    if (!this.guid)
-    {
+    if (!this.guid) {
       this.record(`Join the context before sending ${command}`)
       return
     }
@@ -198,20 +203,19 @@ class PacsWebSocketTest {
       contextChangeRequestor: this.requestor()
     }
 
-    if (study.accessionNumber)
-    {
+    if (study.accessionNumber) {
       message.accessionNumber = study.accessionNumber
     }
 
-    const wantsPatientId = command === 'ShowStudyWithPID' || command === 'ShowStudyWithLastPresentation'
-    if (wantsPatientId && study.patientId)
-    {
+    const wantsPatientId =
+      command === 'ShowStudyWithPID' ||
+      command === 'ShowStudyWithLastPresentation'
+    if (wantsPatientId && study.patientId) {
       message.patientID = study.patientId
       message.issuerOfPatientID = this.issuer
     }
 
-    if (command !== 'CloseStudy')
-    {
+    if (command !== 'CloseStudy') {
       message.loadAnonymized = String(this.anonymised)
     }
 
@@ -220,8 +224,7 @@ class PacsWebSocketTest {
   }
 
   sendHeartbeat() {
-    if (!this.guid)
-    {
+    if (!this.guid) {
       this.record('Join the context before sending a heartbeat')
       return
     }
@@ -234,13 +237,15 @@ class PacsWebSocketTest {
 
   startHeartbeat() {
     this.stopHeartbeat()
-    this.heartbeatTimer = setInterval(() => this.sendHeartbeat(), this.heartbeatSeconds * 1000)
+    this.heartbeatTimer = setInterval(
+      () => this.sendHeartbeat(),
+      this.heartbeatSeconds * 1000
+    )
     this.record(`Heartbeat every ${this.heartbeatSeconds}s`)
   }
 
   stopHeartbeat() {
-    if (this.heartbeatTimer)
-    {
+    if (this.heartbeatTimer) {
       clearInterval(this.heartbeatTimer)
       this.heartbeatTimer = null
     }
@@ -249,8 +254,7 @@ class PacsWebSocketTest {
   // Cycling: show each study in turn, closing the previous one first
 
   cycle() {
-    if (!this.guid)
-    {
+    if (!this.guid) {
       this.record('Join the context before cycling')
       return
     }
@@ -259,8 +263,7 @@ class PacsWebSocketTest {
     this.studies.forEach((study, position) => {
       const timer = setTimeout(() => {
         const previous = this.studies[position - 1]
-        if (previous)
-        {
+        if (previous) {
           this.sendStudyCommand('CloseStudy', previous)
         }
         this.sendStudyCommand('ShowStudy', study)
@@ -268,12 +271,13 @@ class PacsWebSocketTest {
       this.cycleTimers.push(timer)
     })
 
-    this.record(`Cycling through ${this.studies.length} participant(s), ${CYCLE_DELAY / 1000}s apart`)
+    this.record(
+      `Cycling through ${this.studies.length} participant(s), ${CYCLE_DELAY / 1000}s apart`
+    )
   }
 
   cancelCycle() {
-    if (this.cycleTimers.length === 0)
-    {
+    if (this.cycleTimers.length === 0) {
       return
     }
     this.cycleTimers.forEach((timer) => clearTimeout(timer))
@@ -285,12 +289,9 @@ class PacsWebSocketTest {
 
   receive(raw) {
     let message
-    try
-    {
+    try {
       message = JSON.parse(raw)
-    }
-    catch
-    {
+    } catch {
       this.record(`Received something that is not JSON: ${raw}`)
       return
     }
@@ -298,24 +299,21 @@ class PacsWebSocketTest {
     const command = message.command || message.notificationType || 'unknown'
     this.record(`Received ${command}: ${raw}`)
 
-    if (message.outcomeCode !== undefined)
-    {
+    if (message.outcomeCode !== undefined) {
       const meaning = OUTCOME_CODES[message.outcomeCode] || 'unknown code'
-      this.record(`Outcome ${message.outcomeCode} (${meaning})${message.outcome ? `: ${message.outcome}` : ''}`)
+      this.record(
+        `Outcome ${message.outcomeCode} (${meaning})${message.outcome ? `: ${message.outcome}` : ''}`
+      )
     }
 
     // The viewer's command names vary in case between messages
-    switch (command.toLowerCase())
-    {
+    switch (command.toLowerCase()) {
       case 'joincontextreply':
-        if (message.GUID)
-        {
+        if (message.GUID) {
           this.guid = message.GUID
           this.setStatus(`Joined as ${this.application}, GUID ${this.guid}`)
           this.startHeartbeat()
-        }
-        else
-        {
+        } else {
           this.setStatus('Join refused')
         }
         break
@@ -353,8 +351,7 @@ class PacsWebSocketTest {
 
 document.addEventListener('DOMContentLoaded', () => {
   const container = document.getElementById('pacs-websocket')
-  if (container)
-  {
+  if (container) {
     new PacsWebSocketTest(container)
   }
 })

@@ -12,12 +12,9 @@
 const { randomUUID } = require('crypto')
 
 let WebSocketServer
-try
-{
-  ({ WebSocketServer } = require('ws'))
-}
-catch
-{
+try {
+  ;({ WebSocketServer } = require('ws'))
+} catch {
   console.error('The ws package is not installed. Run npm install first.')
   process.exit(1)
 }
@@ -43,17 +40,13 @@ server.on('connection', (socket) => {
     console.log('<-', raw.toString())
 
     let message
-    try
-    {
+    try {
       message = JSON.parse(raw)
-    }
-    catch
-    {
+    } catch {
       return
     }
 
-    switch (message.command)
-    {
+    switch (message.command) {
       case 'JoinContext':
         application = message.application
         guid = randomUUID().toUpperCase()
@@ -67,7 +60,7 @@ server.on('connection', (socket) => {
         pushTimer = setTimeout(() => {
           reply(socket, {
             command: 'ShowStudyWithPID',
-            contextChangeRequestor: 'vuePACS',
+            contextChangeRequestor: 'Viewer',
             accessionNumber: 'MOCK0001',
             studyInstanceUID: '1.2.826.0.1.3680043.8.1055.1.20260922.1',
             patientID: '9990000002',
@@ -84,11 +77,14 @@ server.on('connection', (socket) => {
           command: 'ShowStudyReply',
           contextChangeRequestor: application,
           accessionNumber: message.accessionNumber || '',
-          studyInstanceUID: message.studyInstanceUID || '1.2.826.0.1.3680043.8.1055.1.20260922.2',
+          studyInstanceUID:
+            message.studyInstanceUID ||
+            '1.2.826.0.1.3680043.8.1055.1.20260922.2',
           patientID: message.patientID || '9990000001',
           issuerOfPatientID: message.issuerOfPatientID || 'NHS',
           loadAnonymized: message.loadAnonymized || 'false',
-          outcome: 'The study for the requested accession number has been successfully loaded.',
+          outcome:
+            'The study for the requested accession number has been successfully loaded.',
           outcomeCode: '0'
         })
         break
@@ -120,7 +116,7 @@ server.on('connection', (socket) => {
       case 'LeaveContext':
         reply(socket, {
           notificationType: 'LeaveContextNotification',
-          sendingApplication: 'VuePacs',
+          sendingApplication: 'Viewer',
           notificationContent: 'Application will now leave the context'
         })
         break

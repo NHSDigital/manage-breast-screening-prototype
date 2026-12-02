@@ -58,7 +58,12 @@ const skippedPaths = [
 
 // Pages served by the kit's auto-routes from a template alone, so absent from
 // the router. Only those worth guarding are listed.
-const pageTemplateUrls = ['/review', '/style-guide/issues']
+const pageTemplateUrls = [
+  '/review',
+  '/style-guide/issues',
+  '/pacs-link-test',
+  '/pacs-link-test/websocket'
+]
 
 /**
  * Start the prototype as a plain Express process and wait for it to answer.
@@ -322,6 +327,9 @@ const getTemplateUrls = (params) => {
     // The fallback from automatic images, for a problem the sweep can name
     `/clinics/${params.clinicId}/appointments/${params.appointmentId}/images-troubleshooting-issue?issue=wrong-image-count`,
     '/review/issues?view=all&stage=reading&raisedBy=someone_else&q=a&sort=surname',
+    // The PACS link test building links from a template, with a Direct URL
+    // row, which the bare page does not
+    '/pacs-link-test?pacsTest[linkTemplate]=https://pacs.example.nhs.uk/viewer/next%3Fparams=%7Bquery%7D&pacsTest[directUrl]=viewer://example&pacsTest[participants][0][accessionNumber]=A1',
     ...getTemplateSubPaths('appointments', includedTemplates).map(
       (subPath) =>
         `/clinics/${params.clinicId}/appointments/${params.appointmentId}/${subPath}`

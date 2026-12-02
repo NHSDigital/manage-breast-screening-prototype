@@ -11,7 +11,7 @@
 {% from "details/macro.njk" import details %}
 
 {% set test = data.pacsTest or {} %}
-{% set baseUrl = test.baseUrl or "http://pacs.example.nhs.uk/masterview/mv.jsp" %}
+{% set baseUrl = test.baseUrl or "http://pacs.example.nhs.uk/viewer/launch" %}
 {% set identifyBy = test.identifyBy or "Accession number" %}
 
 {# Rows are 0-based because the query parser turns numbered keys into an array.
@@ -26,14 +26,17 @@
   {}
 ] %}
 
+{% set linkTemplate = (test.linkTemplate or "") | trim %}
+{% set closeParam = test.closeParam or "none" %}
+
 {# Free-text extra parameters, one key=value per line, become a query fragment #}
 {% set extraQuery = (test.extraParams or "") | trim | replace("\r\n", "&") | replace("\n", "&") %}
 
-{# Builds the activation URL for one participant. When an shs token is
-   present it replaces the whole query. #}
-{% macro pacsUrl(participant) -%}
+{# The query for one participant. When an shs token is present it replaces
+   the whole query. #}
+{% macro pacsQuery(participant) -%}
   {%- if test.shsToken -%}
-    {{ baseUrl }}?shs={{ test.shsToken | trim | urlencode }}
+    shs={{ test.shsToken | trim | urlencode }}
   {%- else -%}
     {%- set query = "" -%}
     {%- if identifyBy != "NHS number" and participant.accessionNumber -%}
@@ -42,10 +45,29 @@
     {%- if identifyBy != "Accession number" and participant.nhsNumber -%}
       {%- set query = query + "&patient_id=" + (participant.nhsNumber | trim | replace(" ", "") | urlencode) -%}
     {%- endif -%}
+    {%- if closeParam != "none" -%}
+      {%- set query = query + "&" + closeParam -%}
+    {%- endif -%}
     {%- if extraQuery -%}
       {%- set query = query + "&" + extraQuery -%}
     {%- endif -%}
-    {{ baseUrl }}?{{ query | replace("&", "", 1) }}
+    {{ query | replace("&", "", 1) }}
+  {%- endif -%}
+{%- endmacro %}
+
+{# Builds the URL for one participant. A link template replaces the base URL,
+   with the participant's query wherever {query} appears, so a page other than
+   the activation endpoint can be called without its address being in the
+   code. The template is split rather than replaced so each part is escaped
+   once. #}
+{% macro pacsUrl(participant) -%}
+  {%- if linkTemplate -%}
+    {%- set templateParts = linkTemplate.split("{query}") -%}
+    {%- for part in templateParts -%}
+      {{ part }}{% if not loop.last %}{{ pacsQuery(participant) }}{% endif %}
+    {%- endfor -%}
+  {%- else -%}
+    {{ baseUrl }}?{{ pacsQuery(participant) }}
   {%- endif -%}
 {%- endmacro %}
 
@@ -135,7 +157,6 @@
 {% for participant in participants %}
   {% if participant.nhsNumber or participant.accessionNumber %}
     {% set filledParticipants = (filledParticipants.push({
-      index: loop.index,
       label: participant.label or ("Participant " + loop.index),
       nhsNumber: (participant.nhsNumber or "") | trim | replace(" ", ""),
       accessionNumber: (participant.accessionNumber or "") | trim,

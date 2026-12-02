@@ -41,9 +41,21 @@
           text: "Base URL"
         },
         hint: {
-          text: "The viewer's activation endpoint, without a query string"
+          text: "The viewer’s activation endpoint, without a query string"
         },
         value: pacs.baseUrl
+      }) }}
+
+      {{ input({
+        id: "link-template",
+        name: "pacsTest[linkTemplate]",
+        label: {
+          text: "Link template (optional)"
+        },
+        hint: {
+          text: "Replaces the base URL, to call a different page. Put {query} where each participant’s query string should go"
+        },
+        value: pacs.linkTemplate
       }) }}
 
       {{ radios({
@@ -73,6 +85,60 @@
         ]
       }) }}
 
+      {{ radios({
+        idPrefix: "close-param",
+        name: "pacsTest[closeParam]",
+        small: true,
+        fieldset: {
+          legend: {
+            text: "Ask the viewer to close its browser tab",
+            classes: "nhsuk-fieldset__legend--s"
+          }
+        },
+        hint: {
+          text: "The supplier documents both close_on_exit and close_window. The value may be case sensitive"
+        },
+        value: pacs.closeParam,
+        items: [
+          {
+            value: "none",
+            text: "Do not ask"
+          },
+          {
+            value: "close_on_exit=true",
+            text: "close_on_exit=true"
+          },
+          {
+            value: "close_on_exit=TRUE",
+            text: "close_on_exit=TRUE"
+          },
+          {
+            value: "close_on_exit=1",
+            text: "close_on_exit=1"
+          },
+          {
+            value: "close_window=true",
+            text: "close_window=true"
+          },
+          {
+            value: "close_window=TRUE",
+            text: "close_window=TRUE"
+          },
+          {
+            value: "close_window=1",
+            text: "close_window=1"
+          },
+          {
+            value: "close_on_exit=true&close_window=true",
+            text: "Both, as true"
+          },
+          {
+            value: "close_on_exit=TRUE&close_window=TRUE",
+            text: "Both, as TRUE"
+          }
+        ]
+      }) }}
+
       {{ textarea({
         id: "extra-params",
         name: "pacsTest[extraParams]",
@@ -80,7 +146,7 @@
           text: "Extra query parameters"
         },
         hint: {
-          text: "One key=value per line, for example close_on_exit=true"
+          text: "One key=value per line, for example close_on_exit=true or close_window=true"
         },
         rows: 3,
         value: pacs.test.extraParams
@@ -98,6 +164,18 @@
         value: pacs.test.shsToken
       }) }}
 
+      {{ input({
+        id: "direct-url",
+        name: "pacsTest[directUrl]",
+        label: {
+          text: "Direct URL (optional)"
+        },
+        hint: {
+          text: "Any URL, used exactly as typed, for example a link that opens the installed viewer directly. Gets its own row of open buttons"
+        },
+        value: pacs.test.directUrl
+      }) }}
+
       {{ pacs.participantFields() }}
 
       {{ button({
@@ -113,8 +191,19 @@
 
     <h2 class="nhsuk-heading-m">Links</h2>
 
-    {% if pacs.filledParticipants | length == 0 %}
+    {% set directUrl = (pacs.test.directUrl or "") | trim %}
+
+    {% if pacs.filledParticipants | length == 0 and not directUrl %}
       <p>Fill in at least one participant and update the links.</p>
+    {% endif %}
+
+    {% set launchRows = pacs.filledParticipants %}
+    {% if directUrl %}
+      {% set launchRows = launchRows.concat([{
+        label: "Direct URL",
+        url: directUrl,
+        isDirect: true
+      }]) %}
     {% endif %}
 
     {# Timing applies to whichever open button is clicked next. It is a
@@ -152,11 +241,55 @@
           }
         ]
       }) }}
+
+      {{ radios({
+        idPrefix: "close-launch",
+        name: "closeLaunch",
+        small: true,
+        fieldset: {
+          legend: {
+            text: "Close the new tab or popup this page opened",
+            classes: "nhsuk-fieldset__legend--s"
+          }
+        },
+        hint: {
+          text: "Only windows this page opened itself. Tabs the viewer opens are out of reach"
+        },
+        value: "never",
+        items: [
+          {
+            value: "never",
+            text: "Leave it open"
+          },
+          {
+            value: "1",
+            text: "After 1 second",
+            hint: {
+              text: "Shows whether the viewer still opens if its page goes early"
+            }
+          },
+          {
+            value: "3",
+            text: "After 3 seconds"
+          },
+          {
+            value: "10",
+            text: "After 10 seconds"
+          },
+          {
+            value: "before-next",
+            text: "Just before the next launch",
+            hint: {
+              text: "A tab or popup that has been closed can only be opened again by a click, so delayed launches after it are blocked"
+            }
+          }
+        ]
+      }) }}
     </div>
 
     <ol class="nhsuk-list" id="pacs-links">
-      {% for participant in pacs.filledParticipants %}
-        <li class="nhsuk-u-margin-bottom-6" data-participant-index="{{ participant.index }}" data-url="{{ participant.url }}" data-label="{{ participant.label }}">
+      {% for participant in launchRows %}
+        <li class="nhsuk-u-margin-bottom-6" data-url="{{ participant.url }}" data-label="{{ participant.label }}"{% if participant.isDirect %} data-pacs-direct{% endif %}>
           <h3 class="nhsuk-heading-s nhsuk-u-margin-bottom-2">
             {{ participant.label }}
             {{ appCopyToClipboard({
@@ -169,8 +302,23 @@
             <code>{{ participant.url }}</code>
           </p>
           <div class="nhsuk-button-group nhsuk-u-margin-bottom-0">
-            <a href="{{ participant.url }}" class="nhsuk-button nhsuk-button--secondary nhsuk-u-margin-bottom-2" data-pacs-open="Same tab">Same tab</a>
-            <a href="{{ participant.url }}" class="nhsuk-button nhsuk-button--secondary nhsuk-u-margin-bottom-2" target="_blank" rel="noopener" data-pacs-open="New tab">New tab</a>
+            {{ button({
+              text: "Same tab",
+              href: participant.url,
+              classes: "nhsuk-button--secondary nhsuk-u-margin-bottom-2",
+              attributes: {
+                "data-pacs-open": "Same tab"
+              }
+            }) }}
+            {{ button({
+              text: "New tab",
+              href: participant.url,
+              classes: "nhsuk-button--secondary nhsuk-u-margin-bottom-2",
+              attributes: {
+                "target": "pacs-launch-tab",
+                "data-pacs-open": "New tab"
+              }
+            }) }}
             <button type="button" class="nhsuk-button nhsuk-button--secondary nhsuk-u-margin-bottom-2" data-pacs-open="Popup" hidden>Popup</button>
             <button type="button" class="nhsuk-button nhsuk-button--secondary nhsuk-u-margin-bottom-2" data-pacs-open="Fetch" hidden>Fetch</button>
             <button type="button" class="nhsuk-button nhsuk-button--secondary nhsuk-u-margin-bottom-2" data-pacs-open="Hidden iframe" hidden>Hidden iframe</button>
@@ -182,8 +330,8 @@
     {% set stylesHtml %}
       <ul class="nhsuk-list nhsuk-list--bullet nhsuk-body-s">
         <li><strong>Same tab</strong>: a plain link, so this page is replaced. When delayed, location.assign instead.</li>
-        <li><strong>New tab</strong>: a link with target=_blank. When delayed, window.open instead, which browsers usually block without a click.</li>
-        <li><strong>Popup</strong>: window.open with a fixed size and a reused window name. May be blocked when delayed.</li>
+        <li><strong>New tab</strong>: window.open with a fixed window name, so every launch reuses one tab and this page can close it. A delayed launch into a tab that is already open changes its address, which needs no click. Opening a new tab 5 seconds after a click is usually blocked. Without JavaScript, a link with the same named target.</li>
+        <li><strong>Popup</strong>: the same, but with a fixed size, so the browser opens a separate window. Tabs that the viewer’s page opens land in another window.</li>
         <li><strong>Fetch</strong>: a background GET. Tries mode cors first, which shows the status and body if the viewer allows this origin, then falls back to no-cors, which only shows whether a response came back. Nothing opens in the browser.</li>
         <li><strong>Hidden iframe</strong>: loads the URL in an invisible frame, so this page stays put. Its load event fires for error pages too.</li>
       </ul>
@@ -203,11 +351,44 @@
         }
       }) }}
       {{ button({
-        text: "Close popup",
+        text: "Close new tab and popup",
         classes: "nhsuk-button--secondary",
         attributes: {
-          "data-pacs-close-popup": "true"
+          "data-pacs-close-launched": "true"
         }
+      }) }}
+      {{ button({
+        text: "Open this page in a popup window",
+        classes: "nhsuk-button--secondary",
+        attributes: {
+          "data-pacs-open-self": "true"
+        }
+      }) }}
+    </div>
+
+    <div hidden data-pacs-close-by-name>
+      {% set closeByNameHtml %}
+        <p>Finds a window by name and closes it. Get a tab’s name by typing <code>window.name</code> in its developer tools console. Browsers usually only let this page find windows it opened itself. If nothing is found, the browser opens a blank window, which is closed straight away.</p>
+        {{ input({
+          id: "close-by-name",
+          name: "closeByName",
+          label: {
+            text: "Window name"
+          },
+          classes: "nhsuk-input--width-20"
+        }) }}
+        {{ button({
+          text: "Close window by name",
+          classes: "nhsuk-button--secondary",
+          attributes: {
+            "data-pacs-close-by-name-button": "true"
+          }
+        }) }}
+      {% endset %}
+
+      {{ details({
+        summaryText: "Close a window by its name",
+        html: closeByNameHtml
       }) }}
     </div>
 
@@ -215,7 +396,7 @@
 
     <h2 class="nhsuk-heading-m">Event log</h2>
 
-    <p class="nhsuk-body-s nhsuk-u-secondary-text-colour">Launches, fetch outcomes and this page's own focus and visibility changes, newest last. Needs JavaScript.</p>
+    <p class="nhsuk-body-s nhsuk-u-secondary-text-colour">Launches, fetch outcomes and this page’s own focus and visibility changes, newest last. Needs JavaScript.</p>
 
     <ol class="nhsuk-list nhsuk-body-s" id="pacs-event-log" aria-live="polite"></ol>
 
@@ -257,7 +438,7 @@
     </div>
     <div class="nhsuk-summary-list__row">
       <dt class="nhsuk-summary-list__key">close_on_exit, close_window</dt>
-      <dd class="nhsuk-summary-list__value">true closes the browser window once the viewer has started. Worth trying with the new tab and popup buttons</dd>
+      <dd class="nhsuk-summary-list__value">true closes the browser window once the viewer has started. The activation page passes them on to the protocol launch page. The value may be case sensitive</dd>
     </div>
     <div class="nhsuk-summary-list__row">
       <dt class="nhsuk-summary-list__key">start_monitor, num_of_monitors</dt>
