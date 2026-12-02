@@ -36,7 +36,12 @@ const generateClinicCode = () => {
   return `${faker.helpers.arrayElement(prefixOptions)}${suffix}`
 }
 
-const generateTimeSlots = (date, sessionTimes, clinicType) => {
+const generateTimeSlots = (
+  date,
+  sessionTimes,
+  clinicType,
+  maxPeoplePerSlot
+) => {
   const { slotDurationMinutes } = config.clinics
   const today = dayjs().startOf('day')
   const clinicDate = dayjs(date).startOf('day')
@@ -55,8 +60,10 @@ const generateTimeSlots = (date, sessionTimes, clinicType) => {
   let doubleBookedSlotsNeeded = 0
 
   // Screening clinics can be 'smart' - allows for some overbooking
-  // Scope to 'today' only to limit the number for prototype performance
-  if (isToday && clinicType === 'screening') {
+  // Scope to 'today' only to limit the number for prototype performance.
+  // These slots take 2 people. With a higher maximum, the generator then
+  // raises some of them further (see generateClinicsForDay).
+  if (isToday && clinicType === 'screening' && maxPeoplePerSlot > 1) {
     const targetBookingPercent = config.clinics.targetBookingPercent
     const extraBookingsNeeded = Math.ceil(
       ((targetBookingPercent - 100) * totalSlots) / 100
@@ -150,11 +157,17 @@ const generateClinic = (
   breastScreeningUnit,
   sessionTimes,
   overrides = null,
-  id = null
+  id = null,
+  maxPeoplePerSlot = 2
 ) => {
   const clinicType =
     overrides?.clinicType || determineClinicType(location, breastScreeningUnit)
-  const slots = generateTimeSlots(date, sessionTimes, clinicType)
+  const slots = generateTimeSlots(
+    date,
+    sessionTimes,
+    clinicType,
+    maxPeoplePerSlot
+  )
 
   // Get supported risk levels - intersect BSU and location capabilities
   const riskLevels = location.riskLevelHandling
@@ -211,14 +224,20 @@ const generateClinic = (
   }
 }
 
-const generateClinicsForBSU = ({ date, breastScreeningUnit }) => {
-  // Each location has an 95% chance of running clinics on any given day
-  const selectedLocations = breastScreeningUnit.locations.filter(
-    () => Math.random() < 0.95
-  )
-
+const generateClinicsForBSU = ({
+  date,
+  breastScreeningUnit,
+  maxPeoplePerSlot = 2
+}) => {
   // Check if this is today's generation
   const isToday = dayjs(date).startOf('day').isSame(dayjs().startOf('day'))
+
+  // Each location has an 95% chance of running clinics on any given day.
+  // Every location runs today, so today's clinics are always the same ones,
+  // in the same order, for the per-clinic settings.
+  const selectedLocations = breastScreeningUnit.locations.filter(
+    () => Math.random() < 0.95 || isToday
+  )
 
   // Check if this is the first clinic of today - used to assign a specific ID
   let isFirstClinicOfToday = isToday // Only track this for today
@@ -241,20 +260,22 @@ const generateClinicsForBSU = ({ date, breastScreeningUnit }) => {
         breastScreeningUnit,
         selectedPattern.sessions[0],
         isToday && locationIndex === 0 ? { clinicType: 'screening' } : null,
-        isFirstClinicOfToday ? firstClinicHardcodedId : null
+        isFirstClinicOfToday ? firstClinicHardcodedId : null,
+        maxPeoplePerSlot
       )
       isFirstClinicOfToday = false
       return [clinic]
     } else {
       // For paired sessions, create two clinics
-      return selectedPattern.sessions.map((sessionTimes, sessionIndex) => {
+      return selectedPattern.sessions.map((sessionTimes) => {
         const clinic = generateClinic(
           date,
           location,
           breastScreeningUnit,
-          selectedPattern.sessions[0],
+          sessionTimes,
           isToday && locationIndex === 0 ? { clinicType: 'screening' } : null,
-          isFirstClinicOfToday ? firstClinicHardcodedId : null
+          isFirstClinicOfToday ? firstClinicHardcodedId : null,
+          maxPeoplePerSlot
         )
         isFirstClinicOfToday = false
         return clinic

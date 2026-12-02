@@ -27,10 +27,12 @@ async function regenerateData(req, options = {}) {
   const dataDirectory = join(__dirname, '../../data')
   const sessionDataPath = resolve(dataDirectory, 'session-data-defaults.js')
 
-  // Generate new data
+  // Generate new data, with the seed and clinic options from the Clinics
+  // section of /settings
   await generateData({
     seedDataProfile: resolvedProfile.key,
-    seedDataProfileObject: resolvedProfile
+    seedDataProfileObject: resolvedProfile,
+    generationOptions: req.session.data.settings.generation
   })
 
   // Reload the shared data store from the freshly generated files. This also

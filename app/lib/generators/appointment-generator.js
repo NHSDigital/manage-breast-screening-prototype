@@ -15,6 +15,7 @@ const {
   generateSpecialAppointment
 } = require('./special-appointment-generator')
 const { generateAppointmentNote } = require('./appointment-note-generator')
+const { getClinicTimeToday } = require('./generation-options')
 const { generatePreviousMammograms } = require('./previous-mammogram-generator')
 const {
   getImageSetForAppointment,
@@ -219,15 +220,13 @@ const generateAppointment = ({
   seedDataProfile = null,
   checkInTime = null,
   mammographers = null,
-  screenedAt = null
+  screenedAt = null,
+  clinicTime = config.clinics.simulatedTime,
+  clinicState = 'as-now'
 }) => {
+  const notStarted = clinicState === 'not-started'
   // Parse dates once
-  const [hours, minutes] = config.clinics.simulatedTime.split(':')
-  const simulatedDateTime = dayjs()
-    .hour(parseInt(hours))
-    .minute(parseInt(minutes))
-    .second(0)
-    .millisecond(0)
+  const simulatedDateTime = getClinicTimeToday(clinicTime)
   const slotDateTime = dayjs(slot.dateTime)
   const isPast = slotDateTime.isBefore(simulatedDateTime)
 
@@ -282,14 +281,27 @@ const generateAppointment = ({
           cancelled: 0.05
         }
 
-  // We'll use forceStatus if provided, otherwise calculate based on timing
-  let appointmentStatus =
-    forceStatus ||
-    determineAppointmentStatus(
+  // We'll use forceStatus if provided, otherwise calculate based on timing.
+  // In a clinic that hasn't started, everyone is still scheduled. A finished
+  // clinic has final outcomes, with a few left scheduled for whoever closes it.
+  let appointmentStatus = forceStatus
+  if (!appointmentStatus && notStarted) {
+    appointmentStatus = 'scheduled'
+  } else if (!appointmentStatus && clinicState === 'finished') {
+    appointmentStatus = weighted.select({
+      complete: attendanceWeights.complete,
+      did_not_attend: attendanceWeights.didNotAttend,
+      attended_not_screened: attendanceWeights.attendedNotScreened,
+      cancelled: attendanceWeights.cancelled,
+      scheduled: 0.08
+    })
+  } else if (!appointmentStatus) {
+    appointmentStatus = determineAppointmentStatus(
       slotDateTime,
       simulatedDateTime,
       attendanceWeights
     )
+  }
 
   // Override to in_progress if requested
   if (forceInProgress) {
@@ -477,7 +489,7 @@ const generateAppointment = ({
   }
 
   if (
-    !isPast &&
+    (!isPast || notStarted) &&
     !forceInProgress &&
     forceStatus !== 'in_progress' &&
     forceStatus !== 'paused' &&

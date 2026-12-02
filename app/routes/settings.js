@@ -8,6 +8,7 @@ const {
   getSeedDataProfileFromState,
   mergeDeep
 } = require('../lib/generators/seed-profiles')
+const { isValidClinicTime } = require('../lib/generators/generation-options')
 
 const parsePercentageAsProbability = (value, fallbackProbability) => {
   const parsed = Number(value)
@@ -156,10 +157,9 @@ module.exports = (router) => {
         })
         .catch((err) => {
           console.error('Error regenerating data from custom profile:', err)
-          req.flash(
-            'error',
-            'Custom profile saved but data regeneration failed'
-          )
+          req.flash('error', {
+            text: 'Custom profile saved but data regeneration failed'
+          })
           return res.redirect(303, '/settings/seed-profiles/custom')
         })
 
@@ -173,6 +173,21 @@ module.exports = (router) => {
 
   // Handle regenerate data action
   router.post('/settings/regenerate', async (req, res) => {
+    // Only values that would break generation are checked
+    const generation = req.session.data.settings?.generation || {}
+    const errors = []
+    if (!isValidClinicTime(generation.clinicTime)) {
+      errors.push({
+        text: 'Enter a clinic time in 24-hour format, for example 10:30',
+        name: 'settings[generation][clinicTime]',
+        href: '#generationClinicTime'
+      })
+    }
+    if (errors.length) {
+      req.flash('error', errors)
+      return res.redirect(303, '/settings#clinics')
+    }
+
     try {
       if (!req.session.data.settings) {
         req.session.data.settings = {}
@@ -188,7 +203,7 @@ module.exports = (router) => {
       req.flash('success', 'Data regenerated successfully')
     } catch (err) {
       console.error('Error regenerating data:', err)
-      req.flash('error', 'Error regenerating data')
+      req.flash('error', { text: 'Error regenerating data' })
     }
     return res.redirect(303, '/settings')
   })

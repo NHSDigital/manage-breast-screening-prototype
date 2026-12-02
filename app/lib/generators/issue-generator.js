@@ -14,6 +14,7 @@ const {
 } = require('../utils/issues')
 const { isCompleted } = require('../utils/status')
 const { awaitingPriors } = require('../utils/prior-mammograms')
+const { getClinicTimeToday } = require('./generation-options')
 
 // Open issues raised during reading: the first two on cases in arbitration,
 // the rest on cases waiting for their first read
@@ -123,6 +124,7 @@ const buildLinks = ({ readingCase, appointment, episode }) =>
  * @param {Array} options.clinics - All clinics
  * @param {Array} options.participants - All participants
  * @param {Array} options.users - Users
+ * @param {string} [options.clinicTime] - Clinic time the data was generated for
  * @returns {Array} Issues
  */
 const generateIssues = ({
@@ -130,7 +132,8 @@ const generateIssues = ({
   appointments,
   clinics,
   participants,
-  users
+  users,
+  clinicTime = config.clinics.simulatedTime
 }) => {
   const appointmentsById = new Map(
     appointments.map((appointment) => [appointment.id, appointment])
@@ -244,13 +247,7 @@ const generateIssues = ({
   // no issue yet. Judged against the clinic time the appointments were
   // generated for, not the real time, so the result doesn't depend on when
   // generation runs.
-  const [simulatedHours, simulatedMinutes] =
-    config.clinics.simulatedTime.split(':')
-  const simulatedNow = dayjs()
-    .hour(parseInt(simulatedHours, 10))
-    .minute(parseInt(simulatedMinutes, 10))
-    .second(0)
-    .millisecond(0)
+  const simulatedNow = getClinicTimeToday(clinicTime)
   const screenedAppointments = appointments
     .filter(
       (appointment) =>

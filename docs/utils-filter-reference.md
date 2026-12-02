@@ -3,7 +3,7 @@
 ---
 **Auto-generated** — do not edit manually.
 
-- **Generated:** 2026-12-02 11:55 UTC
+- **Generated:** 2026-12-02 12:19 UTC
 - **Source:** `app/lib/utils/` and `app/filters/`
 - **Regenerate:** `npm run docs`
 
@@ -159,13 +159,13 @@ Appointment status checks and display helpers. Use these instead of comparing st
 | `getCheckInTime(appointment)` | The timestamp an appointment was checked in, taken from its status history. | 501 |
 | `wasAttended(appointment)` | Whether an appointment that has ended was attended: screened, attended not | 509 |
 | `getCompletedTime(appointment)` | When an appointment reached its outcome, for the clinic list's Time | 539 |
-| `getSimulatedNow()` | The simulated clinic clock starts at config.clinics.simulatedTime when the | 559 |
-| `resetSimulatedClock()` | Reset the simulated clock when seed data is regenerated. | 575 |
-| `getMinutesSince(timestamp)` | Whole minutes from a timestamp to the prototype's simulated clinic clock. — e.g. `{{ appointment.attribution.startedAt \| getMinutesSince \| formatWaitingTime }} ago` | 584 |
-| `getElapsedSince(timestamp)` | A real-time anchor for an elapsed time: real now minus the minutes since the | 598 |
-| `getWaitingMinutes(appointment)` | How long a checked-in participant has been waiting, in whole minutes | 614 |
-| `getWaitingSince(appointment)` | A real-time anchor for the waiting figure (see getElapsedSince). | 624 |
-| `formatWaitingTime(totalMinutes)` | Format an elapsed time, such as a wait or time since screening started, as | 633 |
+| `getSimulatedNow()` | The simulated clinic clock starts at the clinic time the seed data was | 559 |
+| `resetSimulatedClock()` | Reset the simulated clock when seed data is regenerated. | 581 |
+| `getMinutesSince(timestamp)` | Whole minutes from a timestamp to the prototype's simulated clinic clock. — e.g. `{{ appointment.attribution.startedAt \| getMinutesSince \| formatWaitingTime }} ago` | 590 |
+| `getElapsedSince(timestamp)` | A real-time anchor for an elapsed time: real now minus the minutes since the | 604 |
+| `getWaitingMinutes(appointment)` | How long a checked-in participant has been waiting, in whole minutes | 620 |
+| `getWaitingSince(appointment)` | A real-time anchor for the waiting figure (see getElapsedSince). | 630 |
+| `formatWaitingTime(totalMinutes)` | Format an elapsed time, such as a wait or time since screening started, as | 639 |
 
 ### participants.js
 
