@@ -581,7 +581,7 @@ const generateHistoricEpisodes = ({
     const summaryAppointments = wasScreened
       ? [buildHistoricSummaryAppointment({ screenedDate, seedProfile })]
       : []
-    const operatorId = mammographers.length
+    const imagesTakenBy = mammographers.length
       ? faker.helpers.arrayElement(mammographers).id
       : null
 
@@ -617,7 +617,7 @@ const generateHistoricEpisodes = ({
               breastScreeningUnitId: participant.assignedBSU,
               locationId: null,
               viewCount: 4,
-              operatorId
+              imagesTakenBy
             }
           ]
         : []

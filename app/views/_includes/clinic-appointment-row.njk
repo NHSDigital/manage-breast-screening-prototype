@@ -135,12 +135,12 @@
 
       {% elseif (appointment | isInProgressNotPaused) and not columns.startedAt %}
         <span class="nhsuk-u-secondary-text-colour app-nowrap nhsuk-body-s nhsuk-u-margin-bottom-0">with {{
-          appointment | getAppointmentRunnerId | getUsername({ identifyCurrentUser: true }) }}</span>
+          appointment | getAppointmentOwnerId | getUsername({ identifyCurrentUser: true }) }}</span>
 
       {% elseif (appointment | isFinal) and not columns.screenedBy %}
-        {% if appointment.sessionDetails.startedBy %}
+        {% if appointment.attribution.startedBy %}
           <span class="nhsuk-u-secondary-text-colour app-nowrap nhsuk-body-s nhsuk-u-margin-bottom-0">by {{ appointment
-            | getScreenedByName({ identifyCurrentUser: true }) }}</span>
+            | getAppointmentMammographerNames({ identifyCurrentUser: true }) | first }}</span>
         {% endif %}
       {% endif %}
 
@@ -174,16 +174,15 @@
       </td>
     {% endif %}
 
-    {# Started at - when screening started, how long ago, and who is running
-       it now (whoever last started or resumed it), shown on the In progress
-       tab #}
+    {# Started at - when screening started, how long ago, and who owns it
+       now, shown on the In progress tab #}
     {% if columns.startedAt %}
-      {% set startedTime = appointment.sessionDetails.startedAt %}
+      {% set startedTime = appointment.attribution.startedAt %}
       <td class="nhsuk-table__cell app-clinic-appointments-table__started-at-column">
         {% if startedTime %}
           {{ startedTime | formatTimeString }}
           <span class="nhsuk-u-secondary-text-colour nhsuk-body-s nhsuk-u-margin-bottom-0 js-elapsed-time" data-elapsed-since="{{ startedTime | getElapsedSince }}">{{ startedTime | getMinutesSince | formatWaitingTime }} ago</span>
-          <span class="nhsuk-u-secondary-text-colour nhsuk-body-s nhsuk-u-margin-bottom-0">({{ appointment | getAppointmentRunnerId | getUsername }})</span>
+          <span class="nhsuk-u-secondary-text-colour nhsuk-body-s nhsuk-u-margin-bottom-0">({{ appointment | getAppointmentOwnerId | getUsername }})</span>
         {% endif %}
       </td>
     {% endif %}
@@ -224,9 +223,9 @@
             classes: "app-nowrap js-start-appointment-link" + (" app-display-none" if appointment.status == 'scheduled')
           }) }}
 
-        {# Whoever is running it can resume it; anyone can claim a paused one #}
-        {% elseif (appointment | isInProgress) and ((appointment | isRunByCurrentUser) or (appointment | isPaused)) %}
-          {% set resumeText = "Resume appointment" if (appointment | isRunByCurrentUser) else "Claim appointment" %}
+        {# Its owner can resume it; anyone can claim a paused one #}
+        {% elseif (appointment | isInProgress) and ((appointment | isOwnedByCurrentUser) or (appointment | isPaused)) %}
+          {% set resumeText = "Resume appointment" if (appointment | isOwnedByCurrentUser) else "Claim appointment" %}
           {{ button({
             html: resumeText ~ ((" for " + (participant | getShortName)) | asVisuallyHiddenText),
             href: appointmentBaseUrl + "/resume",

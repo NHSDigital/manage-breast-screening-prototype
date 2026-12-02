@@ -23,6 +23,9 @@ const {
 } = require('./episodes')
 const { getSimulatedNow, wasAttended } = require('./status')
 const {
+  getStatusChangeAttributionUpdates
+} = require('./appointment-attribution')
+const {
   getClinicAppointments,
   getAppointmentsInCompletionOrder
 } = require('./clinics')
@@ -70,23 +73,16 @@ const updateAppointmentStatus = (
     ]
   }
 
-  if (
-    isNowAttended &&
-    !wasPreviouslyAttended &&
-    !baseAppointment.sessionDetails?.endedAt
-  ) {
-    updates.sessionDetails = {
-      ...baseAppointment.sessionDetails,
-      endedAt: getSimulatedNow().toISOString(),
-      ...(baseAppointment.sessionDetails?.startedAt && {
-        endedBy: data.currentUser?.id
-      })
-    }
-  } else if (wasPreviouslyAttended && !isNowAttended) {
-    const sessionDetails = { ...baseAppointment.sessionDetails }
-    delete sessionDetails.endedAt
-    delete sessionDetails.endedBy
-    updates.sessionDetails = sessionDetails
+  // Who checked it in, and who ended it or undid that
+  Object.assign(
+    updates,
+    getStatusChangeAttributionUpdates(
+      baseAppointment,
+      newStatus,
+      data.currentUser?.id
+    )
+  )
+  if (wasPreviouslyAttended && !isNowAttended) {
     updates.completionOrder = null
   }
 

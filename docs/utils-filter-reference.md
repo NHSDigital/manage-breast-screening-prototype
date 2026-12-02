@@ -3,7 +3,7 @@
 ---
 **Auto-generated** — do not edit manually.
 
-- **Generated:** 2026-12-01 10:22 UTC
+- **Generated:** 2026-12-02 10:46 UTC
 - **Source:** `app/lib/utils/` and `app/filters/`
 - **Regenerate:** `npm run docs`
 
@@ -15,40 +15,41 @@
 
 | File | Purpose | Line |
 |---|---|---|
-| `dates.js` | Date formatting and calculation using dayjs | 59 |
-| `strings.js` | String manipulation: case conversion, formatting, NHS-specific formats (NHS number, phone), pluralisation, and HTML-wrapping helpers for use in templates. | 97 |
-| `status.js` | Appointment status checks and display helpers | 132 |
-| `participants.js` | Participant lookups and derived data: full/short names, age, clinic history, and risk level. | 169 |
-| `users.js` | Staff user names as ‘Firstname Lastname’, and sorting lists of users by first name | 190 |
-| `appointment-data.js` | Appointment lookups and mutations in session data | 201 |
-| `episodes.js` | Episode lookups and stage changes | 216 |
-| `clinics.js` | Clinic filtering by time period, slot formatting, and opening hours calculation. | 256 |
-| `reading-cases.js` | A reading case is one set of mammograms being read, held on the episode as episode.readingCases[] | 276 |
-| `reading.js` | Image reading workflow: read state, progress tracking, batch management, per-user navigation, and filtering | 324 |
-| `prior-mammograms.js` | Prior mammogram request state (awaiting, unrequested, resolved) and one-line summary helpers. | 388 |
-| `issues.js` | Issues raised against a participant, episode, appointment or reading case: types, creating and resolving, and whether a record has an open issue | 410 |
-| `medical-information.js` | Summarise medical history items, symptoms, breast features, and other clinical information into concise display strings. | 436 |
-| `mastectomy.js` | Mastectomy imaging follow-up question, its display text, and the bilateral mastectomy outcome. | 464 |
-| `expected-views.js` | Which mammogram views an appointment is expected to produce (after a mastectomy or for a technical recall), and how the views taken compare. | 482 |
-| `sided-medical-history.js` | Convert medical-history forms with per-procedure side answers to and from the stored per-breast fields, and validate missing sides. | 501 |
-| `annotation-summary.js` | Summarise image reading annotations (abnormality type, level of concern, location) into concise display strings. | 513 |
-| `arrays.js` | Array helpers: find by key/id, filter, push (immutable), remove empty | 526 |
-| `objects.js` | Object utilities for extracting and flattening values. | 545 |
-| `summary-list.js` | NHS summary list helpers: replace empty row values with "Enter X" links or "Not provided" text, and remove the bottom border from the last row. | 556 |
-| `random.js` | Seeded random functions for stable prototype data | 566 |
-| `urls.js` | Canonical URLs for the main pages (participant, episode, clinic, appointment, reading case) | 583 |
-| `breadcrumbs.js` | The participant-rooted breadcrumb trail case pages carry | 598 |
-| `referrers.js` | Referrer chain navigation for multi-level back links | 608 |
-| `roles-and-permissions.js` | User role checks | 621 |
-| `filter-list.js` | Generic checkbox filtering for index pages: parse selected values from the query, apply filter groups, count options (faceted), and describe what is selected | 652 |
-| `search.js` | Shared free-text participant search: name orderings (including “SURNAME, Firstname”) and NHS number. | 668 |
-| `utility.js` | General-purpose type coercion (`falsify`) and limiting utilities. | 680 |
+| `dates.js` | Date formatting and calculation using dayjs | 60 |
+| `strings.js` | String manipulation: case conversion, formatting, NHS-specific formats (NHS number, phone), pluralisation, and HTML-wrapping helpers for use in templates. | 98 |
+| `status.js` | Appointment status checks and display helpers | 133 |
+| `participants.js` | Participant lookups and derived data: full/short names, age, clinic history, and risk level. | 170 |
+| `users.js` | Staff user names as ‘Firstname Lastname’, and sorting lists of users by first name | 191 |
+| `appointment-data.js` | Appointment lookups and mutations in session data | 202 |
+| `appointment-attribution.js` | Who did what on an appointment: the only writers of `attribution` (owner, who authorised imaging, who is taking the images, start and end) and `activityLog` | 217 |
+| `episodes.js` | Episode lookups and stage changes | 236 |
+| `clinics.js` | Clinic filtering by time period, slot formatting, and opening hours calculation. | 276 |
+| `reading-cases.js` | A reading case is one set of mammograms being read, held on the episode as episode.readingCases[] | 296 |
+| `reading.js` | Image reading workflow: read state, progress tracking, batch management, per-user navigation, and filtering | 344 |
+| `prior-mammograms.js` | Prior mammogram request state (awaiting, unrequested, resolved) and one-line summary helpers. | 408 |
+| `issues.js` | Issues raised against a participant, episode, appointment or reading case: types, creating and resolving, and whether a record has an open issue | 430 |
+| `medical-information.js` | Summarise medical history items, symptoms, breast features, and other clinical information into concise display strings. | 456 |
+| `mastectomy.js` | Mastectomy imaging follow-up question, its display text, and the bilateral mastectomy outcome. | 484 |
+| `expected-views.js` | Which mammogram views an appointment is expected to produce (after a mastectomy or for a technical recall), and how the views taken compare. | 502 |
+| `sided-medical-history.js` | Convert medical-history forms with per-procedure side answers to and from the stored per-breast fields, and validate missing sides. | 521 |
+| `annotation-summary.js` | Summarise image reading annotations (abnormality type, level of concern, location) into concise display strings. | 533 |
+| `arrays.js` | Array helpers: find by key/id, filter, push (immutable), remove empty | 546 |
+| `objects.js` | Object utilities for extracting and flattening values. | 565 |
+| `summary-list.js` | NHS summary list helpers: replace empty row values with "Enter X" links or "Not provided" text, and remove the bottom border from the last row. | 576 |
+| `random.js` | Seeded random functions for stable prototype data | 586 |
+| `urls.js` | Canonical URLs for the main pages (participant, episode, clinic, appointment, reading case) | 603 |
+| `breadcrumbs.js` | The participant-rooted breadcrumb trail case pages carry | 618 |
+| `referrers.js` | Referrer chain navigation for multi-level back links | 628 |
+| `roles-and-permissions.js` | User role checks | 641 |
+| `filter-list.js` | Generic checkbox filtering for index pages: parse selected values from the query, apply filter groups, count options (faceted), and describe what is selected | 671 |
+| `search.js` | Shared free-text participant search: name orderings (including “SURNAME, Firstname”) and NHS number. | 687 |
+| `utility.js` | General-purpose type coercion (`falsify`) and limiting utilities. | 699 |
 | | | |
-| `formatting.js` | Display formatting for yes/no answers and ordinal names. (filter only) | 696 |
-| `forms.js` | Injects matching flash error messages into NHS form component configs by field name. (filter only) | 709 |
-| `nunjucks.js` | Nunjucks-specific helpers: joining arrays, resolving user names from IDs, template debugging, and template literal support. (filter only) | 721 |
-| `tags.js` | Convert status strings to NHS `<strong class="nhsuk-tag">` HTML elements. (filter only) | 735 |
-| `markdown.js` | Convert markdown strings to Nunjucks-safe HTML using markdown-it (filter only) | 745 |
+| `formatting.js` | Display formatting for yes/no answers and ordinal names. (filter only) | 715 |
+| `forms.js` | Injects matching flash error messages into NHS form component configs by field name. (filter only) | 728 |
+| `nunjucks.js` | Nunjucks-specific helpers: joining arrays, resolving user names from IDs, template debugging, and template literal support. (filter only) | 740 |
+| `tags.js` | Convert status strings to NHS `<strong class="nhsuk-tag">` HTML elements. (filter only) | 754 |
+| `markdown.js` | Convert markdown strings to Nunjucks-safe HTML using markdown-it (filter only) | 764 |
 
 ---
 
@@ -157,14 +158,14 @@ Appointment status checks and display helpers. Use these instead of comparing st
 | `getStatusTime(appointment, status)` | When an appointment last moved to a status, taken from its status history. — e.g. `{{ appointment \| getStatusTime('cancelled') \| formatTimeString }}` | 484 |
 | `getCheckInTime(appointment)` | The timestamp an appointment was checked in, taken from its status history. | 501 |
 | `wasAttended(appointment)` | Whether an appointment that has ended was attended: screened, attended not | 509 |
-| `getCompletedTime(appointment)` | When an appointment reached its outcome, for the clinic list's Time | 540 |
-| `getSimulatedNow()` | The simulated clinic clock starts at config.clinics.simulatedTime when the | 560 |
-| `resetSimulatedClock()` | Reset the simulated clock when seed data is regenerated. | 576 |
-| `getMinutesSince(timestamp)` | Whole minutes from a timestamp to the prototype's simulated clinic clock. — e.g. `{{ appointment.sessionDetails.startedAt \| getMinutesSince \| formatWaitingTime }} ago` | 585 |
-| `getElapsedSince(timestamp)` | A real-time anchor for an elapsed time: real now minus the minutes since the | 599 |
-| `getWaitingMinutes(appointment)` | How long a checked-in participant has been waiting, in whole minutes | 615 |
-| `getWaitingSince(appointment)` | A real-time anchor for the waiting figure (see getElapsedSince). | 625 |
-| `formatWaitingTime(totalMinutes)` | Format an elapsed time, such as a wait or time since screening started, as | 634 |
+| `getCompletedTime(appointment)` | When an appointment reached its outcome, for the clinic list's Time | 539 |
+| `getSimulatedNow()` | The simulated clinic clock starts at config.clinics.simulatedTime when the | 559 |
+| `resetSimulatedClock()` | Reset the simulated clock when seed data is regenerated. | 575 |
+| `getMinutesSince(timestamp)` | Whole minutes from a timestamp to the prototype's simulated clinic clock. — e.g. `{{ appointment.attribution.startedAt \| getMinutesSince \| formatWaitingTime }} ago` | 584 |
+| `getElapsedSince(timestamp)` | A real-time anchor for an elapsed time: real now minus the minutes since the | 598 |
+| `getWaitingMinutes(appointment)` | How long a checked-in participant has been waiting, in whole minutes | 614 |
+| `getWaitingSince(appointment)` | A real-time anchor for the waiting figure (see getElapsedSince). | 624 |
+| `formatWaitingTime(totalMinutes)` | Format an elapsed time, such as a wait or time since screening started, as | 633 |
 
 ### participants.js
 
@@ -212,6 +213,25 @@ Appointment lookups and mutations in session data. Includes the temp appointment
 | `updateAppointmentData(data, appointmentId, updates, [options], [options.useSavedAppointment])` | Update appointment with arbitrary data changes | 89 |
 | `saveTempAppointmentToAppointment(data)` | Save temporary appointment data back to the main appointment | 135 |
 | `getStoppedReasons()` | Reasons an appointment can be stopped (attended not screened), each with | 165 |
+
+### appointment-attribution.js
+
+`app/lib/utils/appointment-attribution.js`
+
+Who did what on an appointment: the only writers of `attribution` (owner, who authorised imaging, who is taking the images, start and end) and `activityLog`. Writes build on the saved record, so they never save unsaved edits.
+
+| Function | Description | Line |
+|---|---|---|
+| `canChangeImagesTakenBy(appointment)` | Whether who is taking the images for an appointment can be changed. Only | 53 |
+| `getStatusChangeAttributionUpdates(appointment, newStatus, userId)` | The attribution changes and log entries a status change brings, for | 64 |
+| `recordAppointmentStarted(data, appointmentId)` | Record the current user starting an appointment, making them its owner. | 124 |
+| `recordAppointmentPaused(data, appointmentId)` | Record the current user pausing an appointment. They stay its owner, so | 145 |
+| `recordAppointmentResumed(data, appointmentId)` | Record the current user resuming an appointment, making them its owner | 161 |
+| `recordAppointmentDiscarded(data, appointmentId)` | Record the current user discarding an appointment. It goes back to not | 176 |
+| `recordIdentityConfirmed(data, appointmentId)` | Record the current user confirming the participant's identity, once per | 192 |
+| `recordImagingAuthorised(data, appointmentId)` | Record the current user authorising imaging. Set once: a revisit or a second press, by anyone, doesn't change it. | 212 |
+| `recordImagingStarted(data, appointmentId)` | Record imaging starting, when images arrive or manual images are | 238 |
+| `changeImagesTakenBy(data, appointmentId, takingImages, [takingImages.imagesTakenBy], [takingImages.imagesTakenByOtherName])` | Change who is taking the images for an in-progress appointment, to a user | 271 |
 
 ### episodes.js
 
@@ -456,10 +476,10 @@ Summarise medical history items, symptoms, breast features, and other clinical i
 | `summariseBreastFeatures(features)` | Summarise all breast features into an array of summary strings | 465 |
 | `getPregnancyAndBreastfeeding(medicalInformation)` | Read the pregnancy and breastfeeding answers off an appointment's medical | 521 |
 | `getHrtPregnancyAndBreastfeeding(medicalInformation)` | Read the HRT, pregnancy and breastfeeding answers off an appointment's medical information | 540 |
-| `summarisePregnancyAndBreastfeeding(medicalInformation)` | Summarise the pregnancy and breastfeeding answers into an array of labels | 576 |
-| `summariseHrtPregnancyAndBreastfeeding(medicalInformation)` | Summarise the HRT, pregnancy and breastfeeding answers into an array of summary strings | 598 |
-| `summariseHrt(medicalInformation)` | Summarise the HRT answer, including the year if one was recorded | 612 |
-| `summariseOtherMedicalInformation(medicalInformation)` | Summarise the free-text other medical information, truncating if long | 638 |
+| `summarisePregnancyAndBreastfeeding(medicalInformation)` | Summarise the pregnancy and breastfeeding answers into an array of labels | 579 |
+| `summariseHrtPregnancyAndBreastfeeding(medicalInformation)` | Summarise the HRT, pregnancy and breastfeeding answers into an array of summary strings | 601 |
+| `summariseHrt(medicalInformation)` | Summarise the HRT answer, including the year if one was recorded | 615 |
+| `summariseOtherMedicalInformation(medicalInformation)` | Summarise the free-text other medical information, truncating if long | 641 |
 
 ### mastectomy.js
 
@@ -633,21 +653,20 @@ User role checks. Use these instead of comparing role strings directly.
 | `hasAnyPermission(user, permissions)` | Check if a user has any of the specified permissions | 74 |
 | `requiresImplantImaging(appointment)` | Check whether an appointment needs a user with implant imaging training | 104 |
 | `getImplantImagingReason(appointment)` | Describe why an appointment needs a mammographer with implant imaging | 121 |
-| `hasNominatedAuthorisedMammographer(appointment)` | Check whether an authorised mammographer other than the current user has | 140 |
-| `getAuthorisedMammographerName(appointment, [options])` | Get the display name of the authorised mammographer nominated for an | 154 |
-| `canUserScreenAppointment(user, appointment)` | Check whether a user is able to screen a given appointment | 172 |
-| `isClinician(user)` | Check if a user is a clinician | 190 |
-| `isAdministrative(user)` | Check if a user has an administrative role | 200 |
-| `isHybridUser(user)` | Check if a user has both clinical and administrative roles | 210 |
-| `getRolesText(user, separator)` | Get all roles for a user as formatted string | 220 |
-| `isCurrentUser(user)` | Check if a user is the current user | 234 |
-| `getAppointmentRunnerId(appointment)` | Get the id of the user running an appointment now: whoever last started or — e.g. `{{ appointment \| getAppointmentRunnerId \| getUsername }}` | 251 |
-| `isRunByCurrentUser(appointment)` | Check if an appointment is being run by the current user, meaning they | 271 |
-| `getAppointmentRunByIds(appointment)` | Get the ids of everyone who ran an appointment, in the order they joined | 286 |
-| `getAppointmentRunByNames(appointment, [options])` | Get the names of everyone who ran an appointment, for showing everyone — e.g. `{{ appointment \| getAppointmentRunByNames \| formatList }}` | 306 |
-| `getAppointmentMammographerSummary(appointment, [options])` | Get the people and roles to show for a completed appointment — e.g. `{{ appointment \| getAppointmentMammographerSummary({ identifyCurrentUser: true }) }}` | 322 |
-| `getScreenedByName(appointment, [options])` | Get the name of whoever screened an appointment, for showing one name in a — e.g. `{{ appointment \| getScreenedByName({ identifyCurrentUser: true }) }}` | 370 |
-| `getAppointmentScreenedByNames(appointment, [options])` | Get the names of everyone who screened an appointment, for a list where — e.g. `{{ appointment \| getAppointmentScreenedByNames({ identifyCurrentUser: true }) \| join(", ") }}` | 393 |
+| `canUserScreenAppointment(user, appointment)` | Check whether a user is able to screen a given appointment | 140 |
+| `isClinician(user)` | Check if a user is a clinician | 158 |
+| `isAdministrative(user)` | Check if a user has an administrative role | 168 |
+| `isHybridUser(user)` | Check if a user has both clinical and administrative roles | 178 |
+| `getRolesText(user, separator)` | Get all roles for a user as formatted string | 188 |
+| `isCurrentUser(user)` | Check if a user is the current user | 202 |
+| `getEntriesSinceStart(appointment)` | Get an appointment's activity log entries since it was last started, so | 219 |
+| `getAppointmentOwnerId(appointment)` | Get the id of the user who owns an appointment now: whoever last started, — e.g. `{{ appointment \| getAppointmentOwnerId \| getUsername }}` | 239 |
+| `isOwnedByCurrentUser(appointment)` | Check if the current user owns an appointment | 252 |
+| `getImagesTakenByName(appointment, [options])` | Get the display name of whoever is taking, or took, an appointment's — e.g. `{{ (appointment \| getImagesTakenByName) or (currentUser.id \| getUsername) }}` | 265 |
+| `getAppointmentMammographerIds(appointment)` | Get the ids of every user who worked on an appointment since it was last | 285 |
+| `getEndedByLabel(appointment)` | Get the label for who gave an appointment that was never started its — e.g. `{{ appointment \| getEndedByLabel }} // 'Cancelled by'` | 313 |
+| `getAppointmentMammographerSummary(appointment, [options])` | Get everyone who worked on an appointment, with what they did, for — e.g. `{{ appointment \| getAppointmentMammographerSummary({ identifyCurrentUser: true }) }}` | 383 |
+| `getAppointmentMammographerNames(appointment, [options], [options.currentUserFirst])` | Get the names of everyone who worked on an appointment, most relevant — e.g. `{{ appointment \| getAppointmentMammographerNames({ identifyCurrentUser: true, currentUserFirst: true }) \| join(", ") }}` | 405 |
 
 ### filter-list.js
 
