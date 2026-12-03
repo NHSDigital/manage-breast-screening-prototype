@@ -76,7 +76,7 @@ Today is generated after the other days, and today's pool of participants is spl
 To keep this working:
 - Use `Math.random` or faker, not other sources of randomness such as `crypto`
 - Compare times with the clinic time (the `clinicTime` option), not the real time, so the result doesn't depend on when generation runs
-- Use `bookingRandom` for anything that decides who is booked into a slot, and give anything optional its own sequence (`createSeededRandom`), as the overbooked and paused slots do
+- Use `bookingRandom` for anything that decides who is booked into a slot, and give anything optional its own sequence (`createSeededRandom`), as today's slot capacities (`'capacity'`) and the paused slots do
 - Make participants needed during booking with their own seed (`seedForExtraParticipant`) rather than taking them from the pool, so they don't change who is booked elsewhere
 - Change a status rather than add or remove a booking when something depends on the clock, as the paused appointment does
 
@@ -89,7 +89,10 @@ The Clinics section of `/settings` stores options in `settings.generation` for t
 | `seed` | `config.generation.seed` | The seed for all randomness |
 | `clinicTime` | `config.clinics.simulatedTime` | The time of day the data is generated for. The app's simulated clock (`getSimulatedNow`) starts from the clinic time the current data used |
 | `todaysClinicStates` | `[]` (all `as-now`) | A state for each of today's clinics, by position in generation order (the same order as `getTodaysClinics`). Clinics without one are `as-now` |
-| `maxPeoplePerSlot` | `2` | The most people in one of today's screening slots, from 1 to 5. 1 is no overbooking. 2 is the standard amount: some slots have 2 people. Higher numbers give each of those slots that is booked from 2 up to the maximum, with at least one at the maximum in each of today's screening clinics |
+| `maxPeoplePerSlot` | `2` | The most people in one of today's screening slots, from 1 to 5. 1 is no overbooking |
+| `bookingPercent` | `config.generation.todaysBookingPercent` (130) | Bookings in each of today's screening clinics as a percentage of its slots, from 0 to 500, capped at what fits with `maxPeoplePerSlot`. Under 100, a random set of slots have one person each and the rest are empty. From 100, every slot is booked, one slot takes as many of the extra bookings as it can (up to `maxPeoplePerSlot`), and the rest go one at a time to random slots that still have room. The final invite is held in a booked slot, which is filled to its share whether or not the final invite needs it. Test participants can still go in an empty slot, one to a slot. Other clinics are booked at `config.generation.bookingProbability`, one person to a slot |
+| `didNotAttendPercent` | `config.generation.todaysDidNotAttendPercent` (10) | Percentage of did not attend in today's finished screening clinics, from 0 to 100. The other statuses keep their proportions in the rest |
+| `slotDurationMinutes` | `config.clinics.slotDurationMinutes` (8) | The length of every clinic slot, from 4 to 30 minutes, and no longer than the morning or afternoon session. Only whole slots that end by the session end are made. Changing it changes the slots, so it changes who is booked |
 | `includeTestParticipants` | `true` | Whether the test scenario participants are booked |
 | `specialAppointmentPercent` | blank | Percentage of appointments with special appointment requirements, in place of the seed data profile's `specialAppointment.probability`. Blank uses the profile's rate. Test participants with a set special appointment keep it |
 | `appointmentNotePercent` | blank | Percentage of appointments with an appointment note, in place of the profile's `appointmentNotes.probability`. Blank uses the profile's rate |

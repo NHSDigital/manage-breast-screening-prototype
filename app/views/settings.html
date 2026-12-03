@@ -480,6 +480,23 @@
         {% endcall %}
       {% endfor %}
 
+      {{ input({
+        label: {
+          text: "Slot length"
+        },
+        hint: {
+          text: "Used for every clinic. Changing it changes who is booked."
+        },
+        id: "generationSlotDurationMinutes",
+        name: "settings[generation][slotDurationMinutes]",
+        value: generation.slotDurationMinutes,
+        inputmode: "numeric",
+        width: 2,
+        suffix: {
+          text: "minutes"
+        }
+      } | populateErrors) }}
+
       {% set todaysClinics = getTodaysClinics(data.clinics) %}
       {% set clinicStateNames = {
         "not-started": "not started",
@@ -544,7 +561,7 @@
           }
         },
         hint: {
-          text: "1 is no overbooking. With 2, some screening slots have 2 people. Higher numbers give those slots from 2 up to that many, with at least one slot at the maximum in each clinic."
+          text: "In today’s screening clinics. 1 is no overbooking."
         },
         items: [
           {
@@ -569,6 +586,40 @@
           }
         ]
       }) }}
+
+      {{ input({
+        label: {
+          text: "Bookings in today’s screening clinics"
+        },
+        hint: {
+          text: "As a percentage of each clinic’s slots. Under 100% leaves some slots empty. From 100%, every slot is booked and extra people go in random slots, up to the most people in a slot."
+        },
+        id: "generationBookingPercent",
+        name: "settings[generation][bookingPercent]",
+        value: generation.bookingPercent,
+        inputmode: "numeric",
+        width: 3,
+        suffix: {
+          text: "%"
+        }
+      } | populateErrors) }}
+
+      {{ input({
+        label: {
+          text: "Did not attend in today’s finished screening clinics"
+        },
+        hint: {
+          text: "The default is " ~ generationDefaults.didNotAttendPercent ~ "%."
+        },
+        id: "generationDidNotAttendPercent",
+        name: "settings[generation][didNotAttendPercent]",
+        value: generation.didNotAttendPercent,
+        inputmode: "decimal",
+        width: 3,
+        suffix: {
+          text: "%"
+        }
+      } | populateErrors) }}
 
       {% set selectedSeedProfile = seedProfiles.profiles[selectedSeedProfileKey] %}
       {% set rateFields = [

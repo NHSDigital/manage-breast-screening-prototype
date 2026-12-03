@@ -2,7 +2,6 @@
 
 const dayjs = require('dayjs')
 
-const config = require('../../config')
 const dataStore = require('../data-store')
 const { recordChange } = require('../shared-data')
 const { wasAttended, getCompletedTime } = require('./status')
@@ -156,14 +155,11 @@ const formatTimeSlot = (dateTime) => {
 /**
  * Calculate the end time of a slot
  *
- * @param {string} slotDateTime - ISO date string
+ * @param {object} slot - Slot object with dateTime and duration in minutes
  * @returns {Date} End time of slot
  */
-const getSlotEndTime = (slotDateTime) => {
-  const date = new Date(slotDateTime)
-  date.setMinutes(date.getMinutes() + config.clinics.slotDurationMinutes)
-  return date
-}
+const getSlotEndTime = (slot) =>
+  dayjs(slot.dateTime).add(slot.duration, 'minute').toDate()
 
 /**
  * Get clinic opening hours
@@ -179,7 +175,7 @@ const getClinicHours = (clinic) => {
 
   return {
     start: new Date(firstSlot.dateTime),
-    end: getSlotEndTime(lastSlot.dateTime)
+    end: getSlotEndTime(lastSlot)
   }
 }
 
