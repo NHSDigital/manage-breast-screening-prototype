@@ -1,0 +1,117 @@
+{# app/views/pacs-link-test/connector.html #}
+
+{# A long-lived page for the PACS link test, meant to sit in a browser window
+   of its own. The test page sends it viewer links and it opens them in a
+   launch tab next to itself, so the viewer's tabs collect in this window
+   instead of the test page's. Everything here is pacs-connector.js; without
+   JavaScript the page only explains itself. #}
+
+{% extends 'layout-app.html' %}
+
+{% set pageHeading = "PACS connector" %}
+{% set gridColumn = "nhsuk-grid-column-full" %}
+{% set hideBackLink = true %}
+
+{% block pageContent %}
+
+<h1 class="nhsuk-heading-l">
+  {{ pageHeading }}
+  <span class="nhsuk-caption-l">Developer tool, not part of the service</span>
+</h1>
+
+<p>Opens viewer links for the PACS link test page, so the viewer’s tabs open in this window instead of that one.</p>
+
+<p data-connector-no-js>This page needs JavaScript.</p>
+
+<div hidden data-connector>
+
+  <h2 class="nhsuk-heading-m">Set up</h2>
+
+  <ol class="nhsuk-list nhsuk-list--number">
+    <li>Move this tab to a window of its own: right-click the tab and move it to a new window, or drag it out of the tab bar. The window can be small.</li>
+    <li>Open the launch tab. Viewer links open in it, next to this tab.</li>
+    <li>Go back to the test page and use the Connector buttons.</li>
+  </ol>
+
+  <div class="nhsuk-button-group">
+    {{ button({
+      text: "Open the launch tab",
+      type: "button",
+      attributes: {
+        "data-connector-open-launch": "true"
+      }
+    }) }}
+    {{ button({
+      text: "Close the launch tab",
+      type: "button",
+      classes: "nhsuk-button--secondary",
+      attributes: {
+        "data-connector-close-launch": "true"
+      }
+    }) }}
+  </div>
+
+  <h2 class="nhsuk-heading-m">Status</h2>
+
+  {{ summaryList({
+    rows: [
+      {
+        key: {
+          text: "This window"
+        },
+        value: {
+          text: "Not checked yet",
+          attributes: {
+            "data-connector-status": "window"
+          }
+        }
+      },
+      {
+        key: {
+          text: "Test page"
+        },
+        value: {
+          text: "Not seen yet",
+          attributes: {
+            "data-connector-status": "test-page"
+          }
+        }
+      },
+      {
+        key: {
+          text: "Launch tab"
+        },
+        value: {
+          text: "Not open",
+          attributes: {
+            "data-connector-status": "launch-tab"
+          }
+        }
+      },
+      {
+        key: {
+          text: "Last link"
+        },
+        value: {
+          text: "None yet",
+          attributes: {
+            "data-connector-status": "last-launch"
+          }
+        }
+      }
+    ]
+  }) }}
+
+  <h2 class="nhsuk-heading-m">Event log</h2>
+
+  <p class="nhsuk-body-s nhsuk-u-secondary-text-colour">Links received, what happened to them, and this page’s own focus and visibility changes, newest last.</p>
+
+  <ol class="nhsuk-list nhsuk-body-s" id="connector-event-log" aria-live="polite"></ol>
+
+</div>
+
+{% endblock %}
+
+{% block pageScripts %}
+  <script type="module" src="/assets/javascript/pacs-connector.js"></script>
+{% endblock %}
