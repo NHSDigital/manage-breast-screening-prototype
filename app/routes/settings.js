@@ -9,11 +9,18 @@ const {
   mergeDeep
 } = require('../lib/generators/seed-profiles')
 const {
+  BOOKING_PERCENT_RANGE,
+  GENERATION_SETTINGS_DEFAULTS,
   SESSION_NAMES,
+  SLOT_DURATION_RANGE,
   ensureGenerationSettings,
+  isValidBookingPercent,
   isValidClinicTime,
   isValidOptionalPercent,
-  isValidSessionTimes
+  isValidPercent,
+  isValidSessionTimes,
+  isSessionLongEnoughForSlot,
+  isValidSlotDuration
 } = require('../lib/generators/generation-options')
 
 const parsePercentageAsProbability = (value, fallbackProbability) => {
@@ -101,6 +108,7 @@ module.exports = (router) => {
       req.session.data.settings = {}
     }
     ensureGenerationSettings(req.session.data.settings)
+    res.locals.generationDefaults = GENERATION_SETTINGS_DEFAULTS
     next()
   })
 
@@ -189,7 +197,7 @@ module.exports = (router) => {
 
   // Handle regenerate data action
   router.post('/settings/regenerate', async (req, res) => {
-    // Only values that would break generation are checked
+    // Checks values that would break generation or that need an answer
     const generation = req.session.data.settings?.generation || {}
     const errors = []
     if (!isValidClinicTime(generation.clinicTime)) {
@@ -199,27 +207,6 @@ module.exports = (router) => {
         href: '#generationClinicTime'
       })
     }
-    const percentFields = [
-      {
-        field: 'specialAppointmentPercent',
-        id: 'generationSpecialAppointmentPercent',
-        description: 'special appointments'
-      },
-      {
-        field: 'appointmentNotePercent',
-        id: 'generationAppointmentNotePercent',
-        description: 'appointment notes'
-      }
-    ]
-    percentFields.forEach(({ field, id, description }) => {
-      if (!isValidOptionalPercent(generation[field])) {
-        errors.push({
-          text: `Enter a percentage of ${description} from 0 to 100, or leave it blank`,
-          name: `settings[generation][${field}]`,
-          href: `#${id}`
-        })
-      }
-    })
     const sessionTimeFields = {
       morning: {
         startId: 'generationMorningStart',
@@ -256,6 +243,63 @@ module.exports = (router) => {
           text: `The ${sessionName} end time must be after the start time`,
           name: fieldName('endTime'),
           href: `#${endId}`
+        })
+      }
+    })
+    if (!isValidSlotDuration(generation.slotDurationMinutes)) {
+      errors.push({
+        text: `Enter a slot length from ${SLOT_DURATION_RANGE.min} to ${SLOT_DURATION_RANGE.max} minutes`,
+        name: 'settings[generation][slotDurationMinutes]',
+        href: '#generationSlotDurationMinutes'
+      })
+    } else {
+      const tooShortSessions = SESSION_NAMES.filter((sessionName) => {
+        const session = generation.sessionTimes?.[sessionName]
+        return (
+          isValidSessionTimes(session) &&
+          !isSessionLongEnoughForSlot(session, generation.slotDurationMinutes)
+        )
+      })
+      if (tooShortSessions.length) {
+        errors.push({
+          text: `The ${tooShortSessions.join(' and ')} clinics must be at least one slot long`,
+          name: 'settings[generation][slotDurationMinutes]',
+          href: '#generationSlotDurationMinutes'
+        })
+      }
+    }
+    if (!isValidBookingPercent(generation.bookingPercent)) {
+      errors.push({
+        text: `Enter bookings as a whole number percentage from ${BOOKING_PERCENT_RANGE.min} to ${BOOKING_PERCENT_RANGE.max}`,
+        name: 'settings[generation][bookingPercent]',
+        href: '#generationBookingPercent'
+      })
+    }
+    if (!isValidPercent(generation.didNotAttendPercent)) {
+      errors.push({
+        text: 'Enter a percentage of people who did not attend from 0 to 100',
+        name: 'settings[generation][didNotAttendPercent]',
+        href: '#generationDidNotAttendPercent'
+      })
+    }
+    const percentFields = [
+      {
+        field: 'specialAppointmentPercent',
+        id: 'generationSpecialAppointmentPercent',
+        description: 'special appointments'
+      },
+      {
+        field: 'appointmentNotePercent',
+        id: 'generationAppointmentNotePercent',
+        description: 'appointment notes'
+      }
+    ]
+    percentFields.forEach(({ field, id, description }) => {
+      if (!isValidOptionalPercent(generation[field])) {
+        errors.push({
+          text: `Enter a percentage of ${description} from 0 to 100, or leave it blank`,
+          name: `settings[generation][${field}]`,
+          href: `#${id}`
         })
       }
     })

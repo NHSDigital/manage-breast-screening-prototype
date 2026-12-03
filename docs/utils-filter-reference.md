@@ -3,7 +3,7 @@
 ---
 **Auto-generated** — do not edit manually.
 
-- **Generated:** 2026-12-02 12:19 UTC
+- **Generated:** 2026-12-03 11:34 UTC
 - **Source:** `app/lib/utils/` and `app/filters/`
 - **Regenerate:** `npm run docs`
 
@@ -281,17 +281,17 @@ Clinic filtering by time period, slot formatting, and opening hours calculation.
 
 | Function | Description | Line |
 |---|---|---|
-| `getClinic(data, clinicId)` | Get a clinic by ID | 10 |
-| `getClinicLocationName(data, clinic)` | Where a clinic was held, as one line. | 30 |
-| `getBreastScreeningUnitName(data, unitId)` | Get a breast screening unit's name by id. | 59 |
-| `getTodaysClinics(clinics)` | Get today's clinics | 76 |
-| `getClinicAppointments(appointments, clinicId)` | Get appointments for a specific clinic | 87 |
-| `getAppointmentsInCompletionOrder(appointments)` | Attended appointments in the order they reached a final outcome. | 101 |
-| `getClinicTableColumns(filter)` | Which broken-out columns the clinic appointments table shows for a tab. | 118 |
-| `formatTimeSlot(dateTime)` | Format clinic time slot | 142 |
-| `getClinicHours(clinic)` | Get clinic opening hours | 168 |
-| `getFilteredClinics(clinics, [filter])` | Get clinics filtered by time period | 186 |
-| `updateClinic(data, clinicId, updates)` | Find and update a clinic in session data | 233 |
+| `getClinic(data, clinicId)` | Get a clinic by ID | 9 |
+| `getClinicLocationName(data, clinic)` | Where a clinic was held, as one line. | 29 |
+| `getBreastScreeningUnitName(data, unitId)` | Get a breast screening unit's name by id. | 58 |
+| `getTodaysClinics(clinics)` | Get today's clinics | 75 |
+| `getClinicAppointments(appointments, clinicId)` | Get appointments for a specific clinic | 86 |
+| `getAppointmentsInCompletionOrder(appointments)` | Attended appointments in the order they reached a final outcome. | 100 |
+| `getClinicTableColumns(filter)` | Which broken-out columns the clinic appointments table shows for a tab. | 117 |
+| `formatTimeSlot(dateTime)` | Format clinic time slot | 141 |
+| `getClinicHours(clinic)` | Get clinic opening hours | 164 |
+| `getFilteredClinics(clinics, [filter])` | Get clinics filtered by time period | 182 |
+| `updateClinic(data, clinicId, updates)` | Find and update a clinic in session data | 229 |
 
 ### reading-cases.js
 

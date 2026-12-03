@@ -36,71 +36,34 @@ const generateClinicCode = () => {
   return `${faker.helpers.arrayElement(prefixOptions)}${suffix}`
 }
 
+// Slots run back to back from the session start, and only whole slots that
+// end by the session end are made. Each has room for one person; today's
+// screening clinics are overbooked later, by allocateTodaysBookings.
 const generateTimeSlots = (
   date,
   sessionTimes,
   clinicType,
-  maxPeoplePerSlot
+  slotDurationMinutes
 ) => {
-  const { slotDurationMinutes } = config.clinics
-  const today = dayjs().startOf('day')
-  const clinicDate = dayjs(date).startOf('day')
-  const isToday = clinicDate.isSame(today)
-
   const slots = []
   const dateStr = dayjs(date).format('YYYY-MM-DD')
-  const startTime = dayjs(`${dateStr}T${sessionTimes.startTime}`).toDate()
-  const endTime = dayjs(`${dateStr}T${sessionTimes.endTime}`).toDate()
-  const currentTime = new Date(startTime)
+  const startTime = dayjs(`${dateStr}T${sessionTimes.startTime}`)
+  const endTime = dayjs(`${dateStr}T${sessionTimes.endTime}`)
 
-  // Calculate how many slots should be double-booked
-  const totalSlots = Math.floor(
-    (endTime - startTime) / (slotDurationMinutes * 60000)
-  )
-  let doubleBookedSlotsNeeded = 0
-
-  // Screening clinics can be 'smart' - allows for some overbooking
-  // Scope to 'today' only to limit the number for prototype performance.
-  // These slots take 2 people. With a higher maximum, the generator then
-  // raises some of them further (see generateClinicsForDay).
-  if (isToday && clinicType === 'screening' && maxPeoplePerSlot > 1) {
-    const targetBookingPercent = config.clinics.targetBookingPercent
-    const extraBookingsNeeded = Math.ceil(
-      ((targetBookingPercent - 100) * totalSlots) / 100
-    )
-    doubleBookedSlotsNeeded = extraBookingsNeeded
-  }
-
-  // Create array of indices that will be double-booked
-  const doubleBookedSlotIndices = new Set()
-  while (doubleBookedSlotIndices.size < doubleBookedSlotsNeeded) {
-    const randomIndex = Math.floor(Math.random() * totalSlots)
-    doubleBookedSlotIndices.add(randomIndex)
-  }
-
-  // eslint-disable-next-line no-unmodified-loop-condition
-  let slotIndex = 0
-  while (currentTime < endTime) {
-    const slotId = generateId()
-    const slotStartTime = new Date(currentTime)
-    const slotEndTime = new Date(currentTime)
-    slotEndTime.setMinutes(slotEndTime.getMinutes() + slotDurationMinutes)
-
-    // Determine if this slot should be double-booked
-    const capacity = doubleBookedSlotIndices.has(slotIndex) ? 2 : 1
-
+  let slotStartTime = startTime
+  while (!slotStartTime.add(slotDurationMinutes, 'minute').isAfter(endTime)) {
+    const slotEndTime = slotStartTime.add(slotDurationMinutes, 'minute')
     slots.push({
-      id: slotId,
+      id: generateId(),
       dateTime: slotStartTime.toISOString(),
       endDateTime: slotEndTime.toISOString(),
       duration: slotDurationMinutes,
       type: clinicType,
-      capacity,
+      capacity: 1,
       bookedCount: 0,
       period: `${sessionTimes.startTime}-${sessionTimes.endTime}`
     })
-    currentTime.setMinutes(currentTime.getMinutes() + slotDurationMinutes)
-    slotIndex++
+    slotStartTime = slotEndTime
   }
   return slots
 }
@@ -181,7 +144,7 @@ const generateClinic = (
   sessionTimes,
   overrides = null,
   id = null,
-  maxPeoplePerSlot = 2,
+  slotDurationMinutes = config.clinics.slotDurationMinutes,
   sessionType = determineSessionType(sessionTimes)
 ) => {
   const clinicType =
@@ -190,7 +153,7 @@ const generateClinic = (
     date,
     sessionTimes,
     clinicType,
-    maxPeoplePerSlot
+    slotDurationMinutes
   )
 
   // Get supported risk levels - intersect BSU and location capabilities
@@ -211,10 +174,6 @@ const generateClinic = (
     )
   }
 
-  // Calculate total slots based on capacity
-  const totalSlots =
-    slots.length * (isToday && clinicType !== 'assessment' ? 2 : 1)
-
   return {
     id: id || generateId(),
     clinicCode: generateClinicCode(),
@@ -233,15 +192,6 @@ const generateClinic = (
       radiologists: [],
       support: []
     },
-    targetCapacity: {
-      bookingPercent:
-        clinicType === 'assessment' ? 100 : config.clinics.targetBookingPercent,
-      attendancePercent:
-        clinicType === 'assessment'
-          ? 95
-          : config.clinics.targetAttendancePercent,
-      totalSlots
-    },
     notes: null,
     sessionTimes,
     sessionType
@@ -251,7 +201,7 @@ const generateClinic = (
 const generateClinicsForBSU = ({
   date,
   breastScreeningUnit,
-  maxPeoplePerSlot = 2,
+  slotDurationMinutes = config.clinics.slotDurationMinutes,
   sessionTimes = null
 }) => {
   // Check if this is today's generation
@@ -286,7 +236,7 @@ const generateClinicsForBSU = ({
         getSessionTimes(selectedPattern.sessions[0], sessionTimes),
         isToday && locationIndex === 0 ? { clinicType: 'screening' } : null,
         isFirstClinicOfToday ? firstClinicHardcodedId : null,
-        maxPeoplePerSlot,
+        slotDurationMinutes,
         determineSessionType(selectedPattern.sessions[0])
       )
       isFirstClinicOfToday = false
@@ -301,7 +251,7 @@ const generateClinicsForBSU = ({
           getSessionTimes(patternSessionTimes, sessionTimes),
           isToday && locationIndex === 0 ? { clinicType: 'screening' } : null,
           isFirstClinicOfToday ? firstClinicHardcodedId : null,
-          maxPeoplePerSlot,
+          slotDurationMinutes,
           determineSessionType(patternSessionTimes)
         )
         isFirstClinicOfToday = false

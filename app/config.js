@@ -39,12 +39,8 @@ module.exports = {
 
   // Clinic settings
   clinics: {
-    // Timings
+    // Default length of a clinic slot. Can be changed from /settings
     slotDurationMinutes: 8,
-
-    // Target percentages
-    targetBookingPercent: 130, // 150% represents overbooking (e.g. 60 bookings for 40 slots)
-    targetAttendancePercent: 100, // 100% of original capacity (not overbooking)
 
     // Date range for generating data
     // Only the current period is generated in full. Past screening rounds are
@@ -107,7 +103,14 @@ module.exports = {
     // other generation settings also change the result.
     seed: 'rubie',
     numberOfParticipants: 1000,
-    bookingProbability: 0.8, // 80% of slots are booked
+    // Chance of each slot being booked, except in today's screening clinics
+    bookingProbability: 0.8,
+    // Default bookings in today's screening clinics, as a percentage of their
+    // slots. Over 100 is overbooking. Can be changed from /settings
+    todaysBookingPercent: 130,
+    // Default did not attend rate in today's finished screening clinics, as a
+    // percentage. Can be changed from /settings
+    todaysDidNotAttendPercent: 10,
     previousMammogramRate: 0.05, // Rate of completed appointments with recorded previous mammograms
 
     // Cap on summary-level past screening rounds per participant. How many they

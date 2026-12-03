@@ -167,6 +167,53 @@ const findNearestSlot = (slots, targetTime) => {
   })
 }
 
+// Share out the bookings in one of today's screening clinics, as a capacity
+// for each slot. Under 100% of the slots, a random set of slots have one
+// person each and the rest are empty. From 100%, every slot is booked, one
+// slot takes as many of the extra bookings as it can (up to the most people
+// in a slot), and the rest go one at a time to random slots that still have
+// room. Capped at what fits.
+const allocateTodaysBookings = (
+  slots,
+  { bookingPercent, maxPeoplePerSlot },
+  random
+) => {
+  const bookings = Math.min(
+    Math.round((slots.length * bookingPercent) / 100),
+    slots.length * maxPeoplePerSlot
+  )
+  const pickSlot = (candidates) =>
+    candidates[Math.floor(random() * candidates.length)]
+
+  if (bookings < slots.length) {
+    const unbooked = [...slots]
+    slots.forEach((slot) => {
+      slot.capacity = 0
+    })
+    for (let booked = 0; booked < bookings; booked++) {
+      const slot = pickSlot(unbooked)
+      slot.capacity = 1
+      unbooked.splice(unbooked.indexOf(slot), 1)
+    }
+    return
+  }
+
+  slots.forEach((slot) => {
+    slot.capacity = 1
+  })
+  let extraBookings = bookings - slots.length
+  if (extraBookings > 0) {
+    const fullestSlot = pickSlot(slots)
+    const extraInFullestSlot = Math.min(extraBookings, maxPeoplePerSlot - 1)
+    fullestSlot.capacity += extraInFullestSlot
+    extraBookings -= extraInFullestSlot
+  }
+  for (; extraBookings > 0; extraBookings--) {
+    pickSlot(slots.filter((slot) => slot.capacity < maxPeoplePerSlot))
+      .capacity++
+  }
+}
+
 const generateClinicsForDay = (
   date,
   allParticipants,
@@ -178,7 +225,8 @@ const generateClinicsForDay = (
   generationOptions,
   todaysClinicOffset = 0
 ) => {
-  const { seed, clinicTime, maxPeoplePerSlot, sessionTimes } = generationOptions
+  const { seed, clinicTime, slotDurationMinutes, sessionTimes } =
+    generationOptions
   const clinicNow = getClinicTimeToday(clinicTime)
   const clinics = []
   const appointments = []
@@ -196,7 +244,10 @@ const generateClinicsForDay = (
 
     const appointment = generateAppointment({
       ...appointmentOptions,
-      episodeId: episode.id
+      episodeId: episode.id,
+      didNotAttendProbability: isOverbookable(appointmentOptions.clinic)
+        ? generationOptions.didNotAttendProbability
+        : null
     })
     episode.appointmentIds.push(appointment.id)
 
@@ -210,6 +261,11 @@ const generateClinicsForDay = (
   const dayOffset = dayjs(date)
     .startOf('day')
     .diff(dayjs().startOf('day'), 'day')
+
+  // Today's screening clinics take the booking and did not attend settings.
+  // Other clinics are booked at config.generation.bookingProbability.
+  const isOverbookable = (clinic) =>
+    isToday && clinic.clinicType === 'screening'
 
   seedRandomness(seed, unit.id, `day${dayOffset}`)
 
@@ -234,8 +290,27 @@ const generateClinicsForDay = (
   const newClinics = generateClinicsForBSU({
     date: date.toDate(),
     breastScreeningUnit: unit,
-    maxPeoplePerSlot,
+    slotDurationMinutes,
     sessionTimes
+  })
+
+  // Each clinic's bookings come from its own random sequence, so they don't
+  // change anything else. Decided before test participants are placed, so
+  // they only go in slots with room.
+  newClinics.forEach((clinic, clinicIndex) => {
+    if (!isOverbookable(clinic)) {
+      return
+    }
+    const capacityRandom = createSeededRandom(
+      [
+        seed,
+        unit.id,
+        `day${dayOffset}`,
+        `clinic${clinicIndex}`,
+        'capacity'
+      ].join('-')
+    )
+    allocateTodaysBookings(clinic.slots, generationOptions, capacityRandom)
   })
 
   // A clinic is generated as if the clock is just after it ended when it is
@@ -345,11 +420,13 @@ const generateClinicsForDay = (
 
   if (testScenariosForDay.length > 0 && testScenarioClinic) {
     // Moved times can bring two test participants to the same slot, so each
-    // goes in the nearest slot that still has room
+    // goes in the nearest slot that still has room. A slot left empty by the
+    // booking settings still has room for one, so they keep their times.
     const testBookingsBySlot = new Map()
     const slotsWithRoom = () =>
       testScenarioClinic.slots.filter(
-        (slot) => (testBookingsBySlot.get(slot.id) || 0) < slot.capacity
+        (slot) =>
+          (testBookingsBySlot.get(slot.id) || 0) < Math.max(slot.capacity, 1)
       )
     testScenariosForDay.forEach((scenario) => {
       const participant = participants.find(
@@ -415,6 +492,31 @@ const generateClinicsForDay = (
         : clinicNow
     const thisClinicTime = thisClinicNow.format('HH:mm')
 
+    // Book a routine participant made for this slot, with their own seed so
+    // they don't change who is booked elsewhere
+    const bookGeneratedParticipant = (slot, label, overrides = null) => {
+      seedForExtraParticipant(`clinic${clinicIndex}-${label}`)
+      const participant = generateParticipant({
+        ethnicities,
+        breastScreeningUnits: [unit],
+        riskLevel: 'routine',
+        overrides
+      })
+      const appointment = addAppointmentToNewEpisode(participant, {
+        slot,
+        participant,
+        clinic,
+        outcomeWeights: config.screening.outcomes[clinic.clinicType],
+        mammographers: mammographersByClinic.get(clinic.id),
+        seedDataProfile,
+        clinicTime: thisClinicTime,
+        clinicState
+      })
+      participants.push(participant)
+      usedParticipantsInPeriod.add(participant.id)
+      return appointment
+    }
+
     // Who is booked into which slot comes from the clinic's own random
     // sequence, so settings that change statuses or other details don't
     // change the people booked or their order
@@ -442,8 +544,14 @@ const generateClinicsForDay = (
         )
       })
 
+    // In today's screening clinics, only a slot that is meant to be booked
+    // is held, so the final invite doesn't add a booking to an empty slot
     const reserveCandidates =
-      clinic.clinicType === 'screening' ? clinic.slots.slice(1) : []
+      clinic.clinicType === 'screening'
+        ? clinic.slots
+            .slice(1)
+            .filter((slot) => !isOverbookable(clinic) || slot.capacity > 0)
+        : []
     const reservedFinalInviteSlot = reserveCandidates.length
       ? reserveCandidates[
           Math.floor(bookingRandom() * reserveCandidates.length)
@@ -451,33 +559,12 @@ const generateClinicsForDay = (
       : null
 
     const remainingSlots = clinic.slots
-      .filter(() => bookingRandom() < config.generation.bookingProbability)
-      .filter((slot) => slot.id !== reservedFinalInviteSlot?.id)
-
-    // Heavier overbooking: some of today's screening slots already take 2
-    // people. With a higher maximum, each of those being booked takes from 2
-    // up to the maximum, and one of them takes the maximum. Picked from the
-    // slots that will be booked, so they are always filled, with their own
-    // random sequence so the choice doesn't change anything else.
-    const overbookedSlots = remainingSlots.filter((slot) => slot.capacity > 1)
-    if (isToday && maxPeoplePerSlot > 2 && overbookedSlots.length) {
-      const overbookingRandom = createSeededRandom(
-        [
-          seed,
-          unit.id,
-          `day${dayOffset}`,
-          `clinic${clinicIndex}`,
-          'overbooking'
-        ].join('-')
+      .filter((slot) =>
+        isOverbookable(clinic)
+          ? slot.capacity > 0
+          : bookingRandom() < config.generation.bookingProbability
       )
-      overbookedSlots.forEach((slot) => {
-        slot.capacity =
-          2 + Math.floor(overbookingRandom() * (maxPeoplePerSlot - 1))
-      })
-      overbookedSlots[
-        Math.floor(overbookingRandom() * overbookedSlots.length)
-      ].capacity = maxPeoplePerSlot
-    }
+      .filter((slot) => slot.id !== reservedFinalInviteSlot?.id)
 
     // Today's screening clinics that have started each have one paused
     // appointment, to show claiming an appointment someone else paused. It's
@@ -649,38 +736,34 @@ const generateClinicsForDay = (
           `No free slot for a final screening invite in clinic ${clinic.id}, so it has none`
         )
       } else {
-        seedForExtraParticipant(`clinic${clinicIndex}-final-invite`)
-        const finalInviteParticipant = generateParticipant({
-          ethnicities,
-          breastScreeningUnits: [unit],
-          riskLevel: 'routine',
-          overrides: {
+        const finalInviteAppointment = bookGeneratedParticipant(
+          reservedFinalInviteSlot,
+          'final-invite',
+          {
             demographicInformation: {
               dateOfBirth: dayjs(clinic.date).subtract(69, 'year').toISOString()
             }
-          }
-        })
-
-        const finalInviteAppointment = addAppointmentToNewEpisode(
-          finalInviteParticipant,
-          {
-            slot: reservedFinalInviteSlot,
-            participant: finalInviteParticipant,
-            clinic,
-            outcomeWeights: config.screening.outcomes[clinic.clinicType],
-            mammographers: mammographersByClinic.get(clinic.id),
-            seedDataProfile,
-            clinicTime: thisClinicTime,
-            clinicState
           }
         )
         const finalInviteEpisode = episodes.find(
           (episode) => episode.id === finalInviteAppointment.episodeId
         )
-
         finalInviteEpisode.isLastScreening = true
-        participants.push(finalInviteParticipant)
-        usedParticipantsInPeriod.add(finalInviteParticipant.id)
+      }
+
+      // The slot held for a final invite is filled to its capacity, so it
+      // isn't left empty when every slot should be booked
+      if (isOverbookable(clinic) && reservedFinalInviteSlot) {
+        const bookedInReservedSlot = appointments.filter(
+          (appointment) => appointment.slotId === reservedFinalInviteSlot.id
+        ).length
+        for (
+          let place = bookedInReservedSlot;
+          place < reservedFinalInviteSlot.capacity;
+          place++
+        ) {
+          bookGeneratedParticipant(reservedFinalInviteSlot, `reserved-${place}`)
+        }
       }
     }
 

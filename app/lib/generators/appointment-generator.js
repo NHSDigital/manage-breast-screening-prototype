@@ -165,8 +165,8 @@ const determineAppointmentStatus = (
   const slotDate = slotDateTime.startOf('day')
   const currentDate = simulatedTime.startOf('day')
 
-  // For future dates or future slots today, always return scheduled
-  if (slotDateTime.isAfter(simulatedTime)) {
+  // For future dates or slots today from now on, always return scheduled
+  if (!slotDateTime.isBefore(simulatedTime)) {
     return weighted.select({
       scheduled: 0.95,
       cancelled: 0.05
@@ -222,7 +222,8 @@ const generateAppointment = ({
   mammographers = null,
   screenedAt = null,
   clinicTime = config.clinics.simulatedTime,
-  clinicState = 'as-now'
+  clinicState = 'as-now',
+  didNotAttendProbability = null
 }) => {
   const notStarted = clinicState === 'not-started'
   // Parse dates once
@@ -288,13 +289,30 @@ const generateAppointment = ({
   if (!appointmentStatus && notStarted) {
     appointmentStatus = 'scheduled'
   } else if (!appointmentStatus && clinicState === 'finished') {
-    appointmentStatus = weighted.select({
+    const finishedWeights = {
       complete: attendanceWeights.complete,
       did_not_attend: attendanceWeights.didNotAttend,
       attended_not_screened: attendanceWeights.attendedNotScreened,
       cancelled: attendanceWeights.cancelled,
       scheduled: 0.08
-    })
+    }
+    // A set did not attend rate is that share of everyone, with the other
+    // statuses keeping their proportions in the rest
+    if (didNotAttendProbability !== null) {
+      const otherStatuses = Object.keys(finishedWeights).filter(
+        (status) => status !== 'did_not_attend'
+      )
+      const otherTotal = otherStatuses.reduce(
+        (total, status) => total + finishedWeights[status],
+        0
+      )
+      otherStatuses.forEach((status) => {
+        finishedWeights[status] =
+          (finishedWeights[status] / otherTotal) * (1 - didNotAttendProbability)
+      })
+      finishedWeights.did_not_attend = didNotAttendProbability
+    }
+    appointmentStatus = weighted.select(finishedWeights)
   } else if (!appointmentStatus) {
     appointmentStatus = determineAppointmentStatus(
       slotDateTime,
