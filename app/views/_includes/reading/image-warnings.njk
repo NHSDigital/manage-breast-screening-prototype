@@ -48,18 +48,26 @@
     {% endif %}
     {% if appointment.mammogramData.incompleteMammographyFollowUpAppointment %}
       {% set followUpValue = appointment.mammogramData.incompleteMammographyFollowUpAppointment %}
-      {% if followUpValue.startsWith("No") %}
+      {% if followUpValue == "No, record as 'partial mammography'" %}
         {{ tag({
           text: "Partial mammography",
           colour: "orange"
         }) }}
-      {% else %}
-        {{ tag({
-          text: "More images due",
-          colour: "orange"
+      {% elseif followUpValue == "Yes" %}
+        {% set technicalRecallHtml %}
+          <p class="nhsuk-u-margin-bottom-2">Mammographer was unable to take all required images.</p>
+          {% if appointment.mammogramData.incompleteMammographyReasonDetails %}
+            <p class="nhsuk-u-margin-bottom-0"><strong>Reason:</strong> {{ appointment.mammogramData.incompleteMammographyReasonDetails }}</p>
+          {% elif appointment.mammogramData.incompleteMammographyReasons and appointment.mammogramData.incompleteMammographyReasons | length > 0 %}
+            <p class="nhsuk-u-margin-bottom-0"><strong>Reason:</strong> {{ appointment.mammogramData.incompleteMammographyReasons[0] }}</p>
+          {% endif %}
+        {% endset %}
+        {{ warningCallout({
+          heading: {
+            text: "Technical recall recommended"
+          },
+          html: technicalRecallHtml
         }) }}
-        <p class="nhsuk-u-secondary-text-colour">Give your opinion based on the images currently available</p>
-        
       {% endif %}
     {% endif %}
   {% endset %}

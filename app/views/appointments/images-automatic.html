@@ -109,9 +109,13 @@
       {% include "_includes/additional-image-details.njk" %}
 
       {{ button({
-        text: "Confirm all images received" if appointment.workflowStatus["take-images"] != 'completed' else "Next section",
+        text: "Complete imaging and continue" if appointment.workflowStatus["take-images"] != 'completed' else "Next section",
         classes: "nhsuk-u-margin-bottom-1"
       }) }}
+
+      {% if appointment.workflowStatus["take-images"] != 'completed' %}
+        <p class="nhsuk-hint">Only proceed once all images taken have been received</p>
+      {% endif %}
 
     </div>
   </div>
