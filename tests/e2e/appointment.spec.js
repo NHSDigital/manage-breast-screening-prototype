@@ -82,6 +82,106 @@ const takeImagesAndComplete = async (page, imagesTakenBy) => {
 }
 
 test.describe('Screening appointment', () => {
+  test('shows the right action for HRT, pregnancy and breastfeeding details', async ({
+    page
+  }) => {
+    const { clinic, appointment } = findTodayAppointment()
+    await pinSettings(page, {
+      'settings[appointment][useCondensedReviewSummaries]': 'true'
+    })
+
+    const appointmentUrl = `/clinics/${clinic.id}/appointments/${appointment.id}`
+    await page.goto(`${appointmentUrl}/start?returnTo=check-information`)
+
+    for (const [hrt, pregnancyAndBreastfeeding, action] of [
+      ['', '', 'Add details'],
+      ['no', '', 'View or change'],
+      ['yes', '', 'View or change'],
+      ['', 'currently-pregnant', 'View or change'],
+      ['', 'currently-breastfeeding', 'View or change'],
+      ['', 'stopped-less-than-3-months', 'View or change'],
+      ['', '', 'Add details']
+    ]) {
+      const query = new URLSearchParams({
+        'appointment[medicalInformation][hrt][status]': hrt,
+        'appointment[medicalInformation][pregnancyAndBreastfeeding]':
+          pregnancyAndBreastfeeding
+      })
+      await page.goto(`${appointmentUrl}/check-information?${query}`)
+      const row = page
+        .locator('.nhsuk-summary-list__row')
+        .filter({ hasText: 'HRT, pregnancy and breastfeeding' })
+      await expect(
+        row.getByRole('link', {
+          name: `${action} HRT, pregnancy and breastfeeding`,
+          exact: true
+        })
+      ).toBeVisible()
+    }
+  })
+
+  test('shows the right action for other medical information', async ({
+    page
+  }) => {
+    const { clinic, appointment } = findTodayAppointment()
+    await pinSettings(page, {
+      'settings[appointment][useCondensedReviewSummaries]': 'true',
+      'settings[modalForms]': 'false'
+    })
+
+    const appointmentUrl = `/clinics/${clinic.id}/appointments/${appointment.id}`
+    await page.goto(`${appointmentUrl}/start?returnTo=check-information`)
+
+    for (const [information, action] of [
+      ['', 'Add other medical information'],
+      ['   ', 'Add other medical information'],
+      ['Some medical information', 'View or change other medical information'],
+      ['', 'Add other medical information']
+    ]) {
+      const query = new URLSearchParams({
+        'appointment[medicalInformation][otherMedicalInformation]': information
+      })
+      await page.goto(`${appointmentUrl}/check-information?${query}`)
+      const row = page
+        .locator('.nhsuk-summary-list__row')
+        .filter({ hasText: 'Other medical information' })
+      await expect(
+        row.getByRole('link', { name: action, exact: true })
+      ).toBeVisible()
+      await page.goto(`${appointmentUrl}/review-medical-information`)
+      await expect(
+        page.locator(
+          '#other-medical-information .app-details__contents-summary'
+        )
+      ).toHaveText(
+        information.trim()
+          ? 'Other medical information added'
+          : 'No other medical information added'
+      )
+    }
+
+    await page.goto(`${appointmentUrl}/check-information`)
+    await page
+      .getByRole('link', { name: 'Add other medical information', exact: true })
+      .click()
+    await page
+      .getByRole('link', { name: 'Enter other medical information details' })
+      .click()
+    await page
+      .locator(
+        'textarea[name="appointment[medicalInformation][otherMedicalInformation]"]'
+      )
+      .fill('Some medical information')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await expect(
+      page.getByRole('link', {
+        name: 'View or change other medical information',
+        exact: true
+      })
+    ).toBeVisible()
+  })
+
   test('shows what each person did', () => {
     const [authoriser, imager] = users
     const summarise = (appointment) =>

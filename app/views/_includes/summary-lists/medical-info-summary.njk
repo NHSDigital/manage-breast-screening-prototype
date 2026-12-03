@@ -285,7 +285,7 @@
       items: [
         {
           href: ("./confirm-information/hrt-pregnancy-and-breastfeeding") | urlWithReferrer(currentUrl),
-          text: "View or change",
+          text: "Add details" if hrtPregnancyAndBreastfeedingCount == 0 else "View or change",
           visuallyHiddenText: "HRT, pregnancy and breastfeeding"
         }
       ]
@@ -305,8 +305,8 @@
       items: [
         {
           href: ("./confirm-information/other-relevant-information") | urlWithReferrer(currentUrl),
-          text: "View or change",
-          visuallyHiddenText: "other medical information"
+          text: "View or change" if otherMedicalInfo else "Add other medical information",
+          visuallyHiddenText: "other medical information" if otherMedicalInfo
         }
       ]
     } if allowEdits

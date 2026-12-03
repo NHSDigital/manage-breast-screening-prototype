@@ -262,7 +262,8 @@
   {% include "_includes/summary-lists/medical-information/other-relevant-information.njk" %}
 {% endset %}
 
-{% set otherMedicalInfoContentsSummary = "Other medical information added" if appointment.medicalInformation.otherMedicalInformation else "No other medical information added" %}
+{% set otherMedicalInfo = appointment.medicalInformation | summariseOtherMedicalInformation %}
+{% set otherMedicalInfoContentsSummary = "Other medical information added" if otherMedicalInfo else "No other medical information added" %}
 
 {% switch displayFormat %}
   {% case 'flat' %}
