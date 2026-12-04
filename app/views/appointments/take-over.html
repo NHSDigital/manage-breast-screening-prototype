@@ -1,0 +1,22 @@
+{# app/views/appointments/take-over.html #}
+
+{% extends parentLayout or '_templates/layout-appointment.html' %}
+
+{% set pageHeading = "Take over this appointment" %}
+{% set formAction = (appointmentUrl + "/take-over-answer") | urlWithReferrer(referrerChain) %}
+
+{% block pageContent %}
+
+  <h1 class="nhsuk-heading-l">{{ pageHeading }}</h1>
+
+  <p>{{ appointment | getAppointmentOwnerId | getUsername }} is running this appointment. Any changes they have not saved will be lost.</p>
+
+  <div class="nhsuk-button-group">
+    {{ button({
+      text: "Take over appointment"
+    }) }}
+
+    <a href="{{ appointmentUrl | getReturnUrl(referrerChain) }}" class="nhsuk-link nhsuk-link--no-visited-state">Cancel</a>
+  </div>
+
+{% endblock %}

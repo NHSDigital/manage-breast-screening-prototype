@@ -234,6 +234,13 @@ appointment.activityLog: [      // history; only grows
   the owner, so a paused appointment keeps whoever paused it and anyone else
   resuming it takes it over. Ending it clears the owner; undoing the end gives
   it back to the last owner in the log if it is in progress again.
+- **Hand over.** The owner can hand an in-progress appointment over at any
+  step. Its status becomes `waiting` (counted as in progress, like `paused`)
+  and nobody owns it until someone picks it up, carrying on from the first
+  workflow step it hasn't completed (`getAppointmentNextWorkflowStep`).
+  Another mammographer can also take over an appointment someone else is
+  running; changes the previous owner hasn't saved are lost.
+  `getLastHandOver` gives who handed it over and when.
 - **Ended by.** Whoever gives the appointment a final status (complete,
   partially screened, attended not screened, did not attend, cancelled or
   rescheduled), whether or not it was started. So it is also who cancelled
@@ -265,7 +272,9 @@ appointment.activityLog: [      // history; only grows
 - **Log entry types:** `checked_in`, `check_in_undone`, `started`,
   `identity_confirmed`, `imaging_authorised`, `imaging_started`
   (details: who is taking the images), `images_taken_by_changed` (details:
-  who is taking them now and who was before), `paused`, `resumed`, `discarded`, `ended` and `end_undone`
+  who is taking them now and who was before), `paused`, `resumed`,
+  `handed_over`, `picked_up`, `taken_over` (details: who had it before),
+  `discarded`, `ended` and `end_undone`
   (details: the status). Status changes write check-in and ending entries
   through `updateAppointmentStatus`; the workflow routes call the other
   helpers.

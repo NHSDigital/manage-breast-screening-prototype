@@ -133,6 +133,13 @@
           </p>
         {% endif %}
 
+      {% elseif (appointment | isWaiting) and not columns.startedAt %}
+        {% set handOver = appointment | getLastHandOver %}
+        {% if handOver %}
+          <span class="nhsuk-u-secondary-text-colour app-nowrap nhsuk-body-s nhsuk-u-margin-bottom-0">from {{
+            handOver.userId | getUsername({ identifyCurrentUser: true }) }} at {{ handOver.timestamp | formatTimeString }}</span>
+        {% endif %}
+
       {% elseif (appointment | isInProgressNotPaused) and not columns.startedAt %}
         <span class="nhsuk-u-secondary-text-colour app-nowrap nhsuk-body-s nhsuk-u-margin-bottom-0">with {{
           appointment | getAppointmentOwnerId | getUsername({ identifyCurrentUser: true }) }}</span>
@@ -182,7 +189,14 @@
         {% if startedTime %}
           {{ startedTime | formatTimeString }}
           <span class="nhsuk-u-secondary-text-colour nhsuk-body-s nhsuk-u-margin-bottom-0 js-elapsed-time" data-elapsed-since="{{ startedTime | getElapsedSince }}">{{ startedTime | getMinutesSince | formatWaitingTime }} ago</span>
-          <span class="nhsuk-u-secondary-text-colour nhsuk-body-s nhsuk-u-margin-bottom-0">({{ appointment | getAppointmentOwnerId | getUsername }})</span>
+          {% if appointment | isWaiting %}
+            {% set handOver = appointment | getLastHandOver %}
+            {% if handOver %}
+              <span class="nhsuk-u-secondary-text-colour nhsuk-body-s nhsuk-u-margin-bottom-0">(handed over by {{ handOver.userId | getUsername }})</span>
+            {% endif %}
+          {% else %}
+            <span class="nhsuk-u-secondary-text-colour nhsuk-body-s nhsuk-u-margin-bottom-0">({{ appointment | getAppointmentOwnerId | getUsername }})</span>
+          {% endif %}
         {% endif %}
       </td>
     {% endif %}
@@ -221,6 +235,15 @@
             variant: "secondary",
             small: true,
             classes: "app-nowrap js-start-appointment-link" + (" app-display-none" if appointment.status == 'scheduled')
+          }) }}
+
+        {# Anyone can pick up an appointment that was handed over #}
+        {% elseif appointment | isWaiting %}
+          {{ button({
+            html: "Pick up appointment" ~ ((" for " + (participant | getShortName)) | asVisuallyHiddenText),
+            href: appointmentBaseUrl + "/pick-up",
+            variant: "secondary",
+            small: true
           }) }}
 
         {# Its owner can resume it; anyone can claim a paused one #}

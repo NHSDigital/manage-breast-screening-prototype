@@ -174,6 +174,58 @@ const recordAppointmentResumed = (data, appointmentId) => {
 }
 
 /**
+ * Record the current user handing an appointment over for the next
+ * mammographer. Nobody owns it until someone picks it up.
+ *
+ * @param {object} data - Session data
+ * @param {string} appointmentId - Appointment ID
+ * @returns {object | null} Updated appointment or null if not found
+ */
+const recordAppointmentHandedOver = (data, appointmentId) => {
+  return recordAttribution(data, appointmentId, {
+    attribution: { ownerId: null },
+    entries: [buildEntry('handed_over', data.currentUser?.id)]
+  })
+}
+
+/**
+ * Record the current user picking up an appointment that was handed over,
+ * making them its owner
+ *
+ * @param {object} data - Session data
+ * @param {string} appointmentId - Appointment ID
+ * @returns {object | null} Updated appointment or null if not found
+ */
+const recordAppointmentPickedUp = (data, appointmentId) => {
+  const userId = data.currentUser?.id
+  return recordAttribution(data, appointmentId, {
+    attribution: { ownerId: userId },
+    entries: [buildEntry('picked_up', userId)]
+  })
+}
+
+/**
+ * Record the current user taking over an appointment someone else is
+ * running, making them its owner. The log keeps who had it before.
+ *
+ * @param {object} data - Session data
+ * @param {string} appointmentId - Appointment ID
+ * @returns {object | null} Updated appointment or null if not found
+ */
+const recordAppointmentTakenOver = (data, appointmentId) => {
+  const appointment = getAppointment(data, appointmentId)
+  const userId = data.currentUser?.id
+  return recordAttribution(data, appointmentId, {
+    attribution: { ownerId: userId },
+    entries: [
+      buildEntry('taken_over', userId, {
+        previousOwnerId: appointment?.attribution?.ownerId || null
+      })
+    ]
+  })
+}
+
+/**
  * Record the current user discarding an appointment. It goes back to not
  * started, so its attribution is cleared; the log keeps what happened.
  *
@@ -326,6 +378,9 @@ module.exports = {
   recordAppointmentStarted,
   recordAppointmentPaused,
   recordAppointmentResumed,
+  recordAppointmentHandedOver,
+  recordAppointmentPickedUp,
+  recordAppointmentTakenOver,
   recordAppointmentDiscarded,
   recordIdentityConfirmed,
   recordImagingAuthorised,

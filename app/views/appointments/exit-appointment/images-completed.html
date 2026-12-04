@@ -1,24 +1,28 @@
 {# app/views/appointments/exit-appointment/images-completed.html #}
 
-<p>After taking one or more images, appointments can only be paused, not stopped. Return to the imaging step and complete the appointment if you are not taking any more images of this participant today.</p>
+<p>After taking one or more images, appointments can only be paused or handed over, not stopped. Return to the imaging step and complete the appointment if you are not taking any more images of this participant today.</p>
 
 {{ radios({
   small: true,
   name: "_pauseAction",
   fieldset: {
     legend: {
-      text: "Do you want to pause this appointment?",
+      text: "What do you want to do with this appointment?",
       size: "m"
     }
   },
   items: [
     {
       value: "yes",
-      text: "Yes, pause and save changes"
+      text: "Pause and save changes"
+    },
+    {
+      value: "hand-over",
+      text: "Hand over to another mammographer"
     },
     {
       value: "no",
-      text: "No, return to appointment"
+      text: "Return to appointment"
     }
   ]
 }) }}

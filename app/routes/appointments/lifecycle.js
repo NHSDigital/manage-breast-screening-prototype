@@ -1,9 +1,10 @@
 // app/routes/appointments/lifecycle.js
 //
-// The appointment lifecycle: starting, resuming, pausing and
-// exiting an appointment, checking in (and undoing check-in), attended-not-
-// screened, and completion. Status changes here also move the appointment's
-// episode along (see updateAppointmentStatus).
+// The appointment lifecycle: starting, resuming, pausing, handing over,
+// picking up, taking over and exiting an appointment, checking in (and
+// undoing check-in), attended-not-screened, and completion. Status changes
+// here also move the appointment's episode along (see
+// updateAppointmentStatus).
 
 const {
   getShortName,
@@ -30,12 +31,20 @@ const {
 const {
   changeImagesTakenBy,
   recordAppointmentDiscarded,
+  recordAppointmentHandedOver,
   recordAppointmentPaused,
+  recordAppointmentPickedUp,
   recordAppointmentResumed,
   recordAppointmentStarted,
+  recordAppointmentTakenOver,
   recordIdentityConfirmed,
   recordImagingAuthorised
 } = require('../../lib/utils/appointment-attribution')
+const { getAppointmentNextWorkflowStep } = require('../../lib/utils/status')
+const {
+  canHandOverAppointment,
+  canTakeOverAppointment
+} = require('../../lib/utils/roles-and-permissions')
 const { formatUserName } = require('../../lib/utils/users')
 const { hasMissingExpectedViews } = require('../../lib/utils/expected-views')
 
@@ -56,6 +65,31 @@ const pauseAppointment = (data, appointmentId) => {
   delete data.appointment
   delete data.participant
 }
+
+/**
+ * Save the work done so far and hand the appointment over for the next
+ * mammographer to pick up. Nobody owns it while it waits.
+ *
+ * @param {object} data - Session data
+ * @param {string} appointmentId - Appointment ID
+ */
+const handOverAppointment = (data, appointmentId) => {
+  saveTempAppointmentToAppointment(data)
+  saveTempParticipantToParticipant(data)
+
+  updateAppointmentStatus(data, appointmentId, 'waiting')
+  recordAppointmentHandedOver(data, appointmentId)
+
+  delete data.appointment
+  delete data.participant
+}
+
+const canHandOver = (data, appointment) =>
+  canHandOverAppointment(appointment, data.currentUser?.id)
+
+// Where whoever picks up or takes over an appointment carries on
+const getNextStepUrl = (clinicId, appointment) =>
+  `/clinics/${clinicId}/appointments/${appointment.id}/${getAppointmentNextWorkflowStep(appointment).id}`
 
 module.exports = (router) => {
   // Main route for starting a new appointment
@@ -171,6 +205,80 @@ module.exports = (router) => {
     }
   )
 
+  // Pick up an appointment that was handed over, carrying on from the first
+  // step it hasn't completed
+  router.get(
+    '/clinics/:clinicId/appointments/:appointmentId/pick-up',
+    (req, res) => {
+      const { clinicId, appointmentId } = req.params
+      const data = req.session.data
+      const appointment = getAppointment(data, appointmentId)
+
+      if (appointment?.status !== 'waiting') {
+        return res.redirect(
+          `/clinics/${clinicId}/appointments/${appointmentId}/appointment`
+        )
+      }
+
+      // Start from the saved record, which has the handed over work
+      delete data.appointment
+      delete data.participant
+
+      updateAppointmentStatus(data, appointmentId, 'in_progress')
+      recordAppointmentPickedUp(data, appointmentId)
+
+      res.redirect(getNextStepUrl(clinicId, appointment))
+    }
+  )
+
+  // Take over an appointment someone else is running
+  router.post(
+    '/clinics/:clinicId/appointments/:appointmentId/take-over-answer',
+    (req, res) => {
+      const { clinicId, appointmentId } = req.params
+      const data = req.session.data
+      const appointment = getAppointment(data, appointmentId)
+
+      if (!canTakeOverAppointment(appointment, data.currentUser?.id)) {
+        return res.redirect(
+          modalBreakout(
+            `/clinics/${clinicId}/appointments/${appointmentId}/appointment`
+          )
+        )
+      }
+
+      // Start from the saved record. Changes the previous owner hasn't saved
+      // are lost, as the confirmation page warns
+      delete data.appointment
+      delete data.participant
+
+      recordAppointmentTakenOver(data, appointmentId)
+
+      res.redirect(modalBreakout(getNextStepUrl(clinicId, appointment)))
+    }
+  )
+
+  // Hand over an appointment for the next mammographer to pick up
+  router.post(
+    '/clinics/:clinicId/appointments/:appointmentId/hand-over-answer',
+    (req, res) => {
+      const { clinicId, appointmentId } = req.params
+      const data = req.session.data
+      const appointment = getAppointment(data, appointmentId)
+
+      if (canHandOver(data, appointment)) {
+        handOverAppointment(data, appointmentId)
+        req.flash('success', 'Appointment handed over')
+      }
+
+      res.redirect(
+        modalBreakout(
+          `/clinics/${clinicId}/appointments/${appointmentId}/appointment`
+        )
+      )
+    }
+  )
+
   // Exit appointment - handles discard, save, or cannot-proceed
   // Accepts both GET (with query param) and POST (with form data)
   router.all(
@@ -193,6 +301,19 @@ module.exports = (router) => {
         pauseAppointment(data, appointmentId)
 
         // Redirect to appointment page with paused status
+        return res.redirect(
+          modalBreakout(
+            `/clinics/${clinicId}/appointments/${appointmentId}/appointment`
+          )
+        )
+      }
+
+      // Hand over is offered whether or not images have been taken
+      if (pauseAction === 'hand-over' || exitAction === 'hand-over') {
+        if (canHandOver(data, appointment)) {
+          handOverAppointment(data, appointmentId)
+          req.flash('success', 'Appointment handed over')
+        }
         return res.redirect(
           modalBreakout(
             `/clinics/${clinicId}/appointments/${appointmentId}/appointment`
@@ -275,12 +396,27 @@ module.exports = (router) => {
   )
 
   // Authorise imaging, recording the current user as authorising it unless
-  // someone already has
+  // someone already has. The second button on the page also hands it over
+  // for imaging
   router.post(
     '/clinics/:clinicId/appointments/:appointmentId/authorise-imaging-answer',
     (req, res) => {
       const { clinicId, appointmentId } = req.params
-      recordImagingAuthorised(req.session.data, appointmentId)
+      const data = req.session.data
+      recordImagingAuthorised(data, appointmentId)
+
+      // A one-off action, read from this request like the exit answers
+      if (req.body._handOver === 'yes') {
+        const appointment = getAppointment(data, appointmentId)
+        if (canHandOver(data, appointment)) {
+          handOverAppointment(data, appointmentId)
+          req.flash('success', 'Appointment handed over for imaging')
+        }
+        return res.redirect(
+          `/clinics/${clinicId}/appointments/${appointmentId}/appointment`
+        )
+      }
+
       res.redirect(
         getReturnUrl(
           `/clinics/${clinicId}/appointments/${appointmentId}/take-images`,
