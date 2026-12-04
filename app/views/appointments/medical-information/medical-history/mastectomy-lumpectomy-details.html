@@ -2,21 +2,13 @@
 
 {% extends 'layout-medical-history-form.html' %}
 
-{% from "_includes/medical-information/medical-history/side-radios.njk" import sideRadios %}
+{% from "_includes/medical-information/medical-history/side-radios.njk" import sideRadios with context %}
 
 {% set pageHeading = "Add details of mastectomy or lumpectomy" %}
 {% set medicalHistoryType = "mastectomyLumpectomy" %}
 {% set submitButtonText = "Save and continue" %}
 
 {% block formContent %}
-
-  {% if appointment.medicalHistoryTemp.id and appointment.medicalHistoryTemp.mastectomyLumpectomySurgeryReason %}
-    {% set changeReasonUrl = "./mastectomy-lumpectomy" | urlWithReferrer(referrerChain, query.scrollTo) %}
-    <p>
-      Surgery reason: {{ appointment.medicalHistoryTemp.mastectomyLumpectomySurgeryReason }}
-      (<a href="{{ changeReasonUrl }}" class="nhsuk-link">change<span class="nhsuk-u-visually-hidden"> surgery reason</span></a>)
-    </p>
-  {% endif %}
 
   {% set otherProcedureDetailsHtml %}
     {{ input({
@@ -27,7 +19,7 @@
         text: "Provide details",
         size: "s"
       }
-    }) }}
+    } | populateErrors) }}
   {% endset %}
 
   {{ checkboxes({
@@ -78,10 +70,50 @@
         }
       }
     ]
-  }) }}
+  } | populateErrors) }}
 
   {% set yearText = "Year of surgery (optional)" %}
   {% include "_includes/medical-information/medical-history/year.njk" %}
+
+  {% set otherReasonDetailsHtml %}
+    {{ input({
+      name: "appointment[medicalHistoryTemp][mastectomyLumpectomySurgeryReasonDetails]",
+      value: appointment.medicalHistoryTemp.mastectomyLumpectomySurgeryReasonDetails,
+      label: {
+        text: "Provide details"
+      }
+    }) }}
+  {% endset %}
+
+  {{ radios({
+    small: true,
+    name: "appointment[medicalHistoryTemp][mastectomyLumpectomySurgeryReason]",
+    value: appointment.medicalHistoryTemp.mastectomyLumpectomySurgeryReason,
+    idPrefix: "mastectomyLumpectomySurgeryReason",
+    fieldset: {
+      legend: {
+        text: "Why was this surgery done? (optional)",
+        size: "m"
+      }
+    },
+    items: [
+      {
+        value: "Risk reduction",
+        text: "Risk reduction"
+      },
+      {
+        value: "Gender affirmation",
+        text: "Gender affirmation (top surgery)"
+      },
+      {
+        value: "Other reason",
+        text: "Other reason",
+        conditional: {
+          html: otherReasonDetailsHtml
+        }
+      }
+    ]
+  }) }}
 
   {% set additionalDetailsHintText = "Include any other relevant information about the surgery" %}
   {% include "_includes/medical-information/medical-history/additional-details.njk" %}

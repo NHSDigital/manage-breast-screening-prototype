@@ -343,7 +343,7 @@ All medical history items should include:
 - `proceduresLeftBreast`: array
 - `otherSurgeryRightBreast`: array - Reconstruction, Symmetrisation
 - `otherSurgeryLeftBreast`: array
-- `mastectomyLumpectomySurgeryReason`: string - Risk reduction or Gender affirmation (the generator never picks 'Other reason', so no details field is generated)
+- `mastectomyLumpectomySurgeryReason`: string, optional (80% of items) - Risk reduction or Gender affirmation (the generator never picks 'Other reason', so no details field is generated)
 
 Seed generation turns one attended-not-screened appointment into a bilateral
 mastectomy where no images were needed, with the permanent-exclusion outcome.

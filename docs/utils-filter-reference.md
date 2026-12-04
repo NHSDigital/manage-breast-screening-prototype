@@ -3,7 +3,7 @@
 ---
 **Auto-generated** — do not edit manually.
 
-- **Generated:** 2026-12-03 11:34 UTC
+- **Generated:** 2026-12-04 13:19 UTC
 - **Source:** `app/lib/utils/` and `app/filters/`
 - **Regenerate:** `npm run docs`
 
@@ -32,24 +32,24 @@
 | `mastectomy.js` | Mastectomy imaging follow-up question, its display text, and the bilateral mastectomy outcome. | 484 |
 | `expected-views.js` | Which mammogram views an appointment is expected to produce (after a mastectomy or for a technical recall), and how the views taken compare. | 502 |
 | `sided-medical-history.js` | Convert medical-history forms with per-procedure side answers to and from the stored per-breast fields, and validate missing sides. | 521 |
-| `annotation-summary.js` | Summarise image reading annotations (abnormality type, level of concern, location) into concise display strings. | 533 |
-| `arrays.js` | Array helpers: find by key/id, filter, push (immutable), remove empty | 546 |
-| `objects.js` | Object utilities for extracting and flattening values. | 565 |
-| `summary-list.js` | NHS summary list helpers: replace empty row values with "Enter X" links or "Not provided" text, and remove the bottom border from the last row. | 576 |
-| `random.js` | Seeded random functions for stable prototype data | 586 |
-| `urls.js` | Canonical URLs for the main pages (participant, episode, clinic, appointment, reading case) | 604 |
-| `breadcrumbs.js` | The participant-rooted breadcrumb trail case pages carry | 619 |
-| `referrers.js` | Referrer chain navigation for multi-level back links | 629 |
-| `roles-and-permissions.js` | User role checks | 642 |
-| `filter-list.js` | Generic checkbox filtering for index pages: parse selected values from the query, apply filter groups, count options (faceted), and describe what is selected | 672 |
-| `search.js` | Shared free-text participant search: name orderings (including “SURNAME, Firstname”) and NHS number. | 688 |
-| `utility.js` | General-purpose type coercion (`falsify`) and limiting utilities. | 700 |
+| `annotation-summary.js` | Summarise image reading annotations (abnormality type, level of concern, location) into concise display strings. | 534 |
+| `arrays.js` | Array helpers: find by key/id, filter, push (immutable), remove empty | 547 |
+| `objects.js` | Object utilities for extracting and flattening values. | 566 |
+| `summary-list.js` | NHS summary list helpers: replace empty row values with "Enter X" links or "Not provided" text, and remove the bottom border from the last row. | 577 |
+| `random.js` | Seeded random functions for stable prototype data | 587 |
+| `urls.js` | Canonical URLs for the main pages (participant, episode, clinic, appointment, reading case) | 605 |
+| `breadcrumbs.js` | The participant-rooted breadcrumb trail case pages carry | 620 |
+| `referrers.js` | Referrer chain navigation for multi-level back links | 630 |
+| `roles-and-permissions.js` | User role checks | 643 |
+| `filter-list.js` | Generic checkbox filtering for index pages: parse selected values from the query, apply filter groups, count options (faceted), and describe what is selected | 673 |
+| `search.js` | Shared free-text participant search: name orderings (including “SURNAME, Firstname”) and NHS number. | 689 |
+| `utility.js` | General-purpose type coercion (`falsify`) and limiting utilities. | 701 |
 | | | |
-| `formatting.js` | Display formatting for yes/no answers and ordinal names. (filter only) | 716 |
-| `forms.js` | Injects matching flash error messages into NHS form component configs by field name. (filter only) | 729 |
-| `nunjucks.js` | Nunjucks-specific helpers: joining arrays, resolving user names from IDs, template debugging, and template literal support. (filter only) | 741 |
-| `tags.js` | Convert status strings to NHS `<strong class="nhsuk-tag">` HTML elements. (filter only) | 755 |
-| `markdown.js` | Convert markdown strings to Nunjucks-safe HTML using markdown-it (filter only) | 765 |
+| `formatting.js` | Display formatting for yes/no answers and ordinal names. (filter only) | 717 |
+| `forms.js` | Injects matching flash error messages into NHS form component configs by field name. (filter only) | 730 |
+| `nunjucks.js` | Nunjucks-specific helpers: joining arrays, resolving user names from IDs, template debugging, and template literal support. (filter only) | 742 |
+| `tags.js` | Convert status strings to NHS `<strong class="nhsuk-tag">` HTML elements. (filter only) | 756 |
+| `markdown.js` | Convert markdown strings to Nunjucks-safe HTML using markdown-it (filter only) | 766 |
 
 ---
 
@@ -529,6 +529,7 @@ Convert medical-history forms with per-procedure side answers to and from the st
 | `medicalHistoryFormToItem(formData, type)` | Convert medical history form answers into the stored per-breast fields — e.g. `{{ appointment.medicalHistoryTemp \| medicalHistoryFormToItem("breastImplantsAugmentation") }}` | 158 |
 | `medicalHistoryItemToForm(item, type)` | Convert a stored medical history item into the answers its form pre-fills from | 221 |
 | `getMissingMedicalHistorySides(formData, type)` | List the ticked items on a medical history form that have no side chosen | 270 |
+| `getMissingOtherDetailsField(formData, type)` | Find the details field left empty when a form's "other" item is ticked | 300 |
 
 ### annotation-summary.js
 

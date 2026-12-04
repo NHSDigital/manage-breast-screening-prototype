@@ -437,10 +437,12 @@ const generateMastectomyLumpectomyItem = (options = {}) => {
     item.year = faker.number.int({ min: 2010, max: 2024 }).toString()
   }
 
-  // Surgery reason (always required)
-  item.mastectomyLumpectomySurgeryReason = weighted.select(
-    MASTECTOMY_LUMPECTOMY_CONFIG.surgeryReasons
-  )
+  // Surgery reason is optional (80% of the time)
+  if (Math.random() < 0.8) {
+    item.mastectomyLumpectomySurgeryReason = weighted.select(
+      MASTECTOMY_LUMPECTOMY_CONFIG.surgeryReasons
+    )
+  }
 
   // Additional details (75% of the time)
   if (Math.random() < 0.75) {
