@@ -49,23 +49,19 @@
   {% set imagesTakenByName = (appointment | getImagesTakenByName) or (currentUser.id | getUsername) %}
   {% set handOverButtonText = "Hand over for imaging" if appointment.attribution.authorisedAt else "Authorise and hand over for imaging" %}
 
-  <div class="nhsuk-grid-row">
-    <div class="nhsuk-grid-column-two-thirds">
-      <div class="nhsuk-button-group nhsuk-u-margin-bottom-1">
-        {{ button({
-          text: continueButtonText,
-          classes: "nhsuk-u-margin-bottom-1 js-complete-all-sections"
-        }) }}
-        {{ button({
-          text: handOverButtonText,
-          name: "_handOver",
-          value: "yes",
-          variant: "secondary",
-          classes: "nhsuk-u-margin-bottom-1 js-complete-all-sections"
-        }) }}
-      </div>
-      <p class="nhsuk-u-margin-top-2">Taking images: <span class="nhsuk-u-font-weight-bold">{{ imagesTakenByName }}</span> ({{ link({ text: "change", href: imagesTakenByChangeHref } | openInModal) | trim | safe }})</p>
-    </div>
+  <div class="nhsuk-button-group">
+    {{ button({
+      text: continueButtonText,
+      classes: "js-complete-all-sections"
+    }) }}
+    {{ button({
+      text: handOverButtonText,
+      name: "_handOver",
+      value: "yes",
+      variant: "secondary",
+      classes: "js-complete-all-sections"
+    }) }}
   </div>
+  <p>Taking images: <span class="nhsuk-u-font-weight-bold">{{ imagesTakenByName }}</span> ({{ link({ text: "change", href: imagesTakenByChangeHref } | openInModal) | trim | safe }})</p>
 
 {% endif %}

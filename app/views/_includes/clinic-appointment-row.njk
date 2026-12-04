@@ -237,20 +237,31 @@
             classes: "app-nowrap js-start-appointment-link" + (" app-display-none" if appointment.status == 'scheduled')
           }) }}
 
-        {# Anyone can pick up an appointment that was handed over #}
+        {# Anyone can pick up an appointment that was handed over. Whoever
+        handed it over is resuming it #}
         {% elseif appointment | isWaiting %}
+          {% set handOver = appointment | getLastHandOver %}
+          {% set pickUpText = "Resume appointment" if (handOver and handOver.userId == currentUser.id) else "Pick up appointment" %}
           {{ button({
-            html: "Pick up appointment" ~ ((" for " + (participant | getShortName)) | asVisuallyHiddenText),
+            html: pickUpText ~ ((" for " + (participant | getShortName)) | asVisuallyHiddenText),
             href: appointmentBaseUrl + "/pick-up",
             variant: "secondary",
             small: true
           }) }}
 
-        {# Its owner can resume it; anyone can take over a paused one #}
-        {% elseif (appointment | isInProgress) and ((appointment | isOwnedByCurrentUser) or (appointment | isPaused)) %}
-          {% set resumeText = "Resume appointment" if (appointment | isOwnedByCurrentUser) else "Take over appointment" %}
+        {# Anyone else has to confirm taking over a paused one #}
+        {% elseif (appointment | isPaused) and (appointment | canTakeOverAppointment(currentUser.id)) %}
           {{ button({
-            html: resumeText ~ ((" for " + (participant | getShortName)) | asVisuallyHiddenText),
+            html: "Take over appointment" ~ ((" for " + (participant | getShortName)) | asVisuallyHiddenText),
+            href: appointmentBaseUrl + "/take-over",
+            variant: "secondary",
+            small: true
+          } | openInModal) }}
+
+        {# Its owner can resume it #}
+        {% elseif (appointment | isInProgress) and ((appointment | isOwnedByCurrentUser) or (appointment | isPaused)) %}
+          {{ button({
+            html: "Resume appointment" ~ ((" for " + (participant | getShortName)) | asVisuallyHiddenText),
             href: appointmentBaseUrl + "/resume",
             variant: "secondary",
             small: true

@@ -9,7 +9,12 @@
 
   <h1 class="nhsuk-heading-l">{{ pageHeading }}</h1>
 
-  <p>{{ appointment | getAppointmentOwnerId | getUsername }} is running this appointment. Any changes they have not saved will be lost.</p>
+  {% set ownerName = appointment | getAppointmentOwnerId | getUsername %}
+  {% if appointment | isPaused %}
+    <p>{{ ownerName }} paused this appointment. Their changes have been saved, and you will carry on from: {{ (appointment | getAppointmentNextWorkflowStep).label | lower }}.</p>
+  {% else %}
+    <p>{{ ownerName }} is running this appointment. Any changes they have not saved will be lost.</p>
+  {% endif %}
 
   <div class="nhsuk-button-group">
     {{ button({

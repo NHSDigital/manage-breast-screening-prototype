@@ -231,8 +231,9 @@ appointment.activityLog: [      // history; only grows
 ```
 
 - **Owner.** Starting, resuming or pausing an appointment makes that person
-  the owner, so a paused appointment keeps whoever paused it and anyone else
-  resuming it takes it over. Ending it clears the owner; undoing the end gives
+  the owner, so a paused appointment keeps whoever paused it. Anyone else
+  takes it over (`taken_over`, with `previousOwnerId`), after confirming.
+  Ending it clears the owner; undoing the end gives
   it back to the last owner in the log if it is in progress again.
 - **Hand over.** The owner can hand an in-progress appointment over at any
   step. Its status becomes `waiting` (counted as in progress, like `paused`)

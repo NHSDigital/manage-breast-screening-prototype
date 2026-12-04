@@ -287,8 +287,8 @@ const canHandOverAppointment = (appointment, userId) => {
 }
 
 /**
- * Check if a user can take over an appointment someone else is running.
- * Paused and waiting appointments are resumed or picked up instead.
+ * Check if a user can take over an appointment someone else is running or
+ * has paused. Waiting appointments are picked up instead.
  *
  * @param {object} appointment - Appointment object
  * @param {string} userId - Id of the user
@@ -300,7 +300,7 @@ const canTakeOverAppointment = (appointment, userId) => {
   const ownerId = getAppointmentOwnerId(appointment)
   return Boolean(
     userId &&
-    appointment?.status === 'in_progress' &&
+    ['in_progress', 'paused'].includes(appointment?.status) &&
     ownerId &&
     ownerId !== userId
   )

@@ -3,7 +3,7 @@
 ---
 **Auto-generated** — do not edit manually.
 
-- **Generated:** 2026-12-03 14:33 UTC
+- **Generated:** 2026-12-04 11:38 UTC
 - **Source:** `app/lib/utils/` and `app/filters/`
 - **Regenerate:** `npm run docs`
 
@@ -670,7 +670,7 @@ User role checks. Use these instead of comparing role strings directly.
 | `getAppointmentOwnerId(appointment)` | Get the id of the user who owns an appointment now: whoever last started, — e.g. `{{ appointment \| getAppointmentOwnerId \| getUsername }}` | 245 |
 | `isOwnedByCurrentUser(appointment)` | Check if the current user owns an appointment | 259 |
 | `canHandOverAppointment(appointment, userId)` | Check if a user can hand an appointment over: only whoever is running it — e.g. `{% if appointment \| canHandOverAppointment(currentUser.id) %}` | 272 |
-| `canTakeOverAppointment(appointment, userId)` | Check if a user can take over an appointment someone else is running. — e.g. `{% if appointment \| canTakeOverAppointment(currentUser.id) %}` | 289 |
+| `canTakeOverAppointment(appointment, userId)` | Check if a user can take over an appointment someone else is running or — e.g. `{% if appointment \| canTakeOverAppointment(currentUser.id) %}` | 289 |
 | `getImagesTakenByName(appointment, [options])` | Get the display name of whoever is taking, or took, an appointment's — e.g. `{{ (appointment \| getImagesTakenByName) or (currentUser.id \| getUsername) }}` | 309 |
 | `getAppointmentMammographerIds(appointment)` | Get the ids of every user who worked on an appointment since it was last | 329 |
 | `getLastHandOver(appointment)` | Get the most recent hand over of an appointment since it was started — e.g. `{% set handOver = appointment \| getLastHandOver %}` | 357 |

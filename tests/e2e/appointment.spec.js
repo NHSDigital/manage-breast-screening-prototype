@@ -955,6 +955,9 @@ test.describe('Handing over an appointment', () => {
     await expect(
       page.getByText('Next step: take mammogram images')
     ).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Resume appointment' })
+    ).toBeVisible()
 
     await page.goto(`/clinics/${clinic.id}/all?currentUserId=${imager.id}`)
     const clinicRow = page.locator(`tr[data-fragment-id="${appointment.id}"]`)

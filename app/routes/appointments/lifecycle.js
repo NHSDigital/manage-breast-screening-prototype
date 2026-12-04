@@ -277,10 +277,13 @@ module.exports = (router) => {
       }
 
       // Start from the saved record. Changes the previous owner hasn't saved
-      // are lost, as the confirmation page warns
+      // are lost, as the confirmation page warns. Pausing saved everything
       delete data.appointment
       delete data.participant
 
+      if (appointment.status === 'paused') {
+        updateAppointmentStatus(data, appointmentId, 'in_progress')
+      }
       recordAppointmentTakenOver(data, appointmentId)
 
       res.redirect(modalBreakout(getNextStepUrl(clinicId, appointment)))

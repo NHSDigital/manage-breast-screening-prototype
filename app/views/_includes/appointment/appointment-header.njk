@@ -135,21 +135,12 @@
 
   {% if currentUser | isClinician %}
     {% if appointment | isWaiting %}
+      {% set handOver = appointment | getLastHandOver %}
       <div class="nhsuk-button-group">
         {{ button({
-          text: "Pick up appointment",
+          text: "Resume appointment" if (handOver and handOver.userId == currentUser.id) else "Pick up appointment",
           href: "./pick-up"
         }) }}
-      </div>
-    {% elseif appointment | isPaused or (appointment | isInProgress and appointment | isOwnedByCurrentUser) %}
-      <div class="nhsuk-button-group">
-        {{ button({
-          text: "Resume appointment" if (appointment | isOwnedByCurrentUser) else "Take over appointment",
-          href: "./resume"
-        }) }}
-        <a href="{{ (appointmentUrl + '/attended-not-screened-reason') | urlWithReferrer(currentUrl) }}" class="nhsuk-link app-link--warning">
-          Appointment cannot proceed
-        </a>
       </div>
     {% elseif appointment | canTakeOverAppointment(currentUser.id) %}
       <div class="nhsuk-button-group">
@@ -158,6 +149,16 @@
           href: (appointmentUrl + "/take-over") | urlWithReferrer(currentUrl),
           variant: "secondary"
         } | openInModal) }}
+      </div>
+    {% elseif appointment | isPaused or (appointment | isInProgress and appointment | isOwnedByCurrentUser) %}
+      <div class="nhsuk-button-group">
+        {{ button({
+          text: "Resume appointment",
+          href: "./resume"
+        }) }}
+        <a href="{{ (appointmentUrl + '/attended-not-screened-reason') | urlWithReferrer(currentUrl) }}" class="nhsuk-link app-link--warning">
+          Appointment cannot proceed
+        </a>
       </div>
     {% elseif appointment | hasNotStarted %}
       <div class="nhsuk-button-group">

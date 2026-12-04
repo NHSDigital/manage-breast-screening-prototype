@@ -258,7 +258,7 @@ test.describe('Shared data', () => {
     }
   })
 
-  test('another user can resume a paused appointment and takes it over', async ({
+  test('another user can take over a paused appointment', async ({
     browser,
     page
   }) => {
@@ -296,9 +296,15 @@ test.describe('Shared data', () => {
         form: { _exitAction: 'save' }
       })
 
-      // The second user resumes it, so it opens in the workflow for them, and
-      // the first user sees that they are now running it
-      await otherPage.goto(`${appointmentUrl}/resume`)
+      // The second user takes it over, confirming first, so it opens in the
+      // workflow for them, and the first user sees that they are now running it
+      await otherPage.goto(`${appointmentUrl}/take-over`)
+      await expect(
+        otherPage.getByText(`${userName(firstUser)} paused this appointment`)
+      ).toBeVisible()
+      await otherPage
+        .getByRole('button', { name: 'Take over appointment' })
+        .click()
       await expect(otherPage.locator('.app-workflow-container')).toBeVisible()
       await page.goto(`${appointmentUrl}/appointment`)
       await expect(
