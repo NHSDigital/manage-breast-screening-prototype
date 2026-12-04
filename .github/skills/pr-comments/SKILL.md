@@ -30,7 +30,7 @@ Work through the open review threads on a pull request: from Copilot's code revi
 5. Reply to each thread:
 
    ```sh
-   gh api repos/NHSDigital/manage-breast-screening-prototype/pulls/NUMBER/comments/COMMENT_ID/replies -f body='Fixed in abc1234: the review notes now record the actual test result.'
+   gh api repos/NHSDigital/manage-breast-screening-prototype/pulls/NUMBER/comments/COMMENT_ID/replies -f body='Fixed in abc1234: the error message now names the field.'
    ```
 
 6. Resolve the fixed ones:
