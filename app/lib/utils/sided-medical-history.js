@@ -297,8 +297,32 @@ const getMissingMedicalHistorySides = (formData = {}, type) => {
   })
 }
 
+/**
+ * Find the details field left empty when a form's "other" item is ticked
+ *
+ * @param {object} formData - The medicalHistoryTemp object posted by the form
+ * @param {string} type - Medical history type, for example 'mastectomyLumpectomy'
+ * @returns {string|null} Name of the empty details field, such as
+ * 'otherProcedureDetails', or null if the other item is not ticked or has details
+ */
+const getMissingOtherDetailsField = (formData = {}, type) => {
+  const unsided = SIDED_FORMS[type]?.unsided
+
+  if (!unsided) {
+    return null
+  }
+
+  const isOtherTicked = toArray(formData[unsided.formField]).includes(
+    unsided.otherItem
+  )
+  const hasDetails = Boolean(formData[unsided.detailsField]?.trim())
+
+  return isOtherTicked && !hasDetails ? unsided.detailsField : null
+}
+
 module.exports = {
   medicalHistoryFormToItem,
   medicalHistoryItemToForm,
-  getMissingMedicalHistorySides
+  getMissingMedicalHistorySides,
+  getMissingOtherDetailsField
 }

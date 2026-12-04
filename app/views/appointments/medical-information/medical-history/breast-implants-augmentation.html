@@ -2,7 +2,7 @@
 
 {% extends 'layout-medical-history-form.html' %}
 
-{% from "_includes/medical-information/medical-history/side-radios.njk" import sideRadios %}
+{% from "_includes/medical-information/medical-history/side-radios.njk" import sideRadios with context %}
 
 {% set pageHeading = "Add details of breast implants or augmentation" %}
 {% set medicalHistoryType = "breastImplantsAugmentation" %}
