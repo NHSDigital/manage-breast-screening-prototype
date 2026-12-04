@@ -1015,4 +1015,72 @@ test.describe('Handing over an appointment', () => {
       page.getByText('This appointment is currently being run by')
     ).not.toBeVisible()
   })
+
+  test('whoever picks up sees which medical information has been reviewed', async ({
+    page
+  }) => {
+    const { clinic, appointment } = findTodayAppointment({ index: 8 })
+    const otherMammographer = findOtherMammographer()
+    const appointmentUrl = `/clinics/${clinic.id}/appointments/${appointment.id}`
+    const sectionStatus = (sectionId) =>
+      page
+        .locator('.app-details__container', {
+          has: page.locator(`#${sectionId}`)
+        })
+        .locator('.app-details__status')
+
+    await pinSettings(page, appointmentSettings)
+    await page.goto(`${appointmentUrl}/start`)
+    await page.getByRole('button', { name: 'Confirm identity' }).first().click()
+    await expect(
+      page.getByRole('heading', { name: 'Review medical information' })
+    ).toBeVisible()
+
+    const reviewSaved = page.waitForResponse((response) =>
+      response.url().endsWith('/medical-information/review-section')
+    )
+    await page
+      .locator('#mammogram-history')
+      .getByRole('button', { name: 'Mark as reviewed' })
+      .click()
+    await reviewSaved
+    await expect(sectionStatus('mammogram-history')).toHaveText('Reviewed')
+
+    // Leaving breast features to review at imaging stays deferred, even
+    // after moving on from the section with "Next section"
+    const breastFeatures = page.locator('#breast-features')
+    await breastFeatures.locator('.nhsuk-details__summary').click()
+    const deferralSaved = page.waitForResponse((response) =>
+      response.url().endsWith('/medical-information/review-section')
+    )
+    await breastFeatures
+      .getByRole('button', { name: 'Review at imaging' })
+      .click()
+    await deferralSaved
+    await breastFeatures.locator('.nhsuk-details__summary').click()
+    await breastFeatures.getByRole('button', { name: 'Next section' }).click()
+    await expect(sectionStatus('breast-features')).toHaveText(
+      'Review at imaging'
+    )
+
+    await page.goto(`${appointmentUrl}/hand-over`)
+    await page.getByRole('button', { name: 'Hand over appointment' }).click()
+
+    await page.goto(
+      `/clinics/${clinic.id}/all?currentUserId=${otherMammographer.id}`
+    )
+    await page
+      .locator(`tr[data-fragment-id="${appointment.id}"]`)
+      .getByRole('button', { name: /Pick up appointment/ })
+      .click()
+
+    await expect(
+      page.getByRole('heading', { name: 'Review medical information' })
+    ).toBeVisible()
+    await expect(sectionStatus('mammogram-history')).toHaveText('Reviewed')
+    await expect(sectionStatus('medical-history')).toHaveText('To review')
+    await expect(sectionStatus('breast-features')).toHaveText(
+      'Review at imaging'
+    )
+  })
 })

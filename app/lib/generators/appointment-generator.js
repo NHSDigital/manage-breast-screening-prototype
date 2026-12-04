@@ -7,6 +7,9 @@ const dayjs = require('dayjs')
 const config = require('../../config')
 const { STATUS_GROUPS, isCompleted } = require('../utils/status')
 const { getStoppedReasons } = require('../utils/appointment-data')
+const {
+  MEDICAL_INFORMATION_REVIEW_SECTION_IDS
+} = require('../utils/medical-information')
 const { generateMammogramImages } = require('./mammogram-generator')
 const {
   generateMedicalInformation
@@ -451,6 +454,18 @@ const generateAppointment = ({
         steps: getCompletedWorkflowSteps(appointmentBase.workflowStatus)
       })
     )
+
+    // Authorising imaging completes the review page, so each section was
+    // reviewed by whoever authorised it
+    const { authorisedBy, authorisedAt } = appointmentBase.attribution
+    if (authorisedAt) {
+      appointmentBase.medicalInformationReview = Object.fromEntries(
+        MEDICAL_INFORMATION_REVIEW_SECTION_IDS.map((sectionId) => [
+          sectionId,
+          { reviewedBy: authorisedBy, reviewedAt: authorisedAt }
+        ])
+      )
+    }
   }
 
   // For paused appointments, the same person started and paused it, as only

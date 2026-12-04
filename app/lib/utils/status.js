@@ -318,14 +318,18 @@ const STATUS_TAGS = {
     not_available: { label: 'Not available', colour: 'grey' },
     not_needed: { label: 'Not needed', colour: 'grey' }
   },
+  // Each section on the review medical information page
+  // (getMedicalInformationReviewStatus). expandable-sections.js changes the
+  // tag in place when a section is reviewed, using the same words and colours
+  medicalInformationReview: {
+    to_review: { label: 'To review', colour: 'blue' },
+    reviewed: { label: 'Reviewed', colour: 'green' },
+    review_at_imaging: { label: 'Review at imaging', colour: 'green' }
+  },
   // Ad-hoc case tags, reached via snake-cased tag text. Flag lane: yellow
   // means a human needs to look or unblock - the one exception is Urgent,
   // which deliberately keeps red so it shouts.
   misc: {
-    // Initial status on medical-information review sections ("To review" |
-    // toTag); later statuses are applied client-side by
-    // expandable-sections.js / expanded-state-tracker.js
-    to_review: { colour: 'blue' },
     has_symptoms: { colour: 'yellow' },
     highlight_to_image_readers: { colour: 'yellow' },
     imperfect: { colour: 'yellow' },

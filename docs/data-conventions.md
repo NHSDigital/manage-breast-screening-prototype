@@ -291,6 +291,29 @@ Read them through the display helpers in
 who ended it unless they completed it), `getEndedByLabel` (for an appointment never started) and
 `getAppointmentMammographerNames` (names, most relevant first).
 
+### Medical information reviews
+
+Each section of the review medical information page is marked as reviewed
+on the appointment, so whoever picks it up sees what has been done:
+
+```js
+appointment.medicalInformationReview: {
+  [sectionId]: { reviewedBy, reviewedAt }   // first review only
+}
+```
+
+The section ids are `MEDICAL_INFORMATION_REVIEW_SECTION_IDS` in
+[app/lib/utils/medical-information.js](../app/lib/utils/medical-information.js).
+"Mark as reviewed" and "Review at imaging" save in the background
+(`medical-information/review-section`); leaving breast features to review at
+imaging is remembered but isn't recorded as a review. Either button that authorises
+imaging marks any section not yet reviewed. Unlike attribution, these go to
+the working copy, so they are saved with the rest of the appointment, such as
+on hand over or pause. A discard clears them. Breast features left to review
+at imaging keep `workflowStatus['review-breast-features-after-imaging']`,
+which takes precedence until the features are saved.
+`getMedicalInformationReviewStatus` gives each section's tag.
+
 ## Episodes
 
 An **episode** is one screening round for a participant - the container the

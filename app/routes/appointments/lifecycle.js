@@ -48,6 +48,11 @@ const {
 } = require('../../lib/utils/roles-and-permissions')
 const { formatUserName } = require('../../lib/utils/users')
 const { hasMissingExpectedViews } = require('../../lib/utils/expected-views')
+const {
+  MEDICAL_INFORMATION_REVIEW_SECTION_IDS,
+  getMedicalInformationReviewStatus,
+  recordMedicalInformationReviews
+} = require('../../lib/utils/medical-information')
 
 /**
  * Save the work done so far and pause the appointment. Whoever pauses it
@@ -360,7 +365,8 @@ module.exports = (router) => {
           // Revert to checked in, reset the workflow and clear who started it
           updateAppointmentStatus(data, appointmentId, 'checked_in')
           updateAppointmentData(data, appointmentId, {
-            workflowStatus: undefined
+            workflowStatus: undefined,
+            medicalInformationReview: undefined
           })
           recordAppointmentDiscarded(data, appointmentId)
 
@@ -420,6 +426,18 @@ module.exports = (router) => {
       const { clinicId, appointmentId } = req.params
       const data = req.session.data
       recordImagingAuthorised(data, appointmentId)
+
+      // Either button completes the review page, so any section not yet
+      // reviewed is reviewed now, apart from breast features left to review
+      // at imaging
+      recordMedicalInformationReviews(
+        data,
+        MEDICAL_INFORMATION_REVIEW_SECTION_IDS.filter(
+          (sectionId) =>
+            getMedicalInformationReviewStatus(data.appointment, sectionId) ===
+            'to_review'
+        )
+      )
 
       // A one-off action, read from this request like the exit answers
       if (req.body._handOver === 'yes') {
