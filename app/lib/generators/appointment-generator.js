@@ -471,7 +471,7 @@ const generateAppointment = ({
       }),
       'minute'
     )
-    // Not the default signed-in user, so the clinic list shows "Claim
+    // Not the default signed-in user, so the clinic list shows "Take over
     // appointment" rather than "Resume appointment"
     const defaultUserId = users[0].id
     const otherMammographers = (mammographers || []).filter(

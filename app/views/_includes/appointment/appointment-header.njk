@@ -144,7 +144,7 @@
     {% elseif appointment | isPaused or (appointment | isInProgress and appointment | isOwnedByCurrentUser) %}
       <div class="nhsuk-button-group">
         {{ button({
-          text: "Resume appointment",
+          text: "Resume appointment" if (appointment | isOwnedByCurrentUser) else "Take over appointment",
           href: "./resume"
         }) }}
         <a href="{{ (appointmentUrl + '/attended-not-screened-reason') | urlWithReferrer(currentUrl) }}" class="nhsuk-link app-link--warning">

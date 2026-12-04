@@ -567,7 +567,7 @@ const generateClinicsForDay = (
       .filter((slot) => slot.id !== reservedFinalInviteSlot?.id)
 
     // Today's screening clinics that have started each have one paused
-    // appointment, to show claiming an appointment someone else paused. It's
+    // appointment, to show taking over an appointment someone else paused. It's
     // one of the regular bookings with a slot that is already due, so it
     // changes a status rather than who is booked. Not the first booking, as
     // that may be the in-progress one.

@@ -246,9 +246,9 @@
             small: true
           }) }}
 
-        {# Its owner can resume it; anyone can claim a paused one #}
+        {# Its owner can resume it; anyone can take over a paused one #}
         {% elseif (appointment | isInProgress) and ((appointment | isOwnedByCurrentUser) or (appointment | isPaused)) %}
-          {% set resumeText = "Resume appointment" if (appointment | isOwnedByCurrentUser) else "Claim appointment" %}
+          {% set resumeText = "Resume appointment" if (appointment | isOwnedByCurrentUser) else "Take over appointment" %}
           {{ button({
             html: resumeText ~ ((" for " + (participant | getShortName)) | asVisuallyHiddenText),
             href: appointmentBaseUrl + "/resume",

@@ -943,7 +943,12 @@ test.describe('Handing over an appointment', () => {
       .first()
       .click()
 
-    await expect(page).toHaveURL(new RegExp(`${appointmentUrl}/appointment`))
+    await expect(page).toHaveURL(new RegExp(`/clinics/${clinic.id}$`))
+    await expect(
+      page.getByText(`${shortName}’s appointment has been handed over`)
+    ).toBeVisible()
+
+    await page.goto(`${appointmentUrl}/appointment`)
     await expect(page.locator('.app-header-with-status')).toContainText(
       'Waiting'
     )

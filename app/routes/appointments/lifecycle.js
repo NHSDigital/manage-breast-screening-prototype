@@ -7,6 +7,7 @@
 // updateAppointmentStatus).
 
 const {
+  getParticipant,
   getShortName,
   saveTempParticipantToParticipant
 } = require('../../lib/utils/participants')
@@ -86,6 +87,34 @@ const handOverAppointment = (data, appointmentId) => {
 
 const canHandOver = (data, appointment) =>
   canHandOverAppointment(appointment, data.currentUser?.id)
+
+/**
+ * Hand the appointment over if the current user can, and return where to go
+ * next: the clinic list, as whoever handed it over is moving on, or the
+ * appointment page if they can't hand it over (someone else took it over).
+ *
+ * @param {object} req - Express request
+ * @param {string} clinicId - Clinic ID
+ * @param {string} appointmentId - Appointment ID
+ * @returns {string} URL to redirect to
+ */
+const handOverAndGetNextUrl = (req, clinicId, appointmentId) => {
+  const data = req.session.data
+  const appointment = getAppointment(data, appointmentId)
+  const appointmentUrl = `/clinics/${clinicId}/appointments/${appointmentId}`
+
+  if (!canHandOver(data, appointment)) {
+    return `${appointmentUrl}/appointment`
+  }
+
+  const participant = getParticipant(data, appointment.participantId)
+  handOverAppointment(data, appointmentId)
+  req.flash('success', {
+    wrapWithHeading: `${getShortName(participant)}’s appointment has been handed over. <a href="${appointmentUrl}" class="app-nowrap">View their appointment</a>`
+  })
+
+  return `/clinics/${clinicId}`
+}
 
 // Where whoever picks up or takes over an appointment carries on
 const getNextStepUrl = (clinicId, appointment) =>
@@ -263,18 +292,8 @@ module.exports = (router) => {
     '/clinics/:clinicId/appointments/:appointmentId/hand-over-answer',
     (req, res) => {
       const { clinicId, appointmentId } = req.params
-      const data = req.session.data
-      const appointment = getAppointment(data, appointmentId)
-
-      if (canHandOver(data, appointment)) {
-        handOverAppointment(data, appointmentId)
-        req.flash('success', 'Appointment handed over')
-      }
-
       res.redirect(
-        modalBreakout(
-          `/clinics/${clinicId}/appointments/${appointmentId}/appointment`
-        )
+        modalBreakout(handOverAndGetNextUrl(req, clinicId, appointmentId))
       )
     }
   )
@@ -310,14 +329,8 @@ module.exports = (router) => {
 
       // Hand over is offered whether or not images have been taken
       if (pauseAction === 'hand-over' || exitAction === 'hand-over') {
-        if (canHandOver(data, appointment)) {
-          handOverAppointment(data, appointmentId)
-          req.flash('success', 'Appointment handed over')
-        }
         return res.redirect(
-          modalBreakout(
-            `/clinics/${clinicId}/appointments/${appointmentId}/appointment`
-          )
+          modalBreakout(handOverAndGetNextUrl(req, clinicId, appointmentId))
         )
       }
 
@@ -407,14 +420,7 @@ module.exports = (router) => {
 
       // A one-off action, read from this request like the exit answers
       if (req.body._handOver === 'yes') {
-        const appointment = getAppointment(data, appointmentId)
-        if (canHandOver(data, appointment)) {
-          handOverAppointment(data, appointmentId)
-          req.flash('success', 'Appointment handed over for imaging')
-        }
-        return res.redirect(
-          `/clinics/${clinicId}/appointments/${appointmentId}/appointment`
-        )
+        return res.redirect(handOverAndGetNextUrl(req, clinicId, appointmentId))
       }
 
       res.redirect(
