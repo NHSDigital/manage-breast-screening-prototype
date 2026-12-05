@@ -35,7 +35,10 @@
 
   <hr class="nhsuk-section-break nhsuk-section-break--m nhsuk-section-break--visible">
 
-  {% include "_includes/medical-information/index.njk" %}
+  {# expandable-sections.js posts each section's review here #}
+  <div data-medical-information-review-url="{{ appointmentUrl }}/medical-information/review-section">
+    {% include "_includes/medical-information/index.njk" %}
+  </div>
 
   <div class="nhsuk-form-group">
     {% include "_includes/continue-with-images-taken-by.njk" %}

@@ -214,7 +214,13 @@ const isCurrentUser = function (user) {
 }
 
 // Log entries that make their user the appointment's owner
-const OWNERSHIP_ENTRY_TYPES = ['started', 'resumed', 'paused']
+const OWNERSHIP_ENTRY_TYPES = [
+  'started',
+  'resumed',
+  'paused',
+  'picked_up',
+  'taken_over'
+]
 
 /**
  * Get an appointment's activity log entries since it was last started, so
@@ -238,7 +244,8 @@ const getCurrentUserId = (context) => {
 
 /**
  * Get the id of the user who owns an appointment now: whoever last started,
- * resumed or paused it. Nobody owns it before it starts or once it ends.
+ * resumed, paused, picked up or took it over. Nobody owns it before it
+ * starts, while it waits after a hand over, or once it ends.
  *
  * @param {object} appointment - Appointment object
  * @returns {string | null} User id, or null if nobody owns it
@@ -259,6 +266,43 @@ const isOwnedByCurrentUser = function (appointment) {
   const currentUserId = getCurrentUserId(this)
   return Boolean(
     currentUserId && getAppointmentOwnerId(appointment) === currentUserId
+  )
+}
+
+/**
+ * Check if a user can hand an appointment over: only whoever is running it
+ *
+ * @param {object} appointment - Appointment object
+ * @param {string} userId - Id of the user
+ * @returns {boolean} Whether they can hand it over
+ * @example
+ * {% if appointment | canHandOverAppointment(currentUser.id) %}
+ */
+const canHandOverAppointment = (appointment, userId) => {
+  return Boolean(
+    userId &&
+    appointment?.status === 'in_progress' &&
+    getAppointmentOwnerId(appointment) === userId
+  )
+}
+
+/**
+ * Check if a user can take over an appointment someone else is running or
+ * has paused. Waiting appointments are picked up instead.
+ *
+ * @param {object} appointment - Appointment object
+ * @param {string} userId - Id of the user
+ * @returns {boolean} Whether they can take it over
+ * @example
+ * {% if appointment | canTakeOverAppointment(currentUser.id) %}
+ */
+const canTakeOverAppointment = (appointment, userId) => {
+  const ownerId = getAppointmentOwnerId(appointment)
+  return Boolean(
+    userId &&
+    ['in_progress', 'paused'].includes(appointment?.status) &&
+    ownerId &&
+    ownerId !== userId
   )
 }
 
@@ -308,6 +352,23 @@ const getAppointmentMammographerIds = (appointment) => {
       ].filter(Boolean)
     )
   ]
+}
+
+/**
+ * Get the most recent hand over of an appointment since it was started
+ *
+ * @param {object} appointment - Appointment object
+ * @returns {object | null} Log entry with userId and timestamp, or null if it hasn't been handed over
+ * @example
+ * {% set handOver = appointment | getLastHandOver %}
+ * Handed over by {{ handOver.userId | getUsername }} at {{ handOver.timestamp | formatTimeString }}
+ */
+const getLastHandOver = (appointment) => {
+  return (
+    getEntriesSinceStart(appointment).findLast(
+      (entry) => entry.type === 'handed_over'
+    ) || null
+  )
 }
 
 /**
@@ -447,11 +508,14 @@ module.exports = {
   isCurrentUser,
   getAppointmentOwnerId,
   isOwnedByCurrentUser,
+  canHandOverAppointment,
+  canTakeOverAppointment,
   getImagesTakenByName,
   getAppointmentMammographerIds,
   getAppointmentMammographerSummary,
   getAppointmentMammographerNames,
   getEndedByLabel,
   getEntriesSinceStart,
+  getLastHandOver,
   OWNERSHIP_ENTRY_TYPES
 }

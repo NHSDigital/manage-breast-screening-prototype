@@ -133,6 +133,13 @@
           </p>
         {% endif %}
 
+      {% elseif (appointment | isWaiting) and not columns.startedAt %}
+        {% set handOver = appointment | getLastHandOver %}
+        {% if handOver %}
+          <span class="nhsuk-u-secondary-text-colour app-nowrap nhsuk-body-s nhsuk-u-margin-bottom-0">from {{
+            handOver.userId | getUsername({ identifyCurrentUser: true }) }} at {{ handOver.timestamp | formatTimeString }}</span>
+        {% endif %}
+
       {% elseif (appointment | isInProgressNotPaused) and not columns.startedAt %}
         <span class="nhsuk-u-secondary-text-colour app-nowrap nhsuk-body-s nhsuk-u-margin-bottom-0">with {{
           appointment | getAppointmentOwnerId | getUsername({ identifyCurrentUser: true }) }}</span>
@@ -182,7 +189,14 @@
         {% if startedTime %}
           {{ startedTime | formatTimeString }}
           <span class="nhsuk-u-secondary-text-colour nhsuk-body-s nhsuk-u-margin-bottom-0 js-elapsed-time" data-elapsed-since="{{ startedTime | getElapsedSince }}">{{ startedTime | getMinutesSince | formatWaitingTime }} ago</span>
-          <span class="nhsuk-u-secondary-text-colour nhsuk-body-s nhsuk-u-margin-bottom-0">({{ appointment | getAppointmentOwnerId | getUsername }})</span>
+          {% if appointment | isWaiting %}
+            {% set handOver = appointment | getLastHandOver %}
+            {% if handOver %}
+              <span class="nhsuk-u-secondary-text-colour nhsuk-body-s nhsuk-u-margin-bottom-0">(handed over by {{ handOver.userId | getUsername }})</span>
+            {% endif %}
+          {% else %}
+            <span class="nhsuk-u-secondary-text-colour nhsuk-body-s nhsuk-u-margin-bottom-0">({{ appointment | getAppointmentOwnerId | getUsername }})</span>
+          {% endif %}
         {% endif %}
       </td>
     {% endif %}
@@ -223,11 +237,31 @@
             classes: "app-nowrap js-start-appointment-link" + (" app-display-none" if appointment.status == 'scheduled')
           }) }}
 
-        {# Its owner can resume it; anyone can claim a paused one #}
-        {% elseif (appointment | isInProgress) and ((appointment | isOwnedByCurrentUser) or (appointment | isPaused)) %}
-          {% set resumeText = "Resume appointment" if (appointment | isOwnedByCurrentUser) else "Claim appointment" %}
+        {# Anyone can pick up an appointment that was handed over. Whoever
+        handed it over is resuming it #}
+        {% elseif appointment | isWaiting %}
+          {% set handOver = appointment | getLastHandOver %}
+          {% set pickUpText = "Resume appointment" if (handOver and handOver.userId == currentUser.id) else "Pick up appointment" %}
           {{ button({
-            html: resumeText ~ ((" for " + (participant | getShortName)) | asVisuallyHiddenText),
+            html: pickUpText ~ ((" for " + (participant | getShortName)) | asVisuallyHiddenText),
+            href: appointmentBaseUrl + "/pick-up",
+            variant: "secondary",
+            small: true
+          }) }}
+
+        {# Anyone else has to confirm taking over a paused one #}
+        {% elseif (appointment | isPaused) and (appointment | canTakeOverAppointment(currentUser.id)) %}
+          {{ button({
+            html: "Take over appointment" ~ ((" for " + (participant | getShortName)) | asVisuallyHiddenText),
+            href: appointmentBaseUrl + "/take-over",
+            variant: "secondary",
+            small: true
+          } | openInModal) }}
+
+        {# Its owner can resume it #}
+        {% elseif (appointment | isInProgress) and ((appointment | isOwnedByCurrentUser) or (appointment | isPaused)) %}
+          {{ button({
+            html: "Resume appointment" ~ ((" for " + (participant | getShortName)) | asVisuallyHiddenText),
             href: appointmentBaseUrl + "/resume",
             variant: "secondary",
             small: true

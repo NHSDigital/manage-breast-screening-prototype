@@ -5,10 +5,34 @@
 
 const { getReturnUrl, modalBreakout } = require('../../lib/utils/referrers')
 const {
-  getHrtPregnancyAndBreastfeeding
+  getHrtPregnancyAndBreastfeeding,
+  getMedicalInformationReviewStatus,
+  recordMedicalInformationReviews
 } = require('../../lib/utils/medical-information')
 
 module.exports = (router) => {
+  // Mark a section of the review medical information page as reviewed, in the
+  // background as each section's button is pressed, so whoever picks up the
+  // appointment sees what has been reviewed. Breast features' review at
+  // imaging flag is in the same post, so auto-store-data has already saved
+  // it; a section left to review at imaging isn't recorded as reviewed
+  router.post(
+    '/clinics/:clinicId/appointments/:appointmentId/medical-information/review-section',
+    (req, res) => {
+      const data = req.session.data
+      const sectionId = req.body._sectionId
+
+      if (
+        getMedicalInformationReviewStatus(data.appointment, sectionId) !==
+        'review_at_imaging'
+      ) {
+        recordMedicalInformationReviews(data, [sectionId])
+      }
+
+      res.json({ ok: true })
+    }
+  )
+
   // Auto-save the HRT answer as it's changed
   //
   // HRT is edited in place on the review page rather than on a sub-page with

@@ -15,12 +15,7 @@
 {% endset %}
 
 {# Workflow steps #}
-{% set workflowSteps = [
-  { id: 'confirm-identity', label: 'Confirm identity' },
-  { id: 'review-medical-information', label: 'Review medical information' },
-  { id: 'take-images', label: 'Take mammogram images' },
-  { id: 'check-information', label: 'Check information' }
-] %}
+{% set workflowSteps = getAppointmentWorkflowSteps() %}
 
 <div class="app-workflow-side-nav-wrapper">
   <nav class="app-workflow-side-nav" aria-label="Workflow steps">
@@ -90,6 +85,14 @@
 
   <div class="nhsuk-u-margin-top-7">
     <hr class="nhsuk-section-break nhsuk-section-break--visible nhsuk-u-margin-top-0 nhsuk-u-margin-bottom-3">
+    {% if appointment | canHandOverAppointment(currentUser.id) %}
+      <p class="nhsuk-u-margin-bottom-3 nhsuk-body-s">
+        {{ link({
+          text: "Hand over appointment",
+          href: ('/clinics/' + clinicId + '/appointments/' + appointment.id + '/hand-over') | urlWithReferrer(currentUrl)
+        } | openInModal) }}
+      </p>
+    {% endif %}
     <p class="nhsuk-u-margin-bottom-3 nhsuk-body-s">
       {% set appointmentNoteUrl = '/clinics/' + clinicId + '/appointments/' + appointment.id + '/appointment-note' %}
       {% set appointmentNoteLinkText = 'View or change appointment note' if appointment.appointmentNote else 'Add appointment note' %}

@@ -904,3 +904,183 @@ test.describe('Screening appointment', () => {
     )
   })
 })
+
+test.describe('Handing over an appointment', () => {
+  // Another mammographer who can image any participant, so implants never
+  // block the second half of the appointment
+  const findOtherMammographer = () => {
+    const mammographer = users.find(
+      (user) =>
+        user.id !== users[0].id &&
+        [user.role].flat().includes('clinician') &&
+        user.permissions.includes('implantImaging')
+    )
+    if (!mammographer) {
+      throw new Error(
+        'Seed data needs another mammographer with implant imaging permission'
+      )
+    }
+    return mammographer
+  }
+
+  test('one mammographer authorises and hands over, another picks up and takes the images', async ({
+    page
+  }) => {
+    const { clinic, appointment, shortName } = findTodayAppointment({
+      index: 6
+    })
+    const imager = findOtherMammographer()
+    const appointmentUrl = `/clinics/${clinic.id}/appointments/${appointment.id}`
+
+    await pinSettings(page, appointmentSettings)
+    await page.goto(`${appointmentUrl}/start`)
+    await page.getByRole('button', { name: 'Confirm identity' }).first().click()
+    await expect(
+      page.getByRole('heading', { name: 'Review medical information' })
+    ).toBeVisible()
+    await page
+      .getByRole('button', { name: 'Authorise and hand over for imaging' })
+      .first()
+      .click()
+
+    await expect(page).toHaveURL(new RegExp(`/clinics/${clinic.id}$`))
+    await expect(
+      page.getByText(`${shortName}’s appointment has been handed over`)
+    ).toBeVisible()
+
+    await page.goto(`${appointmentUrl}/appointment`)
+    await expect(page.locator('.app-header-with-status')).toContainText(
+      'Waiting'
+    )
+    await expect(
+      page.getByText('Next step: take mammogram images')
+    ).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Resume appointment' })
+    ).toBeVisible()
+
+    await page.goto(`/clinics/${clinic.id}/all?currentUserId=${imager.id}`)
+    const clinicRow = page.locator(`tr[data-fragment-id="${appointment.id}"]`)
+    await expect(clinicRow).toContainText(
+      `from ${users[0].firstName} ${users[0].lastName}`
+    )
+    await clinicRow.getByRole('button', { name: /Pick up appointment/ }).click()
+
+    await takeImagesAndComplete(page)
+
+    await expect(page.getByText(`${shortName} has been screened`)).toBeVisible()
+    await page.goto(`${appointmentUrl}/appointment`)
+    const mammographersRow = page
+      .locator('.nhsuk-summary-list__row')
+      .filter({ has: page.getByText('Mammographers', { exact: true }) })
+    await expect(mammographersRow).toContainText(
+      `${users[0].firstName} ${users[0].lastName} (authorised imaging)`
+    )
+    await expect(mammographersRow).toContainText(
+      `${imager.firstName} ${imager.lastName} (took images)`
+    )
+  })
+
+  test('another mammographer takes over a running appointment', async ({
+    page
+  }) => {
+    const { clinic, appointment } = findTodayAppointment({ index: 7 })
+    const otherMammographer = findOtherMammographer()
+    const appointmentUrl = `/clinics/${clinic.id}/appointments/${appointment.id}`
+
+    await pinSettings(page, appointmentSettings)
+    await page.goto(`${appointmentUrl}/start`)
+    await expect(
+      page.getByRole('heading', { name: 'Confirm identity' })
+    ).toBeVisible()
+
+    await page.goto(
+      `${appointmentUrl}/appointment?currentUserId=${otherMammographer.id}`
+    )
+    await expect(
+      page.getByText(
+        `This appointment is currently being run by ${users[0].firstName} ${users[0].lastName}`
+      )
+    ).toBeVisible()
+    const takeOverModal = await clickToOpenModal(page, 'Take over appointment')
+    await takeOverModal
+      .getByRole('button', { name: 'Take over appointment' })
+      .click()
+
+    await expect(
+      page.getByRole('heading', { name: 'Confirm identity' })
+    ).toBeVisible()
+    await page.goto(`${appointmentUrl}/appointment`)
+    await expect(
+      page.getByText('This appointment is currently being run by')
+    ).not.toBeVisible()
+  })
+
+  test('whoever picks up sees which medical information has been reviewed', async ({
+    page
+  }) => {
+    const { clinic, appointment } = findTodayAppointment({ index: 8 })
+    const otherMammographer = findOtherMammographer()
+    const appointmentUrl = `/clinics/${clinic.id}/appointments/${appointment.id}`
+    const sectionStatus = (sectionId) =>
+      page
+        .locator('.app-details__container', {
+          has: page.locator(`#${sectionId}`)
+        })
+        .locator('.app-details__status')
+
+    await pinSettings(page, appointmentSettings)
+    await page.goto(`${appointmentUrl}/start`)
+    await page.getByRole('button', { name: 'Confirm identity' }).first().click()
+    await expect(
+      page.getByRole('heading', { name: 'Review medical information' })
+    ).toBeVisible()
+
+    const reviewSaved = page.waitForResponse((response) =>
+      response.url().endsWith('/medical-information/review-section')
+    )
+    await page
+      .locator('#mammogram-history')
+      .getByRole('button', { name: 'Mark as reviewed' })
+      .click()
+    await reviewSaved
+    await expect(sectionStatus('mammogram-history')).toHaveText('Reviewed')
+
+    // Leaving breast features to review at imaging stays deferred, even
+    // after moving on from the section with "Next section"
+    const breastFeatures = page.locator('#breast-features')
+    await breastFeatures.locator('.nhsuk-details__summary').click()
+    const deferralSaved = page.waitForResponse((response) =>
+      response.url().endsWith('/medical-information/review-section')
+    )
+    await breastFeatures
+      .getByRole('button', { name: 'Review at imaging' })
+      .click()
+    await deferralSaved
+    await breastFeatures.locator('.nhsuk-details__summary').click()
+    await breastFeatures.getByRole('button', { name: 'Next section' }).click()
+    await expect(sectionStatus('breast-features')).toHaveText(
+      'Review at imaging'
+    )
+
+    await page.goto(`${appointmentUrl}/hand-over`)
+    await page.getByRole('button', { name: 'Hand over appointment' }).click()
+
+    await page.goto(
+      `/clinics/${clinic.id}/all?currentUserId=${otherMammographer.id}`
+    )
+    await page
+      .locator(`tr[data-fragment-id="${appointment.id}"]`)
+      .getByRole('button', { name: /Pick up appointment/ })
+      .click()
+
+    await expect(
+      page.getByRole('heading', { name: 'Review medical information' })
+    ).toBeVisible()
+    await expect(sectionStatus('mammogram-history')).toHaveText('Reviewed')
+    await expect(sectionStatus('medical-history')).toHaveText('To review')
+    await expect(sectionStatus('breast-features')).toHaveText(
+      'Review at imaging'
+    )
+  })
+})

@@ -1,0 +1,27 @@
+{# app/views/appointments/hand-over.html #}
+
+{% extends parentLayout or '_templates/layout-appointment.html' %}
+
+{% set pageHeading = "Hand over this appointment" %}
+{% set formAction = (appointmentUrl + "/hand-over-answer") | urlWithReferrer(referrerChain) %}
+
+{# Suppress nav as it's a link to the page we're on #}
+{% set useMinimalNav = true %}
+
+{% block pageContent %}
+
+  <h1 class="nhsuk-heading-l">{{ pageHeading }}</h1>
+
+  <p>Your changes will be saved. The appointment will wait for another mammographer to pick it up.</p>
+
+  <p>They will carry on from: {{ (appointment | getAppointmentNextWorkflowStep).label | lower }}.</p>
+
+  <div class="nhsuk-button-group">
+    {{ button({
+      text: "Hand over appointment"
+    }) }}
+
+    <a href="{{ appointmentUrl | getReturnUrl(referrerChain) }}" class="nhsuk-link nhsuk-link--no-visited-state">Cancel</a>
+  </div>
+
+{% endblock %}
