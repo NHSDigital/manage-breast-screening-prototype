@@ -1,9 +1,7 @@
 // app/lib/utils/status.js
 
 const dayjs = require('dayjs')
-const config = require('../../config')
 const { getAppointmentOwnerId } = require('./roles-and-permissions')
-let simulatedClockStartedAt = Date.now()
 
 /**
  * Define status groups for easier checking
@@ -557,38 +555,9 @@ const getCompletedTime = (appointment) => {
 }
 
 /**
- * The simulated clinic clock starts at the clinic time the seed data was
- * generated for (config.clinics.simulatedTime unless changed in /settings)
- * when the app starts or data is regenerated, and advances in real time, so
- * live durations and seed times agree.
- *
- * @returns {object} dayjs instance for the simulated current time
- */
-const getSimulatedNow = () => {
-  // Required here, as the data store loads after this module
-  const clinicTime =
-    require('../data-store').state.generationInfo?.clinicTime ||
-    config.clinics.simulatedTime
-  const [hours, minutes] = clinicTime.split(':')
-  return dayjs(simulatedClockStartedAt)
-    .hour(parseInt(hours, 10))
-    .minute(parseInt(minutes, 10))
-    .second(0)
-    .millisecond(0)
-    .add(Date.now() - simulatedClockStartedAt, 'millisecond')
-}
-
-/**
- * Reset the simulated clock when seed data is regenerated.
- *
- * @returns {void}
- */
-const resetSimulatedClock = () => {
-  simulatedClockStartedAt = Date.now()
-}
-
-/**
- * Whole minutes from a timestamp to the prototype's simulated clinic clock.
+ * Whole minutes from a timestamp to now. Seeded times are set around the
+ * clinic time the data was generated for, so their elapsed times only read
+ * naturally when that clinic time is close to the real time.
  *
  * @param {string} timestamp - ISO timestamp
  * @returns {number | null} Whole minutes since, or null if no timestamp
@@ -598,14 +567,13 @@ const resetSimulatedClock = () => {
 const getMinutesSince = (timestamp) => {
   if (!timestamp) return null
 
-  return Math.max(0, getSimulatedNow().diff(dayjs(timestamp), 'minute'))
+  return Math.max(0, dayjs().diff(dayjs(timestamp), 'minute'))
 }
 
 /**
- * A real-time anchor for an elapsed time: real now minus the minutes since the
+ * An anchor for an elapsed time: now minus the whole minutes since the
  * timestamp. The clinic page's elapsed-time script counts up from this, so the
- * "N mins ago" ticks over while the page stays open. Anchored to real now (not
- * the simulated clinic time) precisely so it advances.
+ * "N mins ago" ticks over while the page stays open.
  *
  * @param {string} timestamp - ISO timestamp
  * @returns {string | null} ISO timestamp to count up from, or null
@@ -619,7 +587,7 @@ const getElapsedSince = (timestamp) => {
 
 /**
  * How long a checked-in participant has been waiting, in whole minutes
- * against the simulated "now" (see getMinutesSince).
+ * (see getMinutesSince).
  *
  * @param {object} appointment - Appointment object to check
  * @returns {number | null} Whole minutes waited, or null if not checked in
@@ -628,7 +596,7 @@ const getWaitingMinutes = (appointment) =>
   getMinutesSince(getCheckInTime(appointment))
 
 /**
- * A real-time anchor for the waiting figure (see getElapsedSince).
+ * An anchor for the waiting figure (see getElapsedSince).
  *
  * @param {object} appointment - Appointment object to check
  * @returns {string | null} ISO timestamp to count up from, or null
@@ -676,8 +644,6 @@ module.exports = {
   getStatusTime,
   getCompletedTime,
   wasAttended,
-  getSimulatedNow,
-  resetSimulatedClock,
   formatWaitingTime,
   // Export groups and display vocabularies for testing/reference
   STATUS_GROUPS,

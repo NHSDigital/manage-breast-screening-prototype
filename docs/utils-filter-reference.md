@@ -3,7 +3,7 @@
 ---
 **Auto-generated** — do not edit manually.
 
-- **Generated:** 2026-12-03 11:34 UTC
+- **Generated:** 2026-12-07 10:55 UTC
 - **Source:** `app/lib/utils/` and `app/filters/`
 - **Regenerate:** `npm run docs`
 
@@ -18,38 +18,38 @@
 | `dates.js` | Date formatting and calculation using dayjs | 60 |
 | `strings.js` | String manipulation: case conversion, formatting, NHS-specific formats (NHS number, phone), pluralisation, and HTML-wrapping helpers for use in templates. | 98 |
 | `status.js` | Appointment status checks and display helpers | 133 |
-| `participants.js` | Participant lookups and derived data: full/short names, age, clinic history, and risk level. | 170 |
-| `users.js` | Staff user names as ‘Firstname Lastname’, and sorting lists of users by first name | 191 |
-| `appointment-data.js` | Appointment lookups and mutations in session data | 202 |
-| `appointment-attribution.js` | Who did what on an appointment: the only writers of `attribution` (owner, who authorised imaging, who is taking the images, start and end) and `activityLog` | 217 |
-| `episodes.js` | Episode lookups and stage changes | 236 |
-| `clinics.js` | Clinic filtering by time period, slot formatting, and opening hours calculation. | 276 |
-| `reading-cases.js` | A reading case is one set of mammograms being read, held on the episode as episode.readingCases[] | 296 |
-| `reading.js` | Image reading workflow: read state, progress tracking, batch management, per-user navigation, and filtering | 344 |
-| `prior-mammograms.js` | Prior mammogram request state (awaiting, unrequested, resolved) and one-line summary helpers. | 408 |
-| `issues.js` | Issues raised against a participant, episode, appointment or reading case: types, creating and resolving, and whether a record has an open issue | 430 |
-| `medical-information.js` | Summarise medical history items, symptoms, breast features, and other clinical information into concise display strings. | 456 |
-| `mastectomy.js` | Mastectomy imaging follow-up question, its display text, and the bilateral mastectomy outcome. | 484 |
-| `expected-views.js` | Which mammogram views an appointment is expected to produce (after a mastectomy or for a technical recall), and how the views taken compare. | 502 |
-| `sided-medical-history.js` | Convert medical-history forms with per-procedure side answers to and from the stored per-breast fields, and validate missing sides. | 521 |
-| `annotation-summary.js` | Summarise image reading annotations (abnormality type, level of concern, location) into concise display strings. | 533 |
-| `arrays.js` | Array helpers: find by key/id, filter, push (immutable), remove empty | 546 |
-| `objects.js` | Object utilities for extracting and flattening values. | 565 |
-| `summary-list.js` | NHS summary list helpers: replace empty row values with "Enter X" links or "Not provided" text, and remove the bottom border from the last row. | 576 |
-| `random.js` | Seeded random functions for stable prototype data | 586 |
-| `urls.js` | Canonical URLs for the main pages (participant, episode, clinic, appointment, reading case) | 604 |
-| `breadcrumbs.js` | The participant-rooted breadcrumb trail case pages carry | 619 |
-| `referrers.js` | Referrer chain navigation for multi-level back links | 629 |
-| `roles-and-permissions.js` | User role checks | 642 |
-| `filter-list.js` | Generic checkbox filtering for index pages: parse selected values from the query, apply filter groups, count options (faceted), and describe what is selected | 672 |
-| `search.js` | Shared free-text participant search: name orderings (including “SURNAME, Firstname”) and NHS number. | 688 |
-| `utility.js` | General-purpose type coercion (`falsify`) and limiting utilities. | 700 |
+| `participants.js` | Participant lookups and derived data: full/short names, age, clinic history, and risk level. | 168 |
+| `users.js` | Staff user names as ‘Firstname Lastname’, and sorting lists of users by first name | 189 |
+| `appointment-data.js` | Appointment lookups and mutations in session data | 200 |
+| `appointment-attribution.js` | Who did what on an appointment: the only writers of `attribution` (owner, who authorised imaging, who is taking the images, start and end) and `activityLog` | 215 |
+| `episodes.js` | Episode lookups and stage changes | 234 |
+| `clinics.js` | Clinic filtering by time period, slot formatting, and opening hours calculation. | 274 |
+| `reading-cases.js` | A reading case is one set of mammograms being read, held on the episode as episode.readingCases[] | 294 |
+| `reading.js` | Image reading workflow: read state, progress tracking, batch management, per-user navigation, and filtering | 342 |
+| `prior-mammograms.js` | Prior mammogram request state (awaiting, unrequested, resolved) and one-line summary helpers. | 406 |
+| `issues.js` | Issues raised against a participant, episode, appointment or reading case: types, creating and resolving, and whether a record has an open issue | 428 |
+| `medical-information.js` | Summarise medical history items, symptoms, breast features, and other clinical information into concise display strings. | 454 |
+| `mastectomy.js` | Mastectomy imaging follow-up question, its display text, and the bilateral mastectomy outcome. | 482 |
+| `expected-views.js` | Which mammogram views an appointment is expected to produce (after a mastectomy or for a technical recall), and how the views taken compare. | 500 |
+| `sided-medical-history.js` | Convert medical-history forms with per-procedure side answers to and from the stored per-breast fields, and validate missing sides. | 519 |
+| `annotation-summary.js` | Summarise image reading annotations (abnormality type, level of concern, location) into concise display strings. | 531 |
+| `arrays.js` | Array helpers: find by key/id, filter, push (immutable), remove empty | 544 |
+| `objects.js` | Object utilities for extracting and flattening values. | 563 |
+| `summary-list.js` | NHS summary list helpers: replace empty row values with "Enter X" links or "Not provided" text, and remove the bottom border from the last row. | 574 |
+| `random.js` | Seeded random functions for stable prototype data | 584 |
+| `urls.js` | Canonical URLs for the main pages (participant, episode, clinic, appointment, reading case) | 602 |
+| `breadcrumbs.js` | The participant-rooted breadcrumb trail case pages carry | 617 |
+| `referrers.js` | Referrer chain navigation for multi-level back links | 627 |
+| `roles-and-permissions.js` | User role checks | 640 |
+| `filter-list.js` | Generic checkbox filtering for index pages: parse selected values from the query, apply filter groups, count options (faceted), and describe what is selected | 670 |
+| `search.js` | Shared free-text participant search: name orderings (including “SURNAME, Firstname”) and NHS number. | 686 |
+| `utility.js` | General-purpose type coercion (`falsify`) and limiting utilities. | 698 |
 | | | |
-| `formatting.js` | Display formatting for yes/no answers and ordinal names. (filter only) | 716 |
-| `forms.js` | Injects matching flash error messages into NHS form component configs by field name. (filter only) | 729 |
-| `nunjucks.js` | Nunjucks-specific helpers: joining arrays, resolving user names from IDs, template debugging, and template literal support. (filter only) | 741 |
-| `tags.js` | Convert status strings to NHS `<strong class="nhsuk-tag">` HTML elements. (filter only) | 755 |
-| `markdown.js` | Convert markdown strings to Nunjucks-safe HTML using markdown-it (filter only) | 765 |
+| `formatting.js` | Display formatting for yes/no answers and ordinal names. (filter only) | 714 |
+| `forms.js` | Injects matching flash error messages into NHS form component configs by field name. (filter only) | 727 |
+| `nunjucks.js` | Nunjucks-specific helpers: joining arrays, resolving user names from IDs, template debugging, and template literal support. (filter only) | 739 |
+| `tags.js` | Convert status strings to NHS `<strong class="nhsuk-tag">` HTML elements. (filter only) | 753 |
+| `markdown.js` | Convert markdown strings to Nunjucks-safe HTML using markdown-it (filter only) | 763 |
 
 ---
 
@@ -138,34 +138,32 @@ Appointment status checks and display helpers. Use these instead of comparing st
 
 | Function | Description | Line |
 |---|---|---|
-| `hasNotStarted(input)` | Check if a status represents a not started appointment | 60 |
-| `isCompleted(input)` | Check if a status represents a completed appointment | 72 |
-| `isInProgress(input)` | Check if a status represents an in-progress appointment (includes paused) | 84 |
-| `isPaused(input)` | Check if a status represents a paused appointment | 96 |
-| `isInProgressNotPaused(input)` | Check if a status represents an in-progress appointment that is not paused | 108 |
-| `isFinal(input)` | Check if a status represents a final state | 120 |
-| `isActive(input)` | Check if a status represents an active appointment | 132 |
-| `isAppointmentWorkflow(appointment, currentUser)` | Check if an appointment is in the appointment workflow for the current user | 144 |
-| `eligibleForReading(appointment)` | Check if a status indicates reading is eligible | 176 |
-| `getStatusTagColour(status, [vocabulary])` | Map a status key to its NHS tag colour string — e.g. `getStatusTagColour('complete', 'appointment') // 'green'` | 340 |
-| `getStatusText(status, [vocabulary])` | Map a status key to its display text — e.g. `getStatusText('complete', 'appointment') // 'Screened'` | 354 |
-| `describeReadingCaseStatus(status)` | The display facts for a reading case's status, composed from the facts | 380 |
-| `filterAppointmentsByStatus(appointments, filter)` | Filter appointments by status category; Remaining includes in-progress and paused appointments | 407 |
-| `isSpecialAppointment(appointment)` | Check if an appointment is a special appointment | 437 |
-| `hasAppointmentNote(appointment)` | Check if an appointment has an appointment note | 447 |
-| `hasSymptoms(appointment)` | Check if an appointment has recorded symptoms | 460 |
-| `hasStoppedDetails(appointment)` | Check if an attended-not-screened appointment has its reasons recorded | 474 |
-| `getStatusTime(appointment, status)` | When an appointment last moved to a status, taken from its status history. — e.g. `{{ appointment \| getStatusTime('cancelled') \| formatTimeString }}` | 484 |
-| `getCheckInTime(appointment)` | The timestamp an appointment was checked in, taken from its status history. | 501 |
-| `wasAttended(appointment)` | Whether an appointment that has ended was attended: screened, attended not | 509 |
-| `getCompletedTime(appointment)` | When an appointment reached its outcome, for the clinic list's Time | 539 |
-| `getSimulatedNow()` | The simulated clinic clock starts at the clinic time the seed data was | 559 |
-| `resetSimulatedClock()` | Reset the simulated clock when seed data is regenerated. | 581 |
-| `getMinutesSince(timestamp)` | Whole minutes from a timestamp to the prototype's simulated clinic clock. — e.g. `{{ appointment.attribution.startedAt \| getMinutesSince \| formatWaitingTime }} ago` | 590 |
-| `getElapsedSince(timestamp)` | A real-time anchor for an elapsed time: real now minus the minutes since the | 604 |
-| `getWaitingMinutes(appointment)` | How long a checked-in participant has been waiting, in whole minutes | 620 |
-| `getWaitingSince(appointment)` | A real-time anchor for the waiting figure (see getElapsedSince). | 630 |
-| `formatWaitingTime(totalMinutes)` | Format an elapsed time, such as a wait or time since screening started, as | 639 |
+| `hasNotStarted(input)` | Check if a status represents a not started appointment | 58 |
+| `isCompleted(input)` | Check if a status represents a completed appointment | 70 |
+| `isInProgress(input)` | Check if a status represents an in-progress appointment (includes paused) | 82 |
+| `isPaused(input)` | Check if a status represents a paused appointment | 94 |
+| `isInProgressNotPaused(input)` | Check if a status represents an in-progress appointment that is not paused | 106 |
+| `isFinal(input)` | Check if a status represents a final state | 118 |
+| `isActive(input)` | Check if a status represents an active appointment | 130 |
+| `isAppointmentWorkflow(appointment, currentUser)` | Check if an appointment is in the appointment workflow for the current user | 142 |
+| `eligibleForReading(appointment)` | Check if a status indicates reading is eligible | 174 |
+| `getStatusTagColour(status, [vocabulary])` | Map a status key to its NHS tag colour string — e.g. `getStatusTagColour('complete', 'appointment') // 'green'` | 338 |
+| `getStatusText(status, [vocabulary])` | Map a status key to its display text — e.g. `getStatusText('complete', 'appointment') // 'Screened'` | 352 |
+| `describeReadingCaseStatus(status)` | The display facts for a reading case's status, composed from the facts | 378 |
+| `filterAppointmentsByStatus(appointments, filter)` | Filter appointments by status category; Remaining includes in-progress and paused appointments | 405 |
+| `isSpecialAppointment(appointment)` | Check if an appointment is a special appointment | 435 |
+| `hasAppointmentNote(appointment)` | Check if an appointment has an appointment note | 445 |
+| `hasSymptoms(appointment)` | Check if an appointment has recorded symptoms | 458 |
+| `hasStoppedDetails(appointment)` | Check if an attended-not-screened appointment has its reasons recorded | 472 |
+| `getStatusTime(appointment, status)` | When an appointment last moved to a status, taken from its status history. — e.g. `{{ appointment \| getStatusTime('cancelled') \| formatTimeString }}` | 482 |
+| `getCheckInTime(appointment)` | The timestamp an appointment was checked in, taken from its status history. | 499 |
+| `wasAttended(appointment)` | Whether an appointment that has ended was attended: screened, attended not | 507 |
+| `getCompletedTime(appointment)` | When an appointment reached its outcome, for the clinic list's Time | 537 |
+| `getMinutesSince(timestamp)` | Whole minutes from a timestamp to now. Seeded times are set around the — e.g. `{{ appointment.attribution.startedAt \| getMinutesSince \| formatWaitingTime }} ago` | 557 |
+| `getElapsedSince(timestamp)` | An anchor for an elapsed time: now minus the whole minutes since the | 573 |
+| `getWaitingMinutes(appointment)` | How long a checked-in participant has been waiting, in whole minutes | 588 |
+| `getWaitingSince(appointment)` | An anchor for the waiting figure (see getElapsedSince). | 598 |
+| `formatWaitingTime(totalMinutes)` | Format an elapsed time, such as a wait or time since screening started, as | 607 |
 
 ### participants.js
 
