@@ -165,7 +165,6 @@
 
 {% set tabItems = [
   { id: 'remaining', label: 'Remaining' },
-  { id: 'scheduled', label: 'Scheduled' },
   { id: 'checked-in', label: 'Checked in' },
   { id: 'in-progress', label: 'In progress' },
   { id: 'complete', label: 'Complete' },
@@ -210,8 +209,6 @@
   {% set noAppointmentsMessage = "There are no participants in this clinic." %}
 {% elseif status == 'remaining' %}
   {% set noAppointmentsMessage = "There are no remaining participants." %}
-{% elseif status == 'scheduled' %}
-  {% set noAppointmentsMessage = "There are no scheduled participants." %}
 {% elseif status == 'checked-in' %}
   {% set noAppointmentsMessage = "There are no checked-in participants." %}
 {% elseif status == 'in-progress' %}

@@ -240,7 +240,6 @@ test.describe('Clinic appointment list', () => {
 
     for (const tab of [
       'remaining',
-      'scheduled',
       'checked-in',
       'in-progress',
       'complete',
