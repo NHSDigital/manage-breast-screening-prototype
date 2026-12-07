@@ -53,10 +53,14 @@ export const refreshRegionsFromPage = async (regions, options = {}) => {
       }
 
       // innerHTML keeps the region element and any listeners on it. Ignoring
-      // the active value stops a refresh overwriting what is being typed.
+      // the active value stops a refresh overwriting what is being typed. An
+      // open modal is left as it is, as morphing it would hide it mid-use.
       Idiomorph.morph(region, freshRegion.children, {
         morphStyle: 'innerHTML',
-        ignoreActiveValue: true
+        ignoreActiveValue: true,
+        callbacks: {
+          beforeNodeMorphed: (oldNode) => !oldNode.appModal?.isOpen
+        }
       })
       refreshed.push({ region, freshRegion })
     }
