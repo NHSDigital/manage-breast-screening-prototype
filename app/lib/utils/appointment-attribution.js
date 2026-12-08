@@ -15,7 +15,7 @@
 // working copy too, so the page agrees.
 
 const { getAppointment, updateAppointmentData } = require('./appointment-data')
-const { getSimulatedNow, isFinal, isInProgress } = require('./status')
+const { isFinal, isInProgress } = require('./status')
 const {
   OWNERSHIP_ENTRY_TYPES,
   getEntriesSinceStart
@@ -24,7 +24,7 @@ const {
 const buildEntry = (type, userId, details = {}) => ({
   type,
   userId: userId || null,
-  timestamp: getSimulatedNow().toISOString(),
+  timestamp: new Date().toISOString(),
   details
 })
 
@@ -94,7 +94,7 @@ const getStatusChangeAttributionUpdates = (appointment, newStatus, userId) => {
     updatedAttribution = {
       ...attribution,
       ownerId: null,
-      endedAt: getSimulatedNow().toISOString(),
+      endedAt: new Date().toISOString(),
       endedBy: userId || null
     }
     entries.push(buildEntry('ended', userId, { status: newStatus }))
@@ -134,7 +134,7 @@ const recordAppointmentStarted = (data, appointmentId) => {
   return recordAttribution(data, appointmentId, {
     replaceAttribution: true,
     attribution: {
-      startedAt: getSimulatedNow().toISOString(),
+      startedAt: new Date().toISOString(),
       startedBy: userId,
       ownerId: userId
     },
@@ -170,6 +170,58 @@ const recordAppointmentResumed = (data, appointmentId) => {
   return recordAttribution(data, appointmentId, {
     attribution: { ownerId: userId },
     entries: [buildEntry('resumed', userId)]
+  })
+}
+
+/**
+ * Record the current user handing an appointment over for the next
+ * mammographer. Nobody owns it until someone picks it up.
+ *
+ * @param {object} data - Session data
+ * @param {string} appointmentId - Appointment ID
+ * @returns {object | null} Updated appointment or null if not found
+ */
+const recordAppointmentHandedOver = (data, appointmentId) => {
+  return recordAttribution(data, appointmentId, {
+    attribution: { ownerId: null },
+    entries: [buildEntry('handed_over', data.currentUser?.id)]
+  })
+}
+
+/**
+ * Record the current user picking up an appointment that was handed over,
+ * making them its owner
+ *
+ * @param {object} data - Session data
+ * @param {string} appointmentId - Appointment ID
+ * @returns {object | null} Updated appointment or null if not found
+ */
+const recordAppointmentPickedUp = (data, appointmentId) => {
+  const userId = data.currentUser?.id
+  return recordAttribution(data, appointmentId, {
+    attribution: { ownerId: userId },
+    entries: [buildEntry('picked_up', userId)]
+  })
+}
+
+/**
+ * Record the current user taking over an appointment someone else is
+ * running, making them its owner. The log keeps who had it before.
+ *
+ * @param {object} data - Session data
+ * @param {string} appointmentId - Appointment ID
+ * @returns {object | null} Updated appointment or null if not found
+ */
+const recordAppointmentTakenOver = (data, appointmentId) => {
+  const appointment = getAppointment(data, appointmentId)
+  const userId = data.currentUser?.id
+  return recordAttribution(data, appointmentId, {
+    attribution: { ownerId: userId },
+    entries: [
+      buildEntry('taken_over', userId, {
+        previousOwnerId: appointment?.attribution?.ownerId || null
+      })
+    ]
   })
 }
 
@@ -229,7 +281,7 @@ const recordImagingAuthorised = (data, appointmentId) => {
   return recordAttribution(data, appointmentId, {
     attribution: {
       authorisedBy: userId,
-      authorisedAt: getSimulatedNow().toISOString()
+      authorisedAt: new Date().toISOString()
     },
     entries: [buildEntry('imaging_authorised', userId)]
   })
@@ -326,6 +378,9 @@ module.exports = {
   recordAppointmentStarted,
   recordAppointmentPaused,
   recordAppointmentResumed,
+  recordAppointmentHandedOver,
+  recordAppointmentPickedUp,
+  recordAppointmentTakenOver,
   recordAppointmentDiscarded,
   recordIdentityConfirmed,
   recordImagingAuthorised,

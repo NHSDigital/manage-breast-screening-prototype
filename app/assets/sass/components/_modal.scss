@@ -150,9 +150,13 @@ body.app-modal-open {
 // Modal actions
 .app-modal__actions {
   margin-top: nhsuk-spacing(4);
-  margin-bottom: 0;
+}
 
-  .nhsuk-button:last-of-type {
-    margin-bottom: $nhsuk-button-shadow-size;
-  }
+// Button group at the bottom of the modal. Items in a button group keep a gap
+// below them for the next row; cancelling it leaves just the button shadow
+// above the modal's padding, whether or not a link sits beside the button.
+// Matches what NHS Frontend does for a button group ending a form group.
+.app-modal__actions,
+.app-modal__end-button-group {
+  margin-bottom: nhsuk-spacing(-3);
 }

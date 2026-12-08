@@ -231,9 +231,20 @@ appointment.activityLog: [      // history; only grows
 ```
 
 - **Owner.** Starting, resuming or pausing an appointment makes that person
-  the owner, so a paused appointment keeps whoever paused it and anyone else
-  resuming it takes it over. Ending it clears the owner; undoing the end gives
+  the owner, so a paused appointment keeps whoever paused it. Anyone else
+  takes it over (`taken_over`, with `previousOwnerId`), after confirming.
+  Ending it clears the owner; undoing the end gives
   it back to the last owner in the log if it is in progress again.
+- **Hand over.** The owner can hand an in-progress appointment over at any
+  step. Its status becomes `waiting` (counted as in progress, like `paused`)
+  and nobody owns it until someone picks it up, carrying on from the first
+  workflow step it hasn't completed (`getAppointmentNextWorkflowStep`).
+  Another mammographer can also take over an appointment someone else is
+  running; changes the previous owner hasn't saved are lost.
+  `getLastHandOver` gives who handed it over and when. The ways to hand
+  over only show when `settings.appointment.handOver` is `'true'` (off by
+  default, turned on from `/settings`). It only hides them: the hand over
+  routes still work with it off.
 - **Ended by.** Whoever gives the appointment a final status (complete,
   partially screened, attended not screened, did not attend, cancelled or
   rescheduled), whether or not it was started. So it is also who cancelled
@@ -265,7 +276,9 @@ appointment.activityLog: [      // history; only grows
 - **Log entry types:** `checked_in`, `check_in_undone`, `started`,
   `identity_confirmed`, `imaging_authorised`, `imaging_started`
   (details: who is taking the images), `images_taken_by_changed` (details:
-  who is taking them now and who was before), `paused`, `resumed`, `discarded`, `ended` and `end_undone`
+  who is taking them now and who was before), `paused`, `resumed`,
+  `handed_over`, `picked_up`, `taken_over` (details: who had it before),
+  `discarded`, `ended` and `end_undone`
   (details: the status). Status changes write check-in and ending entries
   through `updateAppointmentStatus`; the workflow routes call the other
   helpers.
@@ -280,6 +293,29 @@ Read them through the display helpers in
 `getAppointmentMammographerSummary` (everyone with what they did, including
 who ended it unless they completed it), `getEndedByLabel` (for an appointment never started) and
 `getAppointmentMammographerNames` (names, most relevant first).
+
+### Medical information reviews
+
+Each section of the review medical information page is marked as reviewed
+on the appointment, so whoever picks it up sees what has been done:
+
+```js
+appointment.medicalInformationReview: {
+  [sectionId]: { reviewedBy, reviewedAt }   // first review only
+}
+```
+
+The section ids are `MEDICAL_INFORMATION_REVIEW_SECTION_IDS` in
+[app/lib/utils/medical-information.js](../app/lib/utils/medical-information.js).
+"Mark as reviewed" and "Review at imaging" save in the background
+(`medical-information/review-section`); leaving breast features to review at
+imaging is remembered but isn't recorded as a review. Either button that authorises
+imaging marks any section not yet reviewed. Unlike attribution, these go to
+the working copy, so they are saved with the rest of the appointment, such as
+on hand over or pause. A discard clears them. Breast features left to review
+at imaging keep `workflowStatus['review-breast-features-after-imaging']`,
+which takes precedence until the features are saved.
+`getMedicalInformationReviewStatus` gives each section's tag.
 
 ## Episodes
 

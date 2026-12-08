@@ -21,7 +21,7 @@ const {
   syncReadingCasesForAppointment,
   advanceEpisodeForAppointmentStatus
 } = require('./episodes')
-const { getSimulatedNow, wasAttended } = require('./status')
+const { wasAttended } = require('./status')
 const {
   getStatusChangeAttributionUpdates
 } = require('./appointment-attribution')
@@ -66,9 +66,7 @@ const updateAppointmentStatus = (
       ...baseAppointment.statusHistory,
       {
         status: newStatus,
-        // Stamp the simulated clinic clock, not real time, so a live check-in
-        // matches the seed data's simulated times and its wait reads correctly
-        timestamp: getSimulatedNow().toISOString()
+        timestamp: new Date().toISOString()
       }
     ]
   }

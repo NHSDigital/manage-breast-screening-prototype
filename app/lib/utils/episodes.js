@@ -79,6 +79,7 @@ const EPISODE_STAGE_BY_APPOINTMENT_STATUS = {
   checked_in: { stage: 'mammograms' },
   in_progress: { stage: 'mammograms' },
   paused: { stage: 'mammograms' },
+  waiting: { stage: 'mammograms' },
   complete: { stage: 'reading' },
   partially_screened: { stage: 'reading' },
   cancelled: { stage: 'closed', outcome: 'no_result' },

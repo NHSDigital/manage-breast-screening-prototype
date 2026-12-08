@@ -656,7 +656,79 @@ const summariseOtherMedicalInformation = (medicalInformation) => {
     : otherInfo
 }
 
+// The sections of the review medical information page, by the id each
+// section has on the page. Reviews are stored on the appointment by these ids
+const MEDICAL_INFORMATION_REVIEW_SECTION_IDS = [
+  'mammogram-history',
+  'medical-history',
+  'symptoms',
+  'breast-features',
+  'hrt-pregnancy-and-breastfeeding',
+  'other-medical-information'
+]
+
+/**
+ * Get the review status of a section of the review medical information
+ * page, as a key in the medicalInformationReview status vocabulary. Breast
+ * features can also be left to review at imaging, which takes precedence
+ * until the features are saved.
+ *
+ * @param {Object} appointment - Appointment
+ * @param {string} sectionId - Section id, one of MEDICAL_INFORMATION_REVIEW_SECTION_IDS
+ * @returns {string} 'to_review', 'reviewed' or 'review_at_imaging'
+ * @example
+ * appointment | getMedicalInformationReviewStatus("symptoms") | toTag({ vocabulary: "medicalInformationReview" })
+ */
+const getMedicalInformationReviewStatus = (appointment, sectionId) => {
+  if (sectionId === 'breast-features') {
+    const reviewAfterImaging =
+      appointment?.workflowStatus?.['review-breast-features-after-imaging']
+    if (reviewAfterImaging === 'yes') {
+      return 'review_at_imaging'
+    }
+    if (reviewAfterImaging === 'answered') {
+      return 'reviewed'
+    }
+  }
+
+  return appointment?.medicalInformationReview?.[sectionId]
+    ? 'reviewed'
+    : 'to_review'
+}
+
+/**
+ * Record the current user as reviewing sections of the review medical
+ * information page. Writes the working copy (`data.appointment`), so the
+ * reviews are saved with the rest of the appointment. A section keeps its
+ * first review.
+ *
+ * @param {object} data - Session data
+ * @param {string[]} sectionIds - Sections reviewed; unknown ids are ignored
+ */
+const recordMedicalInformationReviews = (data, sectionIds) => {
+  const appointment = data.appointment
+  if (!appointment) {
+    return
+  }
+
+  appointment.medicalInformationReview ||= {}
+  sectionIds
+    .filter((sectionId) =>
+      MEDICAL_INFORMATION_REVIEW_SECTION_IDS.includes(sectionId)
+    )
+    .filter((sectionId) => !appointment.medicalInformationReview[sectionId])
+    .forEach((sectionId) => {
+      appointment.medicalInformationReview[sectionId] = {
+        reviewedBy: data.currentUser?.id,
+        reviewedAt: new Date().toISOString()
+      }
+    })
+}
+
 module.exports = {
+  MEDICAL_INFORMATION_REVIEW_SECTION_IDS,
+  getMedicalInformationReviewStatus,
+  recordMedicalInformationReviews,
   isValidMedicalHistoryType,
   getMedicalHistoryType,
   getMedicalHistoryKeyFromSlug,

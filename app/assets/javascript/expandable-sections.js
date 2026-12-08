@@ -33,13 +33,21 @@ document.addEventListener('DOMContentLoaded', function () {
     return null
   }
 
-  function completeSectionAndContinue(section, index, forcedStatus) {
+  function completeSectionAndContinue(
+    section,
+    index,
+    forcedStatus,
+    { save = true } = {}
+  ) {
     // Mark current section as completed
     completedSections.add(index)
 
     const newStatus =
       forcedStatus || getNextStatus(getCurrentSectionStatus(section))
-    applySectionStatus(section, newStatus)
+    updateSectionStatus(section, newStatus)
+    if (save) {
+      saveSectionReview(section)
+    }
 
     // Close current section
     section.removeAttribute('open')
@@ -67,14 +75,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
       const sectionId = section.getAttribute('id')
       const isBreastFeaturesSection = sectionId === BREAST_FEATURES_SECTION_ID
-
-      // Reflect any review-at-imaging decision in the section's status tag
-      if (isBreastFeaturesSection) {
-        const impliedStatus = getReviewAfterImagingSectionStatus()
-        if (impliedStatus) {
-          applySectionStatus(section, impliedStatus)
-        }
-      }
 
       // Create button
       const button = document.createElement('button')
@@ -108,8 +108,20 @@ document.addEventListener('DOMContentLoaded', function () {
       content.appendChild(hr)
       content.appendChild(buttonContainer)
 
-      // Add click handler
+      // Add click handler. Once a section is done the button reads "Next
+      // section" and only moves on, so a section left to review at imaging
+      // stays deferred
       button.addEventListener('click', function () {
+        if (isDoneStatus(getCurrentSectionStatus(section))) {
+          completeSectionAndContinue(
+            section,
+            index,
+            getCurrentSectionStatus(section),
+            { save: false }
+          )
+          return
+        }
+
         if (isBreastFeaturesSection) {
           setReviewAfterImagingFlag('')
         }
@@ -149,7 +161,7 @@ document.addEventListener('DOMContentLoaded', function () {
           newStatus = getNextStatus(getCurrentSectionStatus(section))
         }
 
-        applySectionStatus(section, newStatus)
+        updateSectionStatus(section, newStatus)
 
         // Close the section
         section.removeAttribute('open')
@@ -235,25 +247,66 @@ function getNextStatus(currentStatus) {
   return 'Complete'
 }
 
-// Update a section's status tag and persist it to sessionStorage
-function applySectionStatus(section, statusText) {
-  updateSectionStatus(section, statusText)
+// Save a section's review on the appointment in the background, so whoever
+// picks the appointment up sees it. Only the review medical information page
+// has somewhere to save to. Clicks can land faster than the requests
+// complete, so they go in a queue to arrive in order
+let pendingReviewSave = Promise.resolve()
 
-  const sectionId = section.getAttribute('id')
-  if (sectionId && window.saveSectionStatus) {
-    window.saveSectionStatus(sectionId, statusText)
+function saveSectionReview(section) {
+  const container = section.closest('[data-medical-information-review-url]')
+  if (!container) {
+    return
   }
+
+  const formData = new URLSearchParams()
+  const sectionId = section.getAttribute('id')
+  formData.append('_sectionId', sectionId)
+
+  // Breast features can be left to review at imaging instead
+  const reviewAfterImagingField = document.querySelector(
+    'input[name="appointment[workflowStatus][review-breast-features-after-imaging]"]'
+  )
+  if (sectionId === BREAST_FEATURES_SECTION_ID && reviewAfterImagingField) {
+    formData.append(reviewAfterImagingField.name, reviewAfterImagingField.value)
+  }
+
+  pendingReviewSave = pendingReviewSave
+    .then(async () => {
+      const response = await fetch(
+        container.dataset.medicalInformationReviewUrl,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          body: formData.toString()
+        }
+      )
+
+      if (!response.ok) {
+        throw new Error(`Saving section review failed (${response.status})`)
+      }
+    })
+    .catch((error) => console.error(error))
+}
+
+// Whether a section has been dealt with: reviewed, completed or left to
+// review at imaging
+function isDoneStatus(status) {
+  return (
+    status === 'Reviewed' ||
+    status === 'Complete' ||
+    status === REVIEW_AT_IMAGING_STATUS
+  )
 }
 
 // Function to update button text based on section status
 function updateButtonText(section, button) {
   const currentStatus = getCurrentSectionStatus(section)
 
-  if (
-    currentStatus === 'Reviewed' ||
-    currentStatus === 'Complete' ||
-    currentStatus === REVIEW_AT_IMAGING_STATUS
-  ) {
+  if (isDoneStatus(currentStatus)) {
     button.textContent = 'Next section'
   } else {
     button.textContent = 'Mark as reviewed'

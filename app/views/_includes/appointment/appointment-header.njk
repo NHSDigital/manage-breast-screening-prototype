@@ -19,6 +19,24 @@
     }) }}
   {% endif %}
 
+  {# Banner if appointment is waiting to be picked up #}
+  {% if appointment | isWaiting %}
+    {% set handOver = appointment | getLastHandOver %}
+    {% set waitingBannerHtml %}
+      <p class="nhsuk-notification-banner__heading">
+        This appointment is waiting for the next mammographer.
+      </p>
+      <p>
+        {% if handOver %}Handed over by {{ handOver.userId | getUsername({ identifyCurrentUser: true }) }} at {{ handOver.timestamp | formatTimeString }}. {% endif %}Next step: {{ (appointment | getAppointmentNextWorkflowStep).label | lower }}.
+      </p>
+    {% endset %}
+
+    {{ notificationBanner({
+      html: waitingBannerHtml,
+      type: "information"
+    }) }}
+  {% endif %}
+
   {# Banner if appointment is in progress (not paused) by someone else #}
   {% if (appointment | isInProgressNotPaused) and not appointment | isOwnedByCurrentUser %}
     {% set notificationBannerHtml %}
@@ -116,7 +134,23 @@
   </p>
 
   {% if currentUser | isClinician %}
-    {% if appointment | isPaused or (appointment | isInProgress and appointment | isOwnedByCurrentUser) %}
+    {% if appointment | isWaiting %}
+      {% set handOver = appointment | getLastHandOver %}
+      <div class="nhsuk-button-group">
+        {{ button({
+          text: "Resume appointment" if (handOver and handOver.userId == currentUser.id) else "Pick up appointment",
+          href: "./pick-up"
+        }) }}
+      </div>
+    {% elseif appointment | canTakeOverAppointment(currentUser.id) %}
+      <div class="nhsuk-button-group">
+        {{ button({
+          text: "Take over appointment",
+          href: (appointmentUrl + "/take-over") | urlWithReferrer(currentUrl),
+          variant: "secondary"
+        } | openInModal) }}
+      </div>
+    {% elseif appointment | isPaused or (appointment | isInProgress and appointment | isOwnedByCurrentUser) %}
       <div class="nhsuk-button-group">
         {{ button({
           text: "Resume appointment",

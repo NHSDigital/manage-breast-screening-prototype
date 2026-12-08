@@ -34,12 +34,20 @@ const entryPoints = [
   'app/data/generated/**/*.json'
 ]
 
-// The kit's nodemon watches the whole repo for .json changes, so each save
-// from /admin/real-cases (which writes annotations.json and its backups in the
-// pack) would restart the server and reload the page. The entry point trick
-// above would copy the pack into public/, so add it to nodemon's ignore list
-// directly; the kit doesn't export its nodemon config.
-const ignoreRealImagesPack = async () => {
+// The kit's nodemon watches the whole repo for .js and .json changes, and
+// every restart wipes and rebuilds public/, which a running test server also
+// serves from. So ignore folders that are written at runtime: the real images
+// pack (saves from /admin/real-cases write annotations.json and backups there;
+// the entry point trick above would copy it into public/) and Playwright's
+// output, so a test run doesn't restart the dev server mid-run. The kit
+// doesn't export its nodemon config, so add to its ignore list directly.
+const nodemonIgnores = [
+  'real-images/**/*',
+  'test-results/**/*',
+  'playwright-report/**/*'
+]
+
+const ignoreRuntimeFolders = async () => {
   const kitPath = path.dirname(
     require.resolve('nhsuk-prototype-kit/package.json')
   )
@@ -48,17 +56,17 @@ const ignoreRealImagesPack = async () => {
   ).href
   try {
     const { default: nodemonConfig } = await import(nodemonConfigUrl)
-    nodemonConfig.ignore.push('real-images/**/*')
+    nodemonConfig.ignore.push(...nodemonIgnores)
   } catch (error) {
     console.warn(
-      `Could not stop nodemon watching real-images/: ${error.message}`
+      `Could not add nodemon ignores (${nodemonIgnores.join(', ')}): ${error.message}`
     )
   }
 }
 
 async function init() {
   if (process.env.NODE_ENV !== 'production') {
-    await ignoreRealImagesPack()
+    await ignoreRuntimeFolders()
   }
 
   // Our own Nunjucks environment, set up as the kit sets up its default one

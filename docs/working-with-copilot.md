@@ -24,18 +24,17 @@ The review is done by a separate agent that hasn't seen the chat, against the ch
 
 - a plain summary of what it found and fixed
 - any design choices for you to make, with its recommendation
-- review notes to paste into the pull request description
 
-You don't need to understand every finding. The fixes are the point, and the notes show reviewers what happened.
+You don't need to understand every finding. The fixes are the point. The findings stay in the chat and don't go in the pull request: ticking the review box in the template is enough.
 
-If a review raises a design choice or suggests a big change to how the feature works, Copilot should explain the options and ask you. If you're unsure, leave it as an open question in the review notes.
+If a review raises a design choice or suggests a big change to how the feature works, Copilot should explain the options and ask you. If you're unsure, leave it as an open question in the pull request's "Notes for reviewers".
 
 ## Committing and pull requests
 
 - Work on a branch, never on `main`.
 - Commit after the review, with a message saying what changed.
 - To bring in changes from `main`, merge `main` into your branch. If there are conflicts, start a new chat and ask Copilot to resolve them.
-- Fill in the pull request template: what it changes, the review notes, and the checklist.
+- Fill in the pull request template: what it changes, anything the person reviewing it should know, and the checklist.
 - Copilot reviews each pull request on GitHub and may leave comments. To deal with them, start a new chat and type `/pr-comments`. Copilot fixes what's valid, replies to each comment, and resolves the fixed ones. Comments it disagrees with stay open with a reply explaining why.
 - For Copilot to reply and resolve on GitHub, it needs the GitHub CLI: install it from [cli.github.com](https://cli.github.com) and run `gh auth login` once. Without it, Copilot will tell you which comments are fixed, and you can press "Resolve conversation" on each.
 - Merge with **Squash and merge**.

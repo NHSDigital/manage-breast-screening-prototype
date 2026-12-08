@@ -1,9 +1,7 @@
 // app/lib/utils/status.js
 
 const dayjs = require('dayjs')
-const config = require('../../config')
 const { getAppointmentOwnerId } = require('./roles-and-permissions')
-let simulatedClockStartedAt = Date.now()
 
 /**
  * Define status groups for easier checking
@@ -29,7 +27,7 @@ const STATUS_GROUPS = {
     'attended_not_screened',
     'cancelled'
   ],
-  active: ['scheduled', 'checked_in', 'in_progress', 'paused'],
+  active: ['scheduled', 'checked_in', 'in_progress', 'paused', 'waiting'],
   eligible_for_reading: ['complete', 'partially_screened']
 }
 
@@ -82,15 +80,16 @@ const isCompleted = (input) => {
 }
 
 /**
- * Check if a status represents an in-progress appointment (includes paused)
+ * Check if a status represents an in-progress appointment (includes paused
+ * and waiting)
  *
  * @param {string | object} input - Status string or appointment object
- * @returns {boolean} Whether the status is in progress or paused
+ * @returns {boolean} Whether the status is in progress, paused or waiting
  */
 const isInProgress = (input) => {
   const status = getStatus(input)
   if (!status) return false
-  return status === 'in_progress' || status === 'paused'
+  return ['in_progress', 'paused', 'waiting'].includes(status)
 }
 
 /**
@@ -106,10 +105,24 @@ const isPaused = (input) => {
 }
 
 /**
- * Check if a status represents an in-progress appointment that is not paused
+ * Check if a status represents an appointment handed over and waiting for
+ * the next mammographer to pick it up. Nobody owns it while it waits.
  *
  * @param {string | object} input - Status string or appointment object
- * @returns {boolean} Whether the status is in progress but not paused
+ * @returns {boolean} Whether the status is waiting
+ */
+const isWaiting = (input) => {
+  const status = getStatus(input)
+  if (!status) return false
+  return status === 'waiting'
+}
+
+/**
+ * Check if a status represents an in-progress appointment that is not paused
+ * or waiting
+ *
+ * @param {string | object} input - Status string or appointment object
+ * @returns {boolean} Whether the status is in progress but not paused or waiting
  */
 const isInProgressNotPaused = (input) => {
   const status = getStatus(input)
@@ -173,6 +186,40 @@ const isAppointmentWorkflow = function (appointment, currentUser) {
   return appointmentInProgressNotPaused && ownerId === currentUserId
 }
 
+const APPOINTMENT_WORKFLOW_STEPS = [
+  { id: 'confirm-identity', label: 'Confirm identity' },
+  { id: 'review-medical-information', label: 'Review medical information' },
+  { id: 'take-images', label: 'Take mammogram images' },
+  { id: 'check-information', label: 'Check information' }
+]
+
+/**
+ * Get the steps of the appointment workflow, in order
+ *
+ * @returns {Array<object>} Steps, each with an id (its page) and a label
+ * @example
+ * {% for step in getAppointmentWorkflowSteps() %}
+ */
+const getAppointmentWorkflowSteps = () => APPOINTMENT_WORKFLOW_STEPS
+
+/**
+ * Get the first workflow step an appointment hasn't completed, which is
+ * where whoever picks it up carries on
+ *
+ * @param {object} appointment - Appointment object
+ * @returns {object} Step with an id and a label; the last step if all are complete
+ * @example
+ * Next step: {{ (appointment | getAppointmentNextWorkflowStep).label | lower }}
+ */
+const getAppointmentNextWorkflowStep = (appointment) => {
+  const workflowStatus = appointment?.workflowStatus || {}
+  return (
+    APPOINTMENT_WORKFLOW_STEPS.find(
+      (step) => workflowStatus[step.id] !== 'completed'
+    ) || APPOINTMENT_WORKFLOW_STEPS.at(-1)
+  )
+}
+
 /**
  * Check if a status indicates reading is eligible
  *
@@ -205,6 +252,7 @@ const STATUS_TAGS = {
     checked_in: { label: 'Checked in', colour: '' }, // no colour will get solid dark blue
     in_progress: { label: 'In progress', colour: 'aqua-green' },
     paused: { label: 'Paused', colour: 'orange' },
+    waiting: { label: 'Waiting', colour: 'purple' },
     complete: { label: 'Screened', colour: 'green' },
     partially_screened: { label: 'Partially screened', colour: 'orange' },
     did_not_attend: { label: 'Did not attend', colour: 'red' },
@@ -268,14 +316,18 @@ const STATUS_TAGS = {
     not_available: { label: 'Not available', colour: 'grey' },
     not_needed: { label: 'Not needed', colour: 'grey' }
   },
+  // Each section on the review medical information page
+  // (getMedicalInformationReviewStatus). expandable-sections.js changes the
+  // tag in place when a section is reviewed, using the same words and colours
+  medicalInformationReview: {
+    to_review: { label: 'To review', colour: 'blue' },
+    reviewed: { label: 'Reviewed', colour: 'green' },
+    review_at_imaging: { label: 'Review at imaging', colour: 'green' }
+  },
   // Ad-hoc case tags, reached via snake-cased tag text. Flag lane: yellow
   // means a human needs to look or unblock - the one exception is Urgent,
   // which deliberately keeps red so it shouts.
   misc: {
-    // Initial status on medical-information review sections ("To review" |
-    // toTag); later statuses are applied client-side by
-    // expandable-sections.js / expanded-state-tracker.js
-    to_review: { colour: 'blue' },
     has_symptoms: { colour: 'yellow' },
     highlight_to_image_readers: { colour: 'yellow' },
     imperfect: { colour: 'yellow' },
@@ -405,10 +457,10 @@ const describeReadingCaseStatus = (status) => {
 }
 
 /**
- * Filter appointments by status category; Remaining includes in-progress and paused appointments
+ * Filter appointments by status category; Remaining includes in-progress, paused and waiting appointments
  *
  * @param {Array} appointments - Appointments to filter
- * @param {string} filter - Category: 'scheduled', 'checked-in', 'in-progress', 'complete', or 'remaining' (scheduled, checked-in, in-progress and paused appointments)
+ * @param {string} filter - Category: 'scheduled', 'checked-in', 'in-progress', 'complete', or 'remaining' (scheduled, checked-in, in-progress, paused and waiting appointments)
  * @returns {Array} Filtered appointments
  */
 const filterAppointmentsByStatus = (appointments, filter) => {
@@ -557,38 +609,9 @@ const getCompletedTime = (appointment) => {
 }
 
 /**
- * The simulated clinic clock starts at the clinic time the seed data was
- * generated for (config.clinics.simulatedTime unless changed in /settings)
- * when the app starts or data is regenerated, and advances in real time, so
- * live durations and seed times agree.
- *
- * @returns {object} dayjs instance for the simulated current time
- */
-const getSimulatedNow = () => {
-  // Required here, as the data store loads after this module
-  const clinicTime =
-    require('../data-store').state.generationInfo?.clinicTime ||
-    config.clinics.simulatedTime
-  const [hours, minutes] = clinicTime.split(':')
-  return dayjs(simulatedClockStartedAt)
-    .hour(parseInt(hours, 10))
-    .minute(parseInt(minutes, 10))
-    .second(0)
-    .millisecond(0)
-    .add(Date.now() - simulatedClockStartedAt, 'millisecond')
-}
-
-/**
- * Reset the simulated clock when seed data is regenerated.
- *
- * @returns {void}
- */
-const resetSimulatedClock = () => {
-  simulatedClockStartedAt = Date.now()
-}
-
-/**
- * Whole minutes from a timestamp to the prototype's simulated clinic clock.
+ * Whole minutes from a timestamp to now. Seeded times are set around the
+ * clinic time the data was generated for, so their elapsed times only read
+ * naturally when that clinic time is close to the real time.
  *
  * @param {string} timestamp - ISO timestamp
  * @returns {number | null} Whole minutes since, or null if no timestamp
@@ -598,14 +621,13 @@ const resetSimulatedClock = () => {
 const getMinutesSince = (timestamp) => {
   if (!timestamp) return null
 
-  return Math.max(0, getSimulatedNow().diff(dayjs(timestamp), 'minute'))
+  return Math.max(0, dayjs().diff(dayjs(timestamp), 'minute'))
 }
 
 /**
- * A real-time anchor for an elapsed time: real now minus the minutes since the
+ * An anchor for an elapsed time: now minus the whole minutes since the
  * timestamp. The clinic page's elapsed-time script counts up from this, so the
- * "N mins ago" ticks over while the page stays open. Anchored to real now (not
- * the simulated clinic time) precisely so it advances.
+ * "N mins ago" ticks over while the page stays open.
  *
  * @param {string} timestamp - ISO timestamp
  * @returns {string | null} ISO timestamp to count up from, or null
@@ -619,7 +641,7 @@ const getElapsedSince = (timestamp) => {
 
 /**
  * How long a checked-in participant has been waiting, in whole minutes
- * against the simulated "now" (see getMinutesSince).
+ * (see getMinutesSince).
  *
  * @param {object} appointment - Appointment object to check
  * @returns {number | null} Whole minutes waited, or null if not checked in
@@ -628,7 +650,7 @@ const getWaitingMinutes = (appointment) =>
   getMinutesSince(getCheckInTime(appointment))
 
 /**
- * A real-time anchor for the waiting figure (see getElapsedSince).
+ * An anchor for the waiting figure (see getElapsedSince).
  *
  * @param {object} appointment - Appointment object to check
  * @returns {string | null} ISO timestamp to count up from, or null
@@ -655,7 +677,10 @@ module.exports = {
   isCompleted,
   isInProgress,
   isPaused,
+  isWaiting,
   isInProgressNotPaused,
+  getAppointmentWorkflowSteps,
+  getAppointmentNextWorkflowStep,
   isFinal,
   isActive,
   isAppointmentWorkflow,
@@ -676,8 +701,6 @@ module.exports = {
   getStatusTime,
   getCompletedTime,
   wasAttended,
-  getSimulatedNow,
-  resetSimulatedClock,
   formatWaitingTime,
   // Export groups and display vocabularies for testing/reference
   STATUS_GROUPS,

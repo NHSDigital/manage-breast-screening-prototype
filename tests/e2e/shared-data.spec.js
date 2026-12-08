@@ -7,9 +7,11 @@
 // parallel against the same server, and sessions outside a room keep their own
 // changes, so they are unaffected.
 
+const dayjs = require('dayjs')
 const { test, expect } = require('./helpers/fixtures')
 const { pinSettings } = require('./helpers/settings')
 const { findTodayAppointment, readCollection } = require('./helpers/seed-data')
+const { formatTimeString } = require('../../app/lib/utils/dates')
 const users = require('../../app/data/users')
 
 const settings = {
@@ -174,6 +176,77 @@ test.describe('Shared data', () => {
     }
   })
 
+  test('an open check-in modal stays open when another browser changes the clinic, and checks in at the real time', async ({
+    browser,
+    page
+  }) => {
+    const { clinic, appointment } = findTodayAppointment({
+      status: 'scheduled',
+      index: 3
+    })
+    const otherAppointment = readCollection(
+      'appointments.json',
+      'appointments'
+    ).find(
+      (candidate) =>
+        candidate.clinicId === clinic.id &&
+        candidate.status === 'scheduled' &&
+        candidate.id !== appointment.id
+    )
+    const row = (id) => page.locator(`tr[data-fragment-id="${id}"]`)
+    const modal = page
+      .locator(`#check-in-modal-${appointment.id}`)
+      .getByRole('dialog', { name: 'Confirm participant identity' })
+
+    await pinSettings(page, {
+      'settings[appointment][confirmIdentityOnCheckIn]': 'true'
+    })
+    const originalMode = await switchToRoomMode(page)
+    const reception = await openBrowser(browser)
+
+    try {
+      const eventStream = page.waitForResponse(
+        (response) =>
+          response.url().includes('/shared-data/events') && response.ok()
+      )
+      await page.goto(`/clinics/${clinic.id}/all?room=research-1`)
+      await eventStream
+      await reception.page.goto(`/clinics/${clinic.id}/all?room=research-1`)
+
+      await row(appointment.id)
+        .getByRole('link', { name: /Check in/ })
+        .click()
+      await expect(modal).toBeVisible()
+
+      await reception.page.goto(
+        `/clinics/${clinic.id}/check-in/${otherAppointment.id}`
+      )
+      await expect(
+        row(otherAppointment.id).getByText('Checked in', { exact: true })
+      ).toBeVisible()
+      await expect(modal).toBeVisible()
+
+      // Either side of a minute boundary
+      const now = dayjs()
+      const times = [now, now.add(1, 'minute')].map((time) =>
+        formatTimeString(time.toISOString())
+      )
+      await modal
+        .getByRole('button', { name: 'Confirm identity and check in' })
+        .click()
+      await expect(modal).toBeHidden()
+      await expect(row(appointment.id)).toContainText(
+        new RegExp(`at (${times.join('|')})`)
+      )
+    } finally {
+      await reception.context.close()
+      await page.request.post('/shared-data/reset')
+      await page.goto(
+        `/settings/shared-data?settings[sharedData][mode]=${originalMode}`
+      )
+    }
+  })
+
   test('an appointment page shows status changes from another browser live, and a banner for other changes', async ({
     browser,
     page
@@ -258,7 +331,7 @@ test.describe('Shared data', () => {
     }
   })
 
-  test('another user can resume a paused appointment and takes it over', async ({
+  test('another user can take over a paused appointment', async ({
     browser,
     page
   }) => {
@@ -296,9 +369,15 @@ test.describe('Shared data', () => {
         form: { _exitAction: 'save' }
       })
 
-      // The second user resumes it, so it opens in the workflow for them, and
-      // the first user sees that they are now running it
-      await otherPage.goto(`${appointmentUrl}/resume`)
+      // The second user takes it over, confirming first, so it opens in the
+      // workflow for them, and the first user sees that they are now running it
+      await otherPage.goto(`${appointmentUrl}/take-over`)
+      await expect(
+        otherPage.getByText(`${userName(firstUser)} paused this appointment`)
+      ).toBeVisible()
+      await otherPage
+        .getByRole('button', { name: 'Take over appointment' })
+        .click()
       await expect(otherPage.locator('.app-workflow-container')).toBeVisible()
       await page.goto(`${appointmentUrl}/appointment`)
       await expect(

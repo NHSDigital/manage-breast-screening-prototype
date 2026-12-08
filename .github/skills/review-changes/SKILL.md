@@ -1,11 +1,11 @@
 ---
 name: review-changes
-description: Review the current change against this prototype's conventions, fix what the review finds, and write review notes for the pull request. Use when a piece of work is finished, before committing or opening a pull request, or when asked to review, check or tidy up a change.
+description: Review the current change against this prototype's conventions, fix what the review finds, and report back to the designer. Use when a piece of work is finished, before committing or opening a pull request, or when asked to review, check or tidy up a change.
 ---
 
 # Review changes
 
-Check the work against this repo's conventions with fresh eyes, fix what is wrong, and leave a clear record for whoever reviews the pull request. The authors are designers whose background is not coding, so do not hand code problems back to them: fix them, and explain in plain language what you did.
+Check the work against this repo's conventions with fresh eyes and fix what is wrong. The authors are designers whose background is not coding, so do not hand code problems back to them: fix them, and explain in plain language what you did.
 
 ## 1. Get ready
 
@@ -27,7 +27,7 @@ A subagent has not seen the reasoning behind the change, which is what makes it 
 - Fix every **must fix** finding and every **should fix** finding that is quick and safe.
 - Fix at the root. If a finding shows the same mistake in several places, fix every place, and search the repo for others.
 - Keep behaviour the same unless the finding is that the behaviour is wrong. Before a larger fix (merging routes, moving logic into a helper, renaming a data key), note what currently works so you can confirm it still does.
-- Do not decide **needs a decision** items yourself. Ask the designer: number each question, explain the choice in plain language, give your recommendation, and act on their answer. If they would rather leave it open, note it in the review notes.
+- Do not decide **needs a decision** items yourself. Ask the designer: number each question, explain the choice in plain language, give your recommendation, and act on their answer. If they would rather leave it open, suggest it as an open question for the pull request's "Notes for reviewers".
 - If a fix would mean redesigning the feature, stop and explain the choice to the designer instead.
 - After renaming anything, search the whole repo for the old name.
 - Fix indentation and formatting in everything the change touched, as section 10 of the checklist describes: Prettier for every new or changed JavaScript and Sass file, by hand for templates.
@@ -46,16 +46,6 @@ Tell the designer, in plain language and briefly:
 - anything left unfixed and why
 - decisions they made, and any left open
 
-Then give them review notes to paste into the pull request description, as a fenced markdown block. The notes are for pull request reviewers, so leave out findings that have been fixed and cover only what remains:
-
-```markdown
-## Review notes
-
-- Reviewed with the review-changes skill. `npm test`: [passing / failing, and what fails / not run, and why]
-- Not fixed: [item and reason, or "nothing"]
-- Decisions: [choices made during the review and why, or "none"]
-- Open questions: [numbered list of anything left for reviewers to weigh in on, or "none"]
-- Data changes: [keys, fields or statuses added or changed, and the other places that use them]
-```
+This report is for the designer, in the chat. Do not write it up for the pull request: the template's checklist already records that the review happened. If something is left that the person reviewing the pull request should weigh in on, such as an open question or a known gap, suggest a line or two for the template's "Notes for reviewers". Leave out fixed findings and test results.
 
 Do not commit unless asked. If this chat has already covered several tasks or become long, suggest starting a new chat for the next piece of work.
