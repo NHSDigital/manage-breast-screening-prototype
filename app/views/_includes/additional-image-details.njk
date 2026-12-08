@@ -68,16 +68,6 @@
     rows: 2
   }) }}
 
-  {% set yesRecallRescheduleDetailsHtml %}
-    {{ textarea({
-      name: namePrefix + "[incompleteMammographyFollowUpAppointmentDetails]",
-      value: mammogramSource.incompleteMammographyFollowUpAppointmentDetails,
-      id: "incompleteMammographyFollowUpAppointmentDetails",
-      label: "Note for scheduling recall appointment",
-      rows: 3
-    }) }}
-  {% endset %}
-
   {{ radios({
     small: true,
     idPrefix: "incompleteMammographyFollowUpAppointment",
@@ -92,10 +82,7 @@
     items: [
       {
         value: "Yes",
-        text: "Yes",
-        conditional: {
-          html: yesRecallRescheduleDetailsHtml
-        }
+        text: "Yes"
       },
       {
         value: "No, record as 'partial mammography'",
