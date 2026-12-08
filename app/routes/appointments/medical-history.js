@@ -15,6 +15,7 @@ const {
 } = require('../../lib/utils/appointment-status')
 const {
   getMissingMedicalHistorySides,
+  getMissingOtherDetailsField,
   medicalHistoryFormToItem,
   medicalHistoryItemToForm
 } = require('../../lib/utils/sided-medical-history')
@@ -40,7 +41,7 @@ const {
   getBilateralMastectomySuccessMessage
 } = require('../../lib/utils/mastectomy')
 
-// Editing mastectomy or lumpectomy skips the reason question, which is asked first when adding
+// Editing mastectomy or lumpectomy skips the breast cancer question, which is asked first when adding
 const getFormPage = (dataKey, type) =>
   dataKey === 'mastectomyLumpectomy' ? `${type}-details` : type
 
@@ -107,22 +108,22 @@ module.exports = (router) => {
     }
   )
 
-  // Mastectomy or lumpectomy: breast cancer has its own form, any other reason
-  // goes on to the procedure questions
+  // Mastectomy or lumpectomy: breast cancer has its own form, otherwise go on
+  // to the mastectomy or lumpectomy questions
   router.post(
-    '/clinics/:clinicId/appointments/:appointmentId/medical-information/medical-history/mastectomy-lumpectomy-reason-answer',
+    '/clinics/:clinicId/appointments/:appointmentId/medical-information/medical-history/mastectomy-lumpectomy-breast-cancer-answer',
     (req, res) => {
       const { clinicId, appointmentId } = req.params
-      const reason =
+      const medicalHistoryTemp =
         req.session.data.appointment?.medicalHistoryTemp
-          ?.mastectomyLumpectomySurgeryReason
+      const surgeryForBreastCancer = medicalHistoryTemp?.surgeryForBreastCancer
       const historyUrl = `/clinics/${clinicId}/appointments/${appointmentId}/medical-information/medical-history`
 
-      if (!reason) {
+      if (!surgeryForBreastCancer) {
         req.flash('error', {
-          text: 'Select why this surgery was done',
-          name: 'appointment[medicalHistoryTemp][mastectomyLumpectomySurgeryReason]',
-          href: '#mastectomyLumpectomySurgeryReason'
+          text: 'Select whether this surgery was for breast cancer',
+          name: 'appointment[medicalHistoryTemp][surgeryForBreastCancer]',
+          href: '#surgeryForBreastCancer'
         })
         return res.redirect(
           urlWithReferrer(
@@ -133,8 +134,11 @@ module.exports = (router) => {
         )
       }
 
+      // Only used for branching, so it is not saved on the item
+      delete medicalHistoryTemp.surgeryForBreastCancer
+
       const nextPage =
-        reason === 'Breast cancer'
+        surgeryForBreastCancer === 'Yes'
           ? 'breast-cancer/add'
           : 'mastectomy-lumpectomy-details'
 
@@ -174,15 +178,37 @@ module.exports = (router) => {
       if (data.appointment?.medicalHistoryTemp) {
         const formTemp = data.appointment.medicalHistoryTemp
 
-        const missingSides = getMissingMedicalHistorySides(formTemp, dataKey)
-        if (missingSides.length) {
-          missingSides.forEach(({ sideField, text }) =>
-            req.flash('error', {
-              text,
-              name: `appointment[medicalHistoryTemp][${sideField}]`,
-              href: `#${sideField}`
+        const errors = getMissingMedicalHistorySides(formTemp, dataKey).map(
+          ({ sideField, text }) => ({
+            text,
+            name: `appointment[medicalHistoryTemp][${sideField}]`,
+            href: `#${sideField}`
+          })
+        )
+
+        if (dataKey === 'mastectomyLumpectomy') {
+          if (!formTemp.procedures?.length) {
+            errors.unshift({
+              text: 'Select which procedures they have had',
+              name: 'appointment[medicalHistoryTemp][procedures]',
+              href: '#procedures'
             })
+          }
+          const missingDetailsField = getMissingOtherDetailsField(
+            formTemp,
+            dataKey
           )
+          if (missingDetailsField) {
+            errors.push({
+              text: 'Enter details of the other procedure',
+              name: `appointment[medicalHistoryTemp][${missingDetailsField}]`,
+              href: '#other-procedure-details'
+            })
+          }
+        }
+
+        if (errors.length) {
+          errors.forEach((error) => req.flash('error', error))
           return res.redirect(
             urlWithReferrer(
               `${historyUrl}/${getFormPage(dataKey, type)}`,

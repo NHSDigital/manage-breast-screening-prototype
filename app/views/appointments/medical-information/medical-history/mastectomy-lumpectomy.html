@@ -4,56 +4,33 @@
 
 {% set pageHeading = "Add details of mastectomy or lumpectomy" %}
 {% set medicalHistoryType = "mastectomyLumpectomy" %}
-{% set customFormAction = "./mastectomy-lumpectomy-reason-answer" | urlWithReferrer(referrerChain, query.scrollTo) %}
+{% set customFormAction = "./mastectomy-lumpectomy-breast-cancer-answer" | urlWithReferrer(referrerChain, query.scrollTo) %}
 {% set submitButtonText = "Continue" %}
 {% set hideDeleteLink = true %}
 
 {% block formContent %}
 
-  {% set otherReasonDetailsHtml %}
-    {{ input({
-      name: "appointment[medicalHistoryTemp][mastectomyLumpectomySurgeryReasonDetails]",
-      value: appointment.medicalHistoryTemp.mastectomyLumpectomySurgeryReasonDetails,
-      label: "Provide details"
-    }) }}
-  {% endset %}
-
-  {# Breast cancer has its own form, so an existing item cannot be changed to it #}
-  {% set breastCancerItems = [] if appointment.medicalHistoryTemp.id else [
-    {
-      value: "Breast cancer",
-      text: "Breast cancer"
-    }
-  ] %}
-
   {{ radios({
     small: true,
-    name: "appointment[medicalHistoryTemp][mastectomyLumpectomySurgeryReason]",
-    value: appointment.medicalHistoryTemp.mastectomyLumpectomySurgeryReason,
-    idPrefix: "mastectomyLumpectomySurgeryReason",
+    name: "appointment[medicalHistoryTemp][surgeryForBreastCancer]",
+    value: appointment.medicalHistoryTemp.surgeryForBreastCancer,
+    idPrefix: "surgeryForBreastCancer",
     fieldset: {
       legend: {
-        text: "Why was this surgery done?",
+        text: "Was this surgery for breast cancer?",
         size: "m"
       }
     },
-    items: breastCancerItems.concat([
+    items: [
       {
-        value: "Risk reduction",
-        text: "Risk reduction"
+        value: "Yes",
+        text: "Yes"
       },
       {
-        value: "Gender affirmation",
-        text: "Gender affirmation (top surgery)"
-      },
-      {
-        value: "Other reason",
-        text: "Other reason",
-        conditional: {
-          html: otherReasonDetailsHtml
-        }
+        value: "No",
+        text: "No"
       }
-    ])
-  }) | populateErrors }}
+    ]
+  } | populateErrors) }}
 
 {% endblock formContent %}
