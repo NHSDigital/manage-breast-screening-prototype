@@ -1,17 +1,9 @@
 {# app/views/appointments/exit-appointment/images-completed.html #}
 
-<p>After taking one or more images, appointments can only be paused or handed over, not stopped. Return to the imaging step and complete the appointment if you are not taking any more images of this participant today.</p>
-
-{{ radios({
-  small: true,
-  name: "_pauseAction",
-  fieldset: {
-    legend: {
-      text: "What do you want to do with this appointment?",
-      size: "m"
-    }
-  },
-  items: [
+{% if data.settings.appointment.handOver == "true" %}
+  {% set pauseIntro = "After taking one or more images, appointments can only be paused or handed over, not stopped." %}
+  {% set pauseLegend = "What do you want to do with this appointment?" %}
+  {% set pauseItems = [
     {
       value: "yes",
       text: "Pause and save changes"
@@ -24,7 +16,34 @@
       value: "no",
       text: "Return to appointment"
     }
-  ]
+  ] %}
+{% else %}
+  {% set pauseIntro = "After taking one or more images, appointments can only be paused, not stopped." %}
+  {% set pauseLegend = "Do you want to pause this appointment?" %}
+  {% set pauseItems = [
+    {
+      value: "yes",
+      text: "Yes, pause and save changes"
+    },
+    {
+      value: "no",
+      text: "No, return to appointment"
+    }
+  ] %}
+{% endif %}
+
+<p>{{ pauseIntro }} Return to the imaging step and complete the appointment if you are not taking any more images of this participant today.</p>
+
+{{ radios({
+  small: true,
+  name: "_pauseAction",
+  fieldset: {
+    legend: {
+      text: pauseLegend,
+      size: "m"
+    }
+  },
+  items: pauseItems
 }) }}
 
 <div class="nhsuk-button-group">

@@ -9,8 +9,8 @@
   the workflow is blocked until someone with implant imaging training is
   chosen.
 
-  Set continueButtonText before including. A second button authorises and
-  hands the appointment over for imaging.
+  Set continueButtonText before including. When the hand over setting is on,
+  a second button authorises and hands the appointment over for imaging.
 #}
 
 {% set imagesTakenByChangeHref = (appointmentUrl + "/change-images-taken-by") | urlWithReferrer(referrerChain | appendReferrer(currentUrl)) %}
@@ -54,13 +54,15 @@
       text: continueButtonText,
       classes: "js-complete-all-sections"
     }) }}
-    {{ button({
-      text: handOverButtonText,
-      name: "_handOver",
-      value: "yes",
-      variant: "secondary",
-      classes: "js-complete-all-sections"
-    }) }}
+    {% if data.settings.appointment.handOver == "true" %}
+      {{ button({
+        text: handOverButtonText,
+        name: "_handOver",
+        value: "yes",
+        variant: "secondary",
+        classes: "js-complete-all-sections"
+      }) }}
+    {% endif %}
   </div>
   <p>Taking images: <span class="nhsuk-u-font-weight-bold">{{ imagesTakenByName }}</span> ({{ link({ text: "change", href: imagesTakenByChangeHref } | openInModal) | trim | safe }})</p>
 

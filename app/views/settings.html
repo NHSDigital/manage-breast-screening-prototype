@@ -188,6 +188,9 @@
     {# Participant added to worklist — toggles success/fail state shown in appointment header #}
     {{ settingToggle("Participant added to worklist", "settings[appointment][addedToWorklist]", [{value: "true", label: "Successful"}, {value: "false", label: "Not successful"}], data.settings.appointment.addedToWorklist, "true") }}
 
+    {# Hand over to another mammographer #}
+    {{ settingToggle("Hand over appointments", "settings[appointment][handOver]", [{value: "true", label: "Shown"}, {value: "false", label: "Hidden"}], data.settings.appointment.handOver, "false") }}
+
     <h2>Image reading</h2>
     {# Mammogram images - real images need a local pack, see docs/mammogram-images.md #}
     {% if hasImageSets("real") %}

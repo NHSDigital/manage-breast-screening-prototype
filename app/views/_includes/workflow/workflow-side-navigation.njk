@@ -85,7 +85,7 @@
 
   <div class="nhsuk-u-margin-top-7">
     <hr class="nhsuk-section-break nhsuk-section-break--visible nhsuk-u-margin-top-0 nhsuk-u-margin-bottom-3">
-    {% if appointment | canHandOverAppointment(currentUser.id) %}
+    {% if data.settings.appointment.handOver == "true" and (appointment | canHandOverAppointment(currentUser.id)) %}
       <p class="nhsuk-u-margin-bottom-3 nhsuk-body-s">
         {{ link({
           text: "Hand over appointment",

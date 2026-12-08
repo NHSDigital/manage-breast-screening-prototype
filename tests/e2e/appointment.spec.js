@@ -906,6 +906,11 @@ test.describe('Screening appointment', () => {
 })
 
 test.describe('Handing over an appointment', () => {
+  const handOverSettings = {
+    ...appointmentSettings,
+    'settings[appointment][handOver]': 'true'
+  }
+
   // Another mammographer who can image any participant, so implants never
   // block the second half of the appointment
   const findOtherMammographer = () => {
@@ -923,6 +928,34 @@ test.describe('Handing over an appointment', () => {
     return mammographer
   }
 
+  test('hand over is hidden unless the setting is on', async ({ page }) => {
+    const { clinic, appointment } = findTodayAppointment({ index: 9 })
+    const appointmentUrl = `/clinics/${clinic.id}/appointments/${appointment.id}`
+
+    await pinSettings(page, {
+      ...appointmentSettings,
+      'settings[appointment][handOver]': 'false'
+    })
+    await page.goto(`${appointmentUrl}/start`)
+    await page.getByRole('button', { name: 'Confirm identity' }).first().click()
+    await expect(
+      page.getByRole('heading', { name: 'Review medical information' })
+    ).toBeVisible()
+
+    await expect(page.getByRole('button', { name: /hand over/i })).toHaveCount(
+      0
+    )
+    await expect(
+      page.getByRole('link', { name: 'Hand over appointment' })
+    ).toHaveCount(0)
+
+    await page.goto(`${appointmentUrl}/exit-appointment`)
+    await expect(
+      page.getByRole('radio', { name: 'Yes, pause and save changes' })
+    ).toBeVisible()
+    await expect(page.getByRole('radio', { name: /hand over/i })).toHaveCount(0)
+  })
+
   test('one mammographer authorises and hands over, another picks up and takes the images', async ({
     page
   }) => {
@@ -932,7 +965,7 @@ test.describe('Handing over an appointment', () => {
     const imager = findOtherMammographer()
     const appointmentUrl = `/clinics/${clinic.id}/appointments/${appointment.id}`
 
-    await pinSettings(page, appointmentSettings)
+    await pinSettings(page, handOverSettings)
     await page.goto(`${appointmentUrl}/start`)
     await page.getByRole('button', { name: 'Confirm identity' }).first().click()
     await expect(
@@ -988,7 +1021,7 @@ test.describe('Handing over an appointment', () => {
     const otherMammographer = findOtherMammographer()
     const appointmentUrl = `/clinics/${clinic.id}/appointments/${appointment.id}`
 
-    await pinSettings(page, appointmentSettings)
+    await pinSettings(page, handOverSettings)
     await page.goto(`${appointmentUrl}/start`)
     await expect(
       page.getByRole('heading', { name: 'Confirm identity' })
@@ -1029,7 +1062,7 @@ test.describe('Handing over an appointment', () => {
         })
         .locator('.app-details__status')
 
-    await pinSettings(page, appointmentSettings)
+    await pinSettings(page, handOverSettings)
     await page.goto(`${appointmentUrl}/start`)
     await page.getByRole('button', { name: 'Confirm identity' }).first().click()
     await expect(
@@ -1063,6 +1096,9 @@ test.describe('Handing over an appointment', () => {
       'Review at imaging'
     )
 
+    await expect(
+      page.getByRole('link', { name: 'Hand over appointment' })
+    ).toBeVisible()
     await page.goto(`${appointmentUrl}/hand-over`)
     await page.getByRole('button', { name: 'Hand over appointment' }).click()
 

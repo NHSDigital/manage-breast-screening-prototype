@@ -241,7 +241,10 @@ appointment.activityLog: [      // history; only grows
   workflow step it hasn't completed (`getAppointmentNextWorkflowStep`).
   Another mammographer can also take over an appointment someone else is
   running; changes the previous owner hasn't saved are lost.
-  `getLastHandOver` gives who handed it over and when.
+  `getLastHandOver` gives who handed it over and when. The ways to hand
+  over only show when `settings.appointment.handOver` is `'true'` (off by
+  default, turned on from `/settings`). It only hides them: the hand over
+  routes still work with it off.
 - **Ended by.** Whoever gives the appointment a final status (complete,
   partially screened, attended not screened, did not attend, cancelled or
   rescheduled), whether or not it was started. So it is also who cancelled

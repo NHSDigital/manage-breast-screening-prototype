@@ -103,6 +103,8 @@ const defaultSettings = {
     showParticipantSection: 'true',
     useCondensedReviewSummaries: 'true',
     addedToWorklist: 'true',
+    // Hidden by default so research participants do not see hand over yet
+    handOver: 'false',
     imageStreaming: {
       enabled: 'true',
       intervalMs: '3000'
