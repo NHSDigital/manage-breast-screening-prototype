@@ -497,6 +497,9 @@ class AppModal {
   // whatever ends up at the bottom of the content doesn't double up with the
   // modal's own padding. If a button is at the bottom, add 4px back for its
   // drop shadow ($nhsuk-button-shadow-size) which extends beyond the element.
+  // A button group stops the walk: its items share rows, so zeroing only the
+  // last one leaves the others' margins in place. The group instead gets a
+  // class that cancels its gap, leaving room for the button shadow.
   trimBottomSpacing() {
     const contentEl = this.dialog.querySelector('.app-modal__content')
     if (!contentEl) return
@@ -514,12 +517,16 @@ class AppModal {
       if (!visibleChildren.length) break
 
       const last = visibleChildren[visibleChildren.length - 1]
+
+      if (last.matches('.nhsuk-button-group')) {
+        last.style.marginBottom = ''
+        last.classList.add('app-modal__end-button-group')
+        break
+      }
+
       last.style.marginBottom = '0'
 
-      if (
-        last.matches('.nhsuk-button') ||
-        last.querySelector('.nhsuk-button')
-      ) {
+      if (last.matches('.nhsuk-button')) {
         hasButton = true
       }
 
