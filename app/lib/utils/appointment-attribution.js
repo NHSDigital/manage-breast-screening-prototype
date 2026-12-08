@@ -15,7 +15,7 @@
 // working copy too, so the page agrees.
 
 const { getAppointment, updateAppointmentData } = require('./appointment-data')
-const { getSimulatedNow, isFinal, isInProgress } = require('./status')
+const { isFinal, isInProgress } = require('./status')
 const {
   OWNERSHIP_ENTRY_TYPES,
   getEntriesSinceStart
@@ -24,7 +24,7 @@ const {
 const buildEntry = (type, userId, details = {}) => ({
   type,
   userId: userId || null,
-  timestamp: getSimulatedNow().toISOString(),
+  timestamp: new Date().toISOString(),
   details
 })
 
@@ -94,7 +94,7 @@ const getStatusChangeAttributionUpdates = (appointment, newStatus, userId) => {
     updatedAttribution = {
       ...attribution,
       ownerId: null,
-      endedAt: getSimulatedNow().toISOString(),
+      endedAt: new Date().toISOString(),
       endedBy: userId || null
     }
     entries.push(buildEntry('ended', userId, { status: newStatus }))
@@ -134,7 +134,7 @@ const recordAppointmentStarted = (data, appointmentId) => {
   return recordAttribution(data, appointmentId, {
     replaceAttribution: true,
     attribution: {
-      startedAt: getSimulatedNow().toISOString(),
+      startedAt: new Date().toISOString(),
       startedBy: userId,
       ownerId: userId
     },
@@ -281,7 +281,7 @@ const recordImagingAuthorised = (data, appointmentId) => {
   return recordAttribution(data, appointmentId, {
     attribution: {
       authorisedBy: userId,
-      authorisedAt: getSimulatedNow().toISOString()
+      authorisedAt: new Date().toISOString()
     },
     entries: [buildEntry('imaging_authorised', userId)]
   })

@@ -1326,7 +1326,6 @@ const generateSeededData = async (options = {}) => {
   writeData('generation-info.json', {
     generatedAt,
     seed,
-    // The simulated clock starts from this (see getSimulatedNow)
     clinicTime,
     options: generationOptions,
     seedDataProfile: selectedSeedDataProfile.key,

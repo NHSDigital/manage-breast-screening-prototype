@@ -7,9 +7,11 @@
 // parallel against the same server, and sessions outside a room keep their own
 // changes, so they are unaffected.
 
+const dayjs = require('dayjs')
 const { test, expect } = require('./helpers/fixtures')
 const { pinSettings } = require('./helpers/settings')
 const { findTodayAppointment, readCollection } = require('./helpers/seed-data')
+const { formatTimeString } = require('../../app/lib/utils/dates')
 const users = require('../../app/data/users')
 
 const settings = {
@@ -168,6 +170,77 @@ test.describe('Shared data', () => {
       await mammographyRoom.context.close()
       await otherRoom.context.close()
       await notInRoom.context.close()
+      await page.goto(
+        `/settings/shared-data?settings[sharedData][mode]=${originalMode}`
+      )
+    }
+  })
+
+  test('an open check-in modal stays open when another browser changes the clinic, and checks in at the real time', async ({
+    browser,
+    page
+  }) => {
+    const { clinic, appointment } = findTodayAppointment({
+      status: 'scheduled',
+      index: 3
+    })
+    const otherAppointment = readCollection(
+      'appointments.json',
+      'appointments'
+    ).find(
+      (candidate) =>
+        candidate.clinicId === clinic.id &&
+        candidate.status === 'scheduled' &&
+        candidate.id !== appointment.id
+    )
+    const row = (id) => page.locator(`tr[data-fragment-id="${id}"]`)
+    const modal = page
+      .locator(`#check-in-modal-${appointment.id}`)
+      .getByRole('dialog', { name: 'Confirm participant identity' })
+
+    await pinSettings(page, {
+      'settings[appointment][confirmIdentityOnCheckIn]': 'true'
+    })
+    const originalMode = await switchToRoomMode(page)
+    const reception = await openBrowser(browser)
+
+    try {
+      const eventStream = page.waitForResponse(
+        (response) =>
+          response.url().includes('/shared-data/events') && response.ok()
+      )
+      await page.goto(`/clinics/${clinic.id}/all?room=research-1`)
+      await eventStream
+      await reception.page.goto(`/clinics/${clinic.id}/all?room=research-1`)
+
+      await row(appointment.id)
+        .getByRole('link', { name: /Check in/ })
+        .click()
+      await expect(modal).toBeVisible()
+
+      await reception.page.goto(
+        `/clinics/${clinic.id}/check-in/${otherAppointment.id}`
+      )
+      await expect(
+        row(otherAppointment.id).getByText('Checked in', { exact: true })
+      ).toBeVisible()
+      await expect(modal).toBeVisible()
+
+      // Either side of a minute boundary
+      const now = dayjs()
+      const times = [now, now.add(1, 'minute')].map((time) =>
+        formatTimeString(time.toISOString())
+      )
+      await modal
+        .getByRole('button', { name: 'Confirm identity and check in' })
+        .click()
+      await expect(modal).toBeHidden()
+      await expect(row(appointment.id)).toContainText(
+        new RegExp(`at (${times.join('|')})`)
+      )
+    } finally {
+      await reception.context.close()
+      await page.request.post('/shared-data/reset')
       await page.goto(
         `/settings/shared-data?settings[sharedData][mode]=${originalMode}`
       )
