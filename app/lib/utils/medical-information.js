@@ -711,9 +711,6 @@ const recordMedicalInformationReviews = (data, sectionIds) => {
     return
   }
 
-  // Required here, as status.js requires this module through roles-and-permissions
-  const { getSimulatedNow } = require('./status')
-
   appointment.medicalInformationReview ||= {}
   sectionIds
     .filter((sectionId) =>
@@ -723,7 +720,7 @@ const recordMedicalInformationReviews = (data, sectionIds) => {
     .forEach((sectionId) => {
       appointment.medicalInformationReview[sectionId] = {
         reviewedBy: data.currentUser?.id,
-        reviewedAt: getSimulatedNow().toISOString()
+        reviewedAt: new Date().toISOString()
       }
     })
 }
