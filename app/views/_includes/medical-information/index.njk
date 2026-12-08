@@ -62,7 +62,10 @@
       contentsSummary: mammogramHistoryContentsSummary,
       subtitle: "The last confirmed mammogram and any added manually since then",
       html: mammogramHistoryHtml,
-      status: "To review",
+      status: appointment | getMedicalInformationReviewStatus(sectionId),
+      statusOptions: {
+        vocabulary: "medicalInformationReview"
+      },
       open: true
     }) }}
 {% endswitch %}
@@ -123,7 +126,10 @@
       contentsSummary: contentsSummary,
       subtitle: subHeading,
       html: medicalHistoryHtml,
-      status: "To review"
+      status: appointment | getMedicalInformationReviewStatus("medical-history"),
+      statusOptions: {
+        vocabulary: "medicalInformationReview"
+      }
     }) }}
 {% endswitch %}
 
@@ -166,7 +172,10 @@
       subtitle: subHeading,
       contentsSummary: symptomsContentsSummaryText,
       html: symptomsCardContent,
-      status: "To review"
+      status: appointment | getMedicalInformationReviewStatus(sectionId),
+      statusOptions: {
+        vocabulary: "medicalInformationReview"
+      }
     }) }}
 {% endswitch %}
 
@@ -214,7 +223,10 @@
       subtitle: subHeading,
       html: breastFeaturesHtml,
       contentsSummary: breastFeaturesContentsSummaryText,
-      status: "To review"
+      status: appointment | getMedicalInformationReviewStatus(sectionId),
+      statusOptions: {
+        vocabulary: "medicalInformationReview"
+      }
     }) }}
 {% endswitch %}
 
@@ -249,7 +261,10 @@
       summaryText: "HRT, pregnancy and breastfeeding",
       contentsSummary: hrtPregnancyAndBreastfeedingContentsSummary,
       html: hrtPregnancyAndBreastfeedingHtml,
-      status: "To review"
+      status: appointment | getMedicalInformationReviewStatus(hrtPregnancyAndBreastfeedingSectionId),
+      statusOptions: {
+        vocabulary: "medicalInformationReview"
+      }
     }) }}
 {% endswitch %}
 
@@ -285,6 +300,9 @@
       summaryText: "Other medical information",
       contentsSummary: otherMedicalInfoContentsSummary,
       html: otherMedicalInformationHtml,
-      status: "To review"
+      status: appointment | getMedicalInformationReviewStatus(otherMedicalInfoSectionId),
+      statusOptions: {
+        vocabulary: "medicalInformationReview"
+      }
     }) }}
 {% endswitch %}

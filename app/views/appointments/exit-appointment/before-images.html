@@ -1,5 +1,29 @@
 {# app/views/appointments/exit-appointment/before-images.html #}
 
+{% set exitItems = [
+  {
+    value: "save",
+    text: "Yes, pause and save changes"
+  }
+] %}
+
+{% if data.settings.appointment.handOver == "true" %}
+  {% set exitItems = exitItems | push({
+    value: "hand-over",
+    text: "Yes, hand over to another mammographer"
+  }) %}
+{% endif %}
+
+{% set exitItems = exitItems | push({
+  value: "cannot-proceed",
+  text: "No, appointment cannot proceed"
+}) | push({
+  divider: "or"
+}) | push({
+  value: "discard",
+  text: "Discard changes and revert status to 'Checked in'"
+}) %}
+
 {{ radios({
   small: true,
   name: "_exitAction",
@@ -9,23 +33,7 @@
       size: "m"
     }
   },
-  items: [
-    {
-      value: "save",
-      text: "Yes, pause and save changes"
-    },
-    {
-      value: "cannot-proceed",
-      text: "No, appointment cannot proceed"
-    },
-    {
-      divider: "or"
-    },
-    {
-      value: "discard",
-      text: "Discard changes and revert status to 'Checked in'"
-    }
-  ]
+  items: exitItems
 }) }}
 
 <div class="nhsuk-button-group">

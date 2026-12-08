@@ -27,7 +27,7 @@ const STATUS_GROUPS = {
     'attended_not_screened',
     'cancelled'
   ],
-  active: ['scheduled', 'checked_in', 'in_progress', 'paused'],
+  active: ['scheduled', 'checked_in', 'in_progress', 'paused', 'waiting'],
   eligible_for_reading: ['complete', 'partially_screened']
 }
 
@@ -80,15 +80,16 @@ const isCompleted = (input) => {
 }
 
 /**
- * Check if a status represents an in-progress appointment (includes paused)
+ * Check if a status represents an in-progress appointment (includes paused
+ * and waiting)
  *
  * @param {string | object} input - Status string or appointment object
- * @returns {boolean} Whether the status is in progress or paused
+ * @returns {boolean} Whether the status is in progress, paused or waiting
  */
 const isInProgress = (input) => {
   const status = getStatus(input)
   if (!status) return false
-  return status === 'in_progress' || status === 'paused'
+  return ['in_progress', 'paused', 'waiting'].includes(status)
 }
 
 /**
@@ -104,10 +105,24 @@ const isPaused = (input) => {
 }
 
 /**
- * Check if a status represents an in-progress appointment that is not paused
+ * Check if a status represents an appointment handed over and waiting for
+ * the next mammographer to pick it up. Nobody owns it while it waits.
  *
  * @param {string | object} input - Status string or appointment object
- * @returns {boolean} Whether the status is in progress but not paused
+ * @returns {boolean} Whether the status is waiting
+ */
+const isWaiting = (input) => {
+  const status = getStatus(input)
+  if (!status) return false
+  return status === 'waiting'
+}
+
+/**
+ * Check if a status represents an in-progress appointment that is not paused
+ * or waiting
+ *
+ * @param {string | object} input - Status string or appointment object
+ * @returns {boolean} Whether the status is in progress but not paused or waiting
  */
 const isInProgressNotPaused = (input) => {
   const status = getStatus(input)
@@ -171,6 +186,40 @@ const isAppointmentWorkflow = function (appointment, currentUser) {
   return appointmentInProgressNotPaused && ownerId === currentUserId
 }
 
+const APPOINTMENT_WORKFLOW_STEPS = [
+  { id: 'confirm-identity', label: 'Confirm identity' },
+  { id: 'review-medical-information', label: 'Review medical information' },
+  { id: 'take-images', label: 'Take mammogram images' },
+  { id: 'check-information', label: 'Check information' }
+]
+
+/**
+ * Get the steps of the appointment workflow, in order
+ *
+ * @returns {Array<object>} Steps, each with an id (its page) and a label
+ * @example
+ * {% for step in getAppointmentWorkflowSteps() %}
+ */
+const getAppointmentWorkflowSteps = () => APPOINTMENT_WORKFLOW_STEPS
+
+/**
+ * Get the first workflow step an appointment hasn't completed, which is
+ * where whoever picks it up carries on
+ *
+ * @param {object} appointment - Appointment object
+ * @returns {object} Step with an id and a label; the last step if all are complete
+ * @example
+ * Next step: {{ (appointment | getAppointmentNextWorkflowStep).label | lower }}
+ */
+const getAppointmentNextWorkflowStep = (appointment) => {
+  const workflowStatus = appointment?.workflowStatus || {}
+  return (
+    APPOINTMENT_WORKFLOW_STEPS.find(
+      (step) => workflowStatus[step.id] !== 'completed'
+    ) || APPOINTMENT_WORKFLOW_STEPS.at(-1)
+  )
+}
+
 /**
  * Check if a status indicates reading is eligible
  *
@@ -203,6 +252,7 @@ const STATUS_TAGS = {
     checked_in: { label: 'Checked in', colour: '' }, // no colour will get solid dark blue
     in_progress: { label: 'In progress', colour: 'aqua-green' },
     paused: { label: 'Paused', colour: 'orange' },
+    waiting: { label: 'Waiting', colour: 'purple' },
     complete: { label: 'Screened', colour: 'green' },
     partially_screened: { label: 'Partially screened', colour: 'orange' },
     did_not_attend: { label: 'Did not attend', colour: 'red' },
@@ -266,14 +316,18 @@ const STATUS_TAGS = {
     not_available: { label: 'Not available', colour: 'grey' },
     not_needed: { label: 'Not needed', colour: 'grey' }
   },
+  // Each section on the review medical information page
+  // (getMedicalInformationReviewStatus). expandable-sections.js changes the
+  // tag in place when a section is reviewed, using the same words and colours
+  medicalInformationReview: {
+    to_review: { label: 'To review', colour: 'blue' },
+    reviewed: { label: 'Reviewed', colour: 'green' },
+    review_at_imaging: { label: 'Review at imaging', colour: 'green' }
+  },
   // Ad-hoc case tags, reached via snake-cased tag text. Flag lane: yellow
   // means a human needs to look or unblock - the one exception is Urgent,
   // which deliberately keeps red so it shouts.
   misc: {
-    // Initial status on medical-information review sections ("To review" |
-    // toTag); later statuses are applied client-side by
-    // expandable-sections.js / expanded-state-tracker.js
-    to_review: { colour: 'blue' },
     has_symptoms: { colour: 'yellow' },
     highlight_to_image_readers: { colour: 'yellow' },
     imperfect: { colour: 'yellow' },
@@ -403,10 +457,10 @@ const describeReadingCaseStatus = (status) => {
 }
 
 /**
- * Filter appointments by status category; Remaining includes in-progress and paused appointments
+ * Filter appointments by status category; Remaining includes in-progress, paused and waiting appointments
  *
  * @param {Array} appointments - Appointments to filter
- * @param {string} filter - Category: 'scheduled', 'checked-in', 'in-progress', 'complete', or 'remaining' (scheduled, checked-in, in-progress and paused appointments)
+ * @param {string} filter - Category: 'scheduled', 'checked-in', 'in-progress', 'complete', or 'remaining' (scheduled, checked-in, in-progress, paused and waiting appointments)
  * @returns {Array} Filtered appointments
  */
 const filterAppointmentsByStatus = (appointments, filter) => {
@@ -623,7 +677,10 @@ module.exports = {
   isCompleted,
   isInProgress,
   isPaused,
+  isWaiting,
   isInProgressNotPaused,
+  getAppointmentWorkflowSteps,
+  getAppointmentNextWorkflowStep,
   isFinal,
   isActive,
   isAppointmentWorkflow,
