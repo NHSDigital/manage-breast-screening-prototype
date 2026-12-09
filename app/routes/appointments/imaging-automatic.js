@@ -28,6 +28,7 @@ const {
   getExpectedViews,
   getImplantDisplacedViews
 } = require('../../lib/utils/expected-views')
+const { getClinic } = require('../../lib/utils/clinics')
 const {
   ensureSeedProfilesState,
   getSeedDataProfileFromState
@@ -131,7 +132,8 @@ module.exports = (router) => {
 
         data.appointment.mammogramData = mammogramData
         // Images have arrived, so imaging has started
-        recordImagingStarted(data, appointmentId)
+        const clinic = getClinic(data, clinicId)
+        recordImagingStarted(data, appointmentId, clinic?.defaultImagesTaker)
         res.locals.appointment = data.appointment
       }
 

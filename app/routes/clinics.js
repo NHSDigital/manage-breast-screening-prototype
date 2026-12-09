@@ -33,6 +33,7 @@ const {
   updateAppointmentData
 } = require('../lib/utils/appointment-data')
 const { pluralise } = require('../lib/utils/strings')
+const { isClinician } = require('../lib/utils/roles-and-permissions')
 const { OTHER_REASON } = require('../lib/utils/mastectomy')
 
 /**
@@ -573,9 +574,12 @@ module.exports = (router) => {
       return res.status(404).render('page-not-found')
     }
 
+    const clinicians = data.users.filter((user) => isClinician(user))
+
     res.render('clinics/change-clinic-images-taken-by', {
       clinic,
-      clinicId
+      clinicId,
+      clinicians
     })
   })
 
@@ -595,12 +599,21 @@ module.exports = (router) => {
       const otherName =
         req.session.data.clinicImagesTakenByTemp?.otherName || ''
 
-      // Validation: if "Other" is selected, otherName must not be empty
-      if (userId === 'other' && !otherName.trim()) {
-        req.flash('error', {
+      const errors = []
+      if (!userId) {
+        errors.push({
+          text: 'Select who is taking images',
+          name: 'clinicImagesTakenByTemp[userId]'
+        })
+      } else if (userId === 'other' && !otherName.trim()) {
+        errors.push({
           text: 'Enter the name of the person taking images',
           name: 'clinicImagesTakenByTemp[otherName]'
         })
+      }
+
+      if (errors.length) {
+        errors.forEach((error) => req.flash('error', error))
         return res.redirect(`/clinics/${clinicId}/change-clinic-images-taken-by`)
       }
 

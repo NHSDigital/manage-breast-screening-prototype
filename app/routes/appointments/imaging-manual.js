@@ -10,6 +10,7 @@ const { getExpectedViews } = require('../../lib/utils/expected-views')
 const {
   recordImagingStarted
 } = require('../../lib/utils/appointment-attribution')
+const { getClinic } = require('../../lib/utils/clinics')
 
 module.exports = (router) => {
   // Initialize or edit manual imaging - clears temp or prepopulates from existing data
@@ -470,7 +471,8 @@ module.exports = (router) => {
           data.appointment.mammogramDataTemp
         )
         data.appointment.mammogramData = mammogramData
-        recordImagingStarted(data, appointmentId)
+        const clinic = getClinic(data, clinicId)
+        recordImagingStarted(data, appointmentId, clinic?.defaultImagesTaker)
 
         // Clear temp data
         delete data.appointment.mammogramDataTemp
@@ -545,7 +547,8 @@ module.exports = (router) => {
       }
 
       // Recording the images, even before any repeats, starts imaging
-      recordImagingStarted(data, appointmentId)
+      const clinic2 = getClinic(data, clinicId)
+      recordImagingStarted(data, appointmentId, clinic2?.defaultImagesTaker)
 
       // Check if we need to ask about repeats
       const needsRepeats = viewTypes.some((viewType) =>
@@ -641,7 +644,8 @@ module.exports = (router) => {
         // Convert form data (including repeat information) to final format and save
         data.appointment.mammogramData =
           convertManualDataToMammogramFormat(formData)
-        recordImagingStarted(data, appointmentId)
+        const clinic3 = getClinic(data, clinicId)
+        recordImagingStarted(data, appointmentId, clinic3?.defaultImagesTaker)
 
         // Clear temp data
         delete data.appointment.mammogramDataTemp

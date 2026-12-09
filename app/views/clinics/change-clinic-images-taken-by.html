@@ -18,15 +18,17 @@
     text: "This will apply to all appointments in clinic " ~ clinic.clinicCode ~ " once saved. Appointments already in progress or complete won't change."
   }) }}
 
-  {# Current user sits at the top, followed by every other clinician #}
-  {% set imagesTakenByItems = [
-    {
+  {# Current user sits at the top (if a clinician), followed by other clinicians #}
+  {% set imagesTakenByItems = [] %}
+
+  {% if data.currentUser.id in clinicians | map(attribute='id') %}
+    {% set imagesTakenByItems = [{
       value: data.currentUser.id,
       text: data.currentUser.id | getUsername({ identifyCurrentUser: true })
-    }
-  ] %}
+    }] %}
+  {% endif %}
 
-  {% for user in data.users | sortUsersByName %}
+  {% for user in clinicians | sortUsersByName %}
     {% if user.id != data.currentUser.id %}
       {% set imagesTakenByItems = imagesTakenByItems | push({
         value: user.id,

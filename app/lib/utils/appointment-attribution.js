@@ -297,7 +297,11 @@ const recordImagingAuthorised = (data, appointmentId) => {
  * @param {string} appointmentId - Appointment ID
  * @returns {object | null} Updated appointment, or null if not recorded
  */
-const recordImagingStarted = (data, appointmentId) => {
+const recordImagingStarted = (
+  data,
+  appointmentId,
+  clinicDefaultImagesTaker
+) => {
   const appointment = getAppointment(data, appointmentId)
   const hasStarted = getEntriesSinceStart(appointment).some(
     (entry) => entry.type === 'imaging_started'
@@ -306,13 +310,30 @@ const recordImagingStarted = (data, appointmentId) => {
 
   const { imagesTakenBy, imagesTakenByOtherName } =
     appointment.attribution || {}
-  const takingImages =
-    imagesTakenBy || imagesTakenByOtherName
-      ? {
-          imagesTakenBy: imagesTakenBy || null,
-          imagesTakenByOtherName: imagesTakenByOtherName || null
-        }
-      : { imagesTakenBy: data.currentUser?.id, imagesTakenByOtherName: null }
+  let takingImages
+  if (imagesTakenBy || imagesTakenByOtherName) {
+    // Already explicitly set on the appointment
+    takingImages = {
+      imagesTakenBy: imagesTakenBy || null,
+      imagesTakenByOtherName: imagesTakenByOtherName || null
+    }
+  } else if (
+    clinicDefaultImagesTaker?.imagesTakenBy ||
+    clinicDefaultImagesTaker?.imagesTakenByOtherName
+  ) {
+    // Use clinic default if set
+    takingImages = {
+      imagesTakenBy: clinicDefaultImagesTaker.imagesTakenBy || null,
+      imagesTakenByOtherName: clinicDefaultImagesTaker.imagesTakenByOtherName ||
+        null
+    }
+  } else {
+    // Fall back to current user
+    takingImages = {
+      imagesTakenBy: data.currentUser?.id,
+      imagesTakenByOtherName: null
+    }
+  }
 
   return recordAttribution(data, appointmentId, {
     attribution: takingImages,

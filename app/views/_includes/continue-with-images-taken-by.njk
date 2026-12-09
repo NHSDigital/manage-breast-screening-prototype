@@ -47,13 +47,6 @@
 {% else %}
 
   {% set imagesTakenByName = (appointment | getImagesTakenByName) %}
-  {% if not imagesTakenByName and clinic.defaultImagesTaker %}
-    {% if clinic.defaultImagesTaker.imagesTakenBy %}
-      {% set imagesTakenByName = clinic.defaultImagesTaker.imagesTakenBy | getUsername %}
-    {% else %}
-      {% set imagesTakenByName = clinic.defaultImagesTaker.imagesTakenByOtherName %}
-    {% endif %}
-  {% endif %}
   {% if not imagesTakenByName %}
     {% set imagesTakenByName = currentUser.id | getUsername %}
   {% endif %}
