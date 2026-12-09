@@ -5,7 +5,7 @@
 // applied when imaging starts.
 
 const { test, expect } = require('./helpers/fixtures')
-const { findTodayAppointment, readCollection } = require('./helpers/seed-data')
+const { findTodayAppointment } = require('./helpers/seed-data')
 const users = require('../../app/data/users')
 const {
   clickLinkToOpenModal,

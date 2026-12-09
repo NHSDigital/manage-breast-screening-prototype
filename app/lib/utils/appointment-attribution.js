@@ -393,6 +393,50 @@ const changeImagesTakenBy = (
   })
 }
 
+/**
+ * Apply clinic default image taker to an appointment if:
+ * - The appointment hasn't started imaging yet
+ * - The appointment doesn't already have an image taker set
+ * - The clinic has a default set
+ *
+ * This allows appointments to show and use the clinic default from the
+ * start of the workflow, rather than reading it at display time which
+ * would cause retroactive changes if the clinic default is later updated.
+ *
+ * @param {object} appointment - Appointment object
+ * @param {object} clinicDefault - Clinic default: {imagesTakenBy?, imagesTakenByOtherName?}
+ * @returns {object|null} Updated appointment with clinic default applied, or null if no change needed
+ */
+const applyClinicDefaultImagesTaker = (appointment, clinicDefault) => {
+  if (!appointment || !clinicDefault) return null
+
+  // Only apply if appointment hasn't started imaging
+  const hasImagingStarted = getEntriesSinceStart(appointment).some(
+    (entry) => entry.type === 'imaging_started'
+  )
+  if (hasImagingStarted) return null
+
+  // Only apply if appointment doesn't already have an image taker set
+  const { imagesTakenBy, imagesTakenByOtherName } =
+    appointment.attribution || {}
+  if (imagesTakenBy || imagesTakenByOtherName) return null
+
+  // Only apply if clinic default is set
+  if (!clinicDefault.imagesTakenBy && !clinicDefault.imagesTakenByOtherName) {
+    return null
+  }
+
+  // Apply clinic default to appointment
+  return {
+    ...appointment,
+    attribution: {
+      ...appointment.attribution,
+      imagesTakenBy: clinicDefault.imagesTakenBy || null,
+      imagesTakenByOtherName: clinicDefault.imagesTakenByOtherName || null
+    }
+  }
+}
+
 module.exports = {
   canChangeImagesTakenBy,
   getStatusChangeAttributionUpdates,
@@ -406,5 +450,6 @@ module.exports = {
   recordIdentityConfirmed,
   recordImagingAuthorised,
   recordImagingStarted,
-  changeImagesTakenBy
+  changeImagesTakenBy,
+  applyClinicDefaultImagesTaker
 }
