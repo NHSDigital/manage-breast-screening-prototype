@@ -1,0 +1,93 @@
+{# app/views/clinics/change-clinic-images-taken-by.html #}
+
+{% extends parentLayout or '_templates/layout-app.html' %}
+
+{% set pageHeading = "Set default image taker for this clinic" %}
+{% set formAction = "./change-clinic-images-taken-by-answer" %}
+
+{% set legendText = "Who is taking images?" %}
+
+{# Where Save and Cancel return to - the page the modal was opened from #}
+{% set returnPageHref = "/clinics/" + clinicId %}
+
+{% block pageContent %}
+
+  <h1 class="nhsuk-heading-l">{{ pageHeading }}</h1>
+
+  {{ insetText({
+    text: "This will apply to all appointments in clinic " ~ clinic.clinicCode ~ " once saved. Appointments already in progress or complete won't change."
+  }) }}
+
+  {# Current user sits at the top, followed by every other clinician #}
+  {% set imagesTakenByItems = [
+    {
+      value: data.currentUser.id,
+      text: data.currentUser.id | getUsername({ identifyCurrentUser: true })
+    }
+  ] %}
+
+  {% for user in data.users | sortUsersByName %}
+    {% if user.id != data.currentUser.id %}
+      {% set imagesTakenByItems = imagesTakenByItems | push({
+        value: user.id,
+        text: user.id | getUsername
+      }) %}
+    {% endif %}
+  {% endfor %}
+
+  {% set otherNameHtml %}
+    {{ input({
+      id: "clinicImagesTakenByOtherName",
+      name: "clinicImagesTakenByTemp[otherName]",
+      value: (data.clinicImagesTakenByTemp and data.clinicImagesTakenByTemp.otherName) or (clinic.defaultImagesTaker and clinic.defaultImagesTaker.imagesTakenByOtherName) or "",
+      label: "Name of the person taking images",
+      autocomplete: "off"
+    } | populateErrors) }}
+  {% endset %}
+
+  {% set imagesTakenByItems = imagesTakenByItems | push({ divider: "or" }) %}
+  {% set imagesTakenByItems = imagesTakenByItems | push({
+    value: "other",
+    text: "Other",
+    conditional: {
+      html: otherNameHtml
+    }
+  }) %}
+
+  {# Pre-select the existing default if set #}
+  {% set selectedImagesTakenBy = "" %}
+  {% if clinic.defaultImagesTaker and clinic.defaultImagesTaker.imagesTakenByOtherName %}
+    {% set selectedImagesTakenBy = "other" %}
+  {% endif %}
+  {% if clinic.defaultImagesTaker and clinic.defaultImagesTaker.imagesTakenBy %}
+    {% set selectedImagesTakenBy = clinic.defaultImagesTaker.imagesTakenBy %}
+  {% endif %}
+  {% if data.clinicImagesTakenByTemp and data.clinicImagesTakenByTemp.userId %}
+    {% set selectedImagesTakenBy = data.clinicImagesTakenByTemp.userId %}
+  {% endif %}
+
+  {{ radios({
+    small: true,
+    idPrefix: "clinicImagesTakenByUserId",
+    name: "clinicImagesTakenByTemp[userId]",
+    value: selectedImagesTakenBy,
+    fieldset: {
+      legend: legendText
+    },
+    items: imagesTakenByItems
+  } | populateErrors) }}
+
+  <div class="nhsuk-button-group">
+    {{ button({
+      text: "Save",
+      classes: "nhsuk-u-margin-bottom-1"
+    }) }}
+    {{ link({
+      text: "Cancel",
+      href: returnPageHref,
+      classes: "nhsuk-link--no-visited-state",
+      attributes: { "data-modal-action": "close" }
+    }) | trim | safe }}
+  </div>
+
+{% endblock %}
