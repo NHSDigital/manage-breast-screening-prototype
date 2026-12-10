@@ -348,7 +348,9 @@ test.describe('Screening appointment', () => {
     await revealInModal(saveButton)
     await saveButton.click()
     await expect(
-      historyModal.getByText('Select which breast for lumpectomy')
+      historyModal.locator('.nhsuk-error-message', {
+        hasText: 'Select which breast for lumpectomy'
+      })
     ).toBeVisible()
 
     const lumpectomySide = historyModal.locator(
