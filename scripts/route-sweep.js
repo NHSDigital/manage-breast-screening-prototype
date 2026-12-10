@@ -82,8 +82,10 @@ const startServer = async () => {
       ...process.env,
       PORT: String(port),
       PROXY: 'true',
-      // Safe because this server never sees a template edit
-      CACHE_TEMPLATES: 'true',
+      // The kit asks for the password whenever PROTOTYPE_PASSWORD is set
+      PROTOTYPE_PASSWORD: '',
+      // No need to watch templates, as this server never sees an edit
+      WATCH_TEMPLATES: 'false',
       SHARED_DATA_MODE: 'off',
       // The sweep runs on diagrams, whatever image pack is present locally
       MAMMOGRAM_IMAGE_SOURCE: 'diagrams'

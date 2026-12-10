@@ -391,7 +391,7 @@ The following planned features have been implemented:
 
 ### Real Mammogram Images
 
-The viewer shows a real image pack in image reading when one is configured, loading full-resolution images when zoomed in, with each case's earlier studies as priors. See [mammogram-images.md](mammogram-images.md#showing-a-pack-in-the-prototype). Packs can't go in `app/assets`, which is served without the password check.
+The viewer shows a real image pack in image reading when one is configured, loading full-resolution images when zoomed in, with each case's earlier studies as priors. See [mammogram-images.md](mammogram-images.md#showing-a-pack-in-the-prototype). Packs can't go in `app/assets`, which is served without checking that the session has unlocked real images.
 
 ### Richer Manifest Metadata
 

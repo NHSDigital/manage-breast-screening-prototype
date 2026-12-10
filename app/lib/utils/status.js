@@ -551,12 +551,26 @@ const getStatusTime = (appointment, status) => {
 }
 
 /**
- * The timestamp an appointment was checked in, taken from its status history.
+ * When the participant arrived: the first check-in since the appointment was
+ * last scheduled. Once checked in, returning to checked in later, such as by
+ * exiting a started appointment, does not move it, but undoing the check-in
+ * does.
  *
  * @param {object} appointment - Appointment object to check
- * @returns {string | null} ISO timestamp of the latest check-in, or null
+ * @returns {string | null} ISO timestamp of the check-in, or null
  */
-const getCheckInTime = (appointment) => getStatusTime(appointment, 'checked_in')
+const getCheckInTime = (appointment) => {
+  const history = appointment?.statusHistory
+  if (!history) return null
+
+  const lastScheduledIndex = history.findLastIndex(
+    (item) => item.status === 'scheduled'
+  )
+  const entry = history
+    .slice(lastScheduledIndex + 1)
+    .find((item) => item.status === 'checked_in')
+  return entry ? entry.timestamp : null
+}
 
 /**
  * Whether an appointment that has ended was attended: screened, attended not

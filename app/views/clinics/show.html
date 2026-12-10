@@ -21,8 +21,6 @@
   {# Todo: this could instead use the currentBSU local variable though that relates to the signed in user #}
   {% set unit = data.breastScreeningUnits | findById(clinic.breastScreeningUnitId) %}
   {{ filteredAppointments | log("Filtered appointments")}}
-  {# {% set appointments = data.appointments | getClinicAppointments(clinicId) %} #}
-  {% set appointments = matchedAppointments %}
   {% set hasActiveFilters = search or isFiltered %}
   {# Checkbox items for each filter group, from its declared options #}
   {% set appointmentTypeGroup = groups | find("name", "appointmentType") %}
@@ -189,18 +187,22 @@
 {% for filter in tabItems %}
   {% set tabPath = "/clinics/" + clinicId + ("/" + filter.id if filter.id !== "remaining") %}
   {% set secondaryNavItems = secondaryNavItems | push({
-  text: (filter.label + " " + appCount(appointments | filterAppointmentsByStatus(filter.id) | length)) | safe,
-  href: tabPath | buildFilterUrl(selected, {
-    search: search
-  }),
-  current: true if filter.id == status
+    text: (filter.label + " " + appCount(matchedAppointments | filterAppointmentsByStatus(filter.id) | length)) | safe,
+    href: tabPath | buildFilterUrl(selected, {
+      search: search
+    }),
+    current: true if filter.id == status
   }) %}
 {% endfor %}
 
+{# The id lets check-in refresh the counts (see main.js) #}
 {% if clinic.status !== "scheduled" %}
   {{ appSecondaryNavigation({
-  visuallyHiddenTitle: "Secondary menu",
-  items: secondaryNavItems
+    visuallyHiddenTitle: "Secondary menu",
+    items: secondaryNavItems,
+    attributes: {
+      id: "clinic-tabs"
+    }
   }) }}
 {% endif %}
 

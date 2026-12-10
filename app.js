@@ -2,8 +2,6 @@ const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 
 const NHSPrototypeKit = require('nhsuk-prototype-kit')
-const { searchPaths: kitSearchPaths } = require('nhsuk-prototype-kit/config')
-const nhsukNunjucks = require('nhsuk-frontend/lib/nunjucks/environment.js')
 
 // Local dependencies
 const config = require('./app/config')
@@ -69,27 +67,8 @@ async function init() {
     await ignoreRuntimeFolders()
   }
 
-  // Our own Nunjucks environment, set up as the kit sets up its default one
-  // (NHS.UK frontend's configure adds its component and macro search paths),
-  // so we control the template cache. The kit's default always sets noCache,
-  // which recompiles every template on every request - most of a page's
-  // render time. Development needs that, because nodemon does not restart on
-  // template edits. Production and the test servers never see an edit, so
-  // they cache. Only compiled templates are cached; every page still renders
-  // with its own request's data.
-  const cacheTemplates =
-    process.env.NODE_ENV === 'production' ||
-    process.env.CACHE_TEMPLATES === 'true'
-  const nunjucksEnv = nhsukNunjucks.configure(
-    [...viewsPath, ...kitSearchPaths],
-    {
-      noCache: !cacheTemplates
-    }
-  )
-
   const prototype = await NHSPrototypeKit.init({
     serviceName: config.serviceName,
-    nunjucks: nunjucksEnv,
     buildOptions: {
       entryPoints
     },
@@ -99,6 +78,48 @@ async function init() {
     filters,
     sessionDataDefaults
   })
+
+  // The kit caches compiled templates only in production, and otherwise
+  // recompiles every template on every request - most of a page's render
+  // time. So cache them everywhere; every page still renders with its own
+  // request's data. Changing the kit's loader, rather than passing in our own
+  // Nunjucks environment, keeps its check that templates are only read from
+  // inside the views and search paths.
+  for (const loader of prototype.nunjucks.loaders) {
+    loader.noCache = false
+  }
+
+  // nodemon does not restart on template edits, so in development empty the
+  // whole cache whenever anything under app/views changes. Nunjucks' own
+  // watch option clears only the edited file, and misses templates loaded
+  // under two names (app/views/_includes is also a search path in its own
+  // right) and renamed or deleted files. Only the server nodemon runs (where
+  // the kit sets PROXY) renders pages, not the wrapper that starts it.
+  // Production and the test servers (WATCH_TEMPLATES=false) never see an
+  // edit, so they don't watch.
+  const watchTemplates =
+    process.env.NODE_ENV !== 'production' &&
+    process.env.PROXY === 'true' &&
+    process.env.WATCH_TEMPLATES !== 'false'
+  if (watchTemplates) {
+    const chokidar = require('chokidar')
+    const templateWatcher = chokidar
+      .watch('app/views', { ignoreInitial: true })
+      .on('all', () => {
+        for (const loader of prototype.nunjucks.loaders) {
+          loader.cache = {}
+        }
+      })
+      .on('error', (error) => {
+        console.warn(`Template watcher error: ${error.message}`)
+      })
+
+    // The kit stops by closing the server and waiting for the process to have
+    // nothing left to do, so an open watcher would stop nodemon restarting it
+    for (const signal of ['SIGINT', 'SIGUSR2']) {
+      process.once(signal, () => templateWatcher.close())
+    }
+  }
 
   // Temporary: expose filters as globals until kit supports globals directly
   for (const [name, global] of Object.entries(filters(prototype.nunjucks))) {

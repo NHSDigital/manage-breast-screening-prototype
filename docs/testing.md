@@ -146,12 +146,12 @@ modules once at boot, so the suite always starts a fresh server rather than
 reusing one — otherwise it would test the code as it was when that server
 started.
 
-**The test server caches templates.** The kit recompiles every template on
-every request, so template edits show without a restart. That recompiling was
-most of a page's render time, and the suite's. Both test servers set
-`CACHE_TEMPLATES=true`, which turns Nunjucks' cache on, as production does
-(see `app.js`). It is safe there because each run starts a fresh server. Only
-the compiled templates are cached, never the rendered pages.
+**The test servers cache templates without watching them.** Every server caches
+compiled templates (see `app.js`); the dev server also watches `app/views` and
+empties the cache on any change, so template edits show without a restart. Both
+test servers set `WATCH_TEMPLATES=false`, so they don't watch, like production.
+It is safe there because each run starts a fresh server. Only the compiled
+templates are cached, never the rendered pages.
 
 **Sessions are isolated.** Per-session changes live in `data._changes`, overlaid
 on the shared read-only store, so tests running in parallel do not tread on each
@@ -163,6 +163,9 @@ let parallel tests tread on each other. No other spec joins, so their sessions
 keep their own changes. The shared data journey (`shared-data.spec.js`) joins
 browsers itself, or switches the server to By room: sessions outside a room
 keep their own changes, so the other specs are unaffected.
+
+Both test servers also blank `PROTOTYPE_PASSWORD`, whatever the shell or `.env`
+sets, because the kit asks for the password whenever it is set.
 
 **Debugging a failure.** Playwright keeps a trace for failed tests:
 
