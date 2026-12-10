@@ -15,7 +15,7 @@ const {
   getCheckInTime,
   getCompletedTime
 } = require('../lib/utils/status')
-const { getReturnUrl } = require('../lib/utils/referrers')
+const { getReturnUrl, modalBreakout } = require('../lib/utils/referrers')
 const {
   parseFilterQuery,
   applyFilterGroups,
@@ -33,6 +33,7 @@ const {
   updateAppointmentData
 } = require('../lib/utils/appointment-data')
 const { pluralise } = require('../lib/utils/strings')
+const { isClinician } = require('../lib/utils/roles-and-permissions')
 const { OTHER_REASON } = require('../lib/utils/mastectomy')
 
 /**
@@ -562,6 +563,81 @@ module.exports = (router) => {
 
     res.redirect('/clinics/completed')
   })
+
+  // Show the form to change who is taking images for a clinic
+  router.get('/clinics/:clinicId/change-clinic-images-taken-by', (req, res) => {
+    const { clinicId } = req.params
+    const data = req.session.data
+    const clinic = getClinic(data, clinicId)
+
+    if (!clinic) {
+      return res.status(404).render('page-not-found')
+    }
+
+    const clinicians = data.users.filter((user) => isClinician(user))
+
+    res.render('clinics/change-clinic-images-taken-by', {
+      clinic,
+      clinicId,
+      clinicians
+    })
+  })
+
+  // Handle form submission to change who is taking images for a clinic
+  router.post(
+    '/clinics/:clinicId/change-clinic-images-taken-by-answer',
+    (req, res) => {
+      const { clinicId } = req.params
+      const data = req.session.data
+      const clinic = getClinic(data, clinicId)
+
+      if (!clinic) {
+        return res.status(404).render('page-not-found')
+      }
+
+      const userId = req.session.data.clinicImagesTakenByTemp?.userId
+      const otherName =
+        req.session.data.clinicImagesTakenByTemp?.otherName || ''
+
+      const errors = []
+      if (!userId) {
+        errors.push({
+          text: 'Select who is taking images',
+          name: 'clinicImagesTakenByTemp[userId]'
+        })
+      } else if (userId === 'other' && !otherName.trim()) {
+        errors.push({
+          text: 'Enter the name of the person taking images',
+          name: 'clinicImagesTakenByTemp[otherName]'
+        })
+      }
+
+      if (errors.length) {
+        errors.forEach((error) => req.flash('error', error))
+        return res.redirect(`/clinics/${clinicId}/change-clinic-images-taken-by`)
+      }
+
+      // Update the user's image taker setting for this clinic
+      const updatedClinic = {
+        ...clinic,
+        imagesTakersByStaff: {
+          ...clinic.imagesTakersByStaff,
+          [data.currentUser.id]: {
+            imagesTakenBy: userId === 'other' ? undefined : userId,
+            imagesTakenByOtherName: userId === 'other' ? otherName : undefined
+          }
+        }
+      }
+
+      updateClinic(data, clinicId, updatedClinic)
+
+      // Clear the temp data
+      delete req.session.data.clinicImagesTakenByTemp
+
+      // For modal forms, redirect to the clinic page to close the modal
+      res.redirect(modalBreakout(`/clinics/${clinicId}`))
+    }
+  )
 
   // Single clinic view
   const VALID_FILTERS = [

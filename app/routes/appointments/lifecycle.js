@@ -17,6 +17,9 @@ const {
   updateAppointmentData
 } = require('../../lib/utils/appointment-data')
 const {
+  getClinic
+} = require('../../lib/utils/clinics')
+const {
   updateAppointmentStatus
 } = require('../../lib/utils/appointment-status')
 const {
@@ -132,6 +135,7 @@ module.exports = (router) => {
     (req, res) => {
       const data = req.session.data
       const appointment = getAppointment(data, req.params.appointmentId)
+      const clinic = getClinic(data, req.params.clinicId)
       const currentUser = data.currentUser
       const returnTo = req.query.returnTo // Used by /index so we can 'start' an appointment but then go to a different page.
       delete data.returnTo // Clean up session - we're using query string explicitly here
@@ -148,7 +152,8 @@ module.exports = (router) => {
         updateAppointmentStatus(data, req.params.appointmentId, 'in_progress', {
           useSavedAppointment: true
         })
-        recordAppointmentStarted(data, req.params.appointmentId)
+        // Copy the user's clinic setting to the appointment when starting
+        recordAppointmentStarted(data, req.params.appointmentId, clinic)
       }
 
       // Parse and apply workflow status from query parameters

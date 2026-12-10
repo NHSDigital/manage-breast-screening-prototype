@@ -46,7 +46,18 @@
 
 {% else %}
 
-  {% set imagesTakenByName = (appointment | getImagesTakenByName) or (currentUser.id | getUsername) %}
+  {% set imagesTakenByName = (appointment | getImagesTakenByName) %}
+  {% if not imagesTakenByName %}
+    {# Fall back to current user's clinic setting, then current user #}
+    {% set userClinicSetting = clinic.imagesTakersByStaff[currentUser.id] %}
+    {% if userClinicSetting and userClinicSetting.imagesTakenBy %}
+      {% set imagesTakenByName = userClinicSetting.imagesTakenBy | getUsername %}
+    {% elif userClinicSetting and userClinicSetting.imagesTakenByOtherName %}
+      {% set imagesTakenByName = userClinicSetting.imagesTakenByOtherName %}
+    {% else %}
+      {% set imagesTakenByName = currentUser | getUsername %}
+    {% endif %}
+  {% endif %}
   {% set handOverButtonText = "Hand over for imaging" if appointment.attribution.authorisedAt else "Authorise and hand over for imaging" %}
 
   <div class="nhsuk-button-group">

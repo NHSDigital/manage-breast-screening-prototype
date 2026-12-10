@@ -194,7 +194,8 @@ const generateClinic = (
     },
     notes: null,
     sessionTimes,
-    sessionType
+    sessionType,
+    imagesTakersByStaff: {}
   }
 }
 

@@ -46,7 +46,7 @@
     {{ input({
       id: "imagesTakenByOtherName",
       name: "appointment[imagesTakenByTemp][otherName]",
-      value: appointment.imagesTakenByTemp.otherName or appointment.attribution.imagesTakenByOtherName,
+      value: appointment.imagesTakenByTemp.otherName or appointment.attribution.imagesTakenByOtherName or "",
       label: "Enter their full name",
       autocomplete: "off"
     } | populateErrors) }}
@@ -61,7 +61,10 @@
     }
   }) %}
 
-  {# Until someone is chosen or imaging starts, the current user is taking the images #}
+  {# Until someone is chosen, show the current user. Only appointment attribution is
+     preselected; clinic defaults are applied by recordImagingStarted when imaging
+     starts, not read at request time, to prevent retroactive changes from
+     appearing on already in-progress appointments #}
   {% set selectedImagesTakenBy = data.currentUser.id %}
   {% if appointment.attribution.imagesTakenByOtherName %}
     {% set selectedImagesTakenBy = "other" %}

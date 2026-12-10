@@ -5,6 +5,7 @@
 {% from "nhsuk/components/details/macro.njk" import details %}
 {% from "nhsuk/components/search-input/macro.njk" import searchInput %}
 {% from "nhsuk/components/checkboxes/macro.njk" import checkboxes %}
+{% from "nhsuk/components/inset-text/macro.njk" import insetText %}
 
 {% set pageHeading = "Screening clinic " ~ clinic.clinicCode %}
 
@@ -79,7 +80,32 @@
 {# Clinic time and date #}
 {# 9am to midday - 31 December 2024 #}
 <p class="nhsuk-body-m nhsuk-u-margin-bottom-1">{{ clinic.date | formatDate("dddd D MMMM YYYY") }}</p>
-<p class="nhsuk-u-secondary-text-colour nhsuk-body-m nhsuk-u-margin-bottom-4">{{ clinic.sessionTimes | formatTimeRange }}</p>
+<p class="nhsuk-u-secondary-text-colour nhsuk-body-m nhsuk-u-margin-bottom-3">{{ clinic.sessionTimes | formatTimeRange }}</p>
+
+{% set currentUserClinicSetting = clinic.imagesTakersByStaff[currentUser.id] %}
+{% if currentUserClinicSetting and (currentUserClinicSetting.imagesTakenBy or currentUserClinicSetting.imagesTakenByOtherName) %}
+  {% if currentUserClinicSetting.imagesTakenBy %}
+    {% set imageTakerName = currentUserClinicSetting.imagesTakenBy | getUsername %}
+  {% else %}
+    {% set imageTakerName = currentUserClinicSetting.imagesTakenByOtherName %}
+  {% endif %}
+  <p class="nhsuk-body-m nhsuk-u-margin-bottom-4">
+    Taking images: {{ imageTakerName }}
+    ({{ link({ html: "change<span class='nhsuk-u-visually-hidden'> who is taking images</span>", href: "/clinics/" + clinicId + "/change-clinic-images-taken-by" } | openInModal) | trim | safe }})
+  </p>
+{% else %}
+  {% set setImageTakerHtml %}
+    <p>Choose who is taking images for appointments you start in this clinic</p>
+    {{ button({
+      text: "Set image taker",
+      href: "/clinics/" + clinicId + "/change-clinic-images-taken-by",
+      classes: "nhsuk-button--small"
+    } | openInModal) }}
+  {% endset %}
+  {{ insetText({
+    html: setImageTakerHtml
+  }) }}
+{% endif %}
 
 {# Everything that the participant search narrows - the search box, the tabs
    and the list - sits in one live region so JavaScript can update it in place.

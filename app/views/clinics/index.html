@@ -79,6 +79,16 @@
       {% set dateTimeHtml %}
         {{ clinic.date | formatDate | noWrap }}<br>
         {{ clinic.sessionTimes | formatTimeRange | asHint }}
+        {% set currentUserClinicSetting = clinic.imagesTakersByStaff[currentUser.id] %}
+        {% if currentUserClinicSetting and (currentUserClinicSetting.imagesTakenBy or currentUserClinicSetting.imagesTakenByOtherName) %}
+          {% if currentUserClinicSetting.imagesTakenBy %}
+            {% set imageTakerName = currentUserClinicSetting.imagesTakenBy | getUsername %}
+          {% else %}
+            {% set imageTakerName = currentUserClinicSetting.imagesTakenByOtherName %}
+          {% endif %}
+          <br>
+          <span class="nhsuk-u-secondary-text-colour">Your image taker: {{ imageTakerName }}</span>
+        {% endif %}
       {% endset %}
 
       {% set tableRows = tableRows | push([

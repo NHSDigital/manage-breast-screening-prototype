@@ -123,21 +123,32 @@ const getStatusChangeAttributionUpdates = (appointment, newStatus, userId) => {
 
 /**
  * Record the current user starting an appointment, making them its owner.
- * Starts the attribution afresh, as a discarded start leaves none.
+ * Starts the attribution afresh, as a discarded start leaves none. If the user
+ * has a setting for this clinic, copy it to the appointment.
  *
  * @param {object} data - Session data
  * @param {string} appointmentId - Appointment ID
+ * @param {object} [clinic] - Clinic object with imagesTakersByStaff
  * @returns {object | null} Updated appointment or null if not found
  */
-const recordAppointmentStarted = (data, appointmentId) => {
+const recordAppointmentStarted = (data, appointmentId, clinic) => {
   const userId = data.currentUser?.id
+  const attribution = {
+    startedAt: new Date().toISOString(),
+    startedBy: userId,
+    ownerId: userId
+  }
+
+  // Copy the user's clinic setting if they have one
+  const userClinicSetting = clinic?.imagesTakersByStaff?.[userId]
+  if (userClinicSetting?.imagesTakenBy || userClinicSetting?.imagesTakenByOtherName) {
+    attribution.imagesTakenBy = userClinicSetting.imagesTakenBy || null
+    attribution.imagesTakenByOtherName = userClinicSetting.imagesTakenByOtherName || null
+  }
+
   return recordAttribution(data, appointmentId, {
     replaceAttribution: true,
-    attribution: {
-      startedAt: new Date().toISOString(),
-      startedBy: userId,
-      ownerId: userId
-    },
+    attribution,
     entries: [buildEntry('started', userId)]
   })
 }
@@ -291,13 +302,14 @@ const recordImagingAuthorised = (data, appointmentId) => {
  * Record imaging starting, when images arrive or manual images are
  * recorded. Whoever was chosen to take the images stays chosen; if nobody
  * was, the current user is taking them. Recorded once per start of the
- * appointment.
+ * appointment. Uses: appointment value → user's clinic setting → current user.
  *
  * @param {object} data - Session data
  * @param {string} appointmentId - Appointment ID
+ * @param {object} [clinic] - Clinic object with imagesTakersByStaff
  * @returns {object | null} Updated appointment, or null if not recorded
  */
-const recordImagingStarted = (data, appointmentId) => {
+const recordImagingStarted = (data, appointmentId, clinic) => {
   const appointment = getAppointment(data, appointmentId)
   const hasStarted = getEntriesSinceStart(appointment).some(
     (entry) => entry.type === 'imaging_started'
@@ -306,13 +318,30 @@ const recordImagingStarted = (data, appointmentId) => {
 
   const { imagesTakenBy, imagesTakenByOtherName } =
     appointment.attribution || {}
-  const takingImages =
-    imagesTakenBy || imagesTakenByOtherName
-      ? {
-          imagesTakenBy: imagesTakenBy || null,
-          imagesTakenByOtherName: imagesTakenByOtherName || null
-        }
-      : { imagesTakenBy: data.currentUser?.id, imagesTakenByOtherName: null }
+  let takingImages
+  if (imagesTakenBy || imagesTakenByOtherName) {
+    // Already explicitly set on the appointment
+    takingImages = {
+      imagesTakenBy: imagesTakenBy || null,
+      imagesTakenByOtherName: imagesTakenByOtherName || null
+    }
+  } else {
+    // Try the current user's setting for this clinic
+    const userClinicSetting =
+      clinic?.imagesTakersByStaff?.[data.currentUser?.id]
+    if (userClinicSetting?.imagesTakenBy || userClinicSetting?.imagesTakenByOtherName) {
+      takingImages = {
+        imagesTakenBy: userClinicSetting.imagesTakenBy || null,
+        imagesTakenByOtherName: userClinicSetting.imagesTakenByOtherName || null
+      }
+    } else {
+      // Fall back to current user
+      takingImages = {
+        imagesTakenBy: data.currentUser?.id,
+        imagesTakenByOtherName: null
+      }
+    }
+  }
 
   return recordAttribution(data, appointmentId, {
     attribution: takingImages,
