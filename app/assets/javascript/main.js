@@ -3,6 +3,7 @@
 // ES6 or Vanilla JavaScript
 
 import { swapFragment } from './lib/fragments.js'
+import { refreshRegionsFromPage } from './lib/regions.js'
 
 document.addEventListener('DOMContentLoaded', () => {
   // Inline check-in without a page reload. The server responds with the
@@ -48,6 +49,14 @@ document.addEventListener('DOMContentLoaded', () => {
       // Set focus on the row for accessibility
       newRow.setAttribute('tabindex', '-1')
       newRow.focus()
+
+      // The check-in changes the counts on the clinic's tabs
+      const clinicTabs = document.getElementById('clinic-tabs')
+      if (clinicTabs) {
+        refreshRegionsFromPage([clinicTabs]).catch((error) => {
+          console.error('Could not update clinic tab counts:', error)
+        })
+      }
     } catch (error) {
       console.error('Error checking in participant:', error)
       window.location.href = url

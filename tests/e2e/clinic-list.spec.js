@@ -199,7 +199,9 @@ test.describe('Clinic appointment list', () => {
   })
 
   test('does not show a date for a cancelled appointment', async ({ page }) => {
-    const { clinic, appointment } = findTodayAppointment({ status: 'scheduled' })
+    const { clinic, appointment } = findTodayAppointment({
+      status: 'scheduled'
+    })
     const appointmentUrl = `/clinics/${clinic.id}/appointments/${appointment.id}`
     await page.goto(
       `${appointmentUrl}/cancel-or-reschedule-appointment/details`
@@ -224,9 +226,7 @@ test.describe('Clinic appointment list', () => {
 
     await expect(row).toBeVisible()
     await expect(
-      completedColumn.locator(
-        '.app-clinic-appointments-table__completed-time'
-      )
+      completedColumn.locator('.app-clinic-appointments-table__completed-time')
     ).toBeEmpty()
     await expect(
       completedColumn.locator(
@@ -356,10 +356,18 @@ test.describe('Clinic appointment list', () => {
     const confirmButton = modal.getByRole('button', {
       name: 'Confirm identity and check in'
     })
+    const checkedInCount = page.locator(
+      '#clinic-tabs a[href*="/checked-in"] .app-count'
+    )
+    const countBefore = Number(
+      (await checkedInCount.innerText()).replace(/\D/g, '')
+    )
     await expect(confirmButton).toHaveAttribute('data-current-filter', 'all')
     await confirmButton.click()
     await expectModalClosed(modal)
     await expect(row.getByText('Checked in', { exact: true })).toBeVisible()
+    // The tab counts update in place too, still narrowed by the search
+    await expect(checkedInCount).toHaveText(`(${countBefore + 1})`)
     await expect(
       page.getByRole('columnheader', { name: 'Time completed' })
     ).toBeVisible()

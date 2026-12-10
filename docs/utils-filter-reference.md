@@ -3,7 +3,7 @@
 ---
 **Auto-generated** — do not edit manually.
 
-- **Generated:** 2026-12-08 16:54 UTC
+- **Generated:** 2026-12-10 11:02 UTC
 - **Source:** `app/lib/utils/` and `app/filters/`
 - **Regenerate:** `npm run docs`
 
@@ -159,14 +159,14 @@ Appointment status checks and display helpers. Use these instead of comparing st
 | `hasSymptoms(appointment)` | Check if an appointment has recorded symptoms | 512 |
 | `hasStoppedDetails(appointment)` | Check if an attended-not-screened appointment has its reasons recorded | 526 |
 | `getStatusTime(appointment, status)` | When an appointment last moved to a status, taken from its status history. — e.g. `{{ appointment \| getStatusTime('cancelled') \| formatTimeString }}` | 536 |
-| `getCheckInTime(appointment)` | The timestamp an appointment was checked in, taken from its status history. | 553 |
-| `wasAttended(appointment)` | Whether an appointment that has ended was attended: screened, attended not | 561 |
-| `getCompletedTime(appointment)` | When an appointment reached its outcome, for the clinic list's Time | 591 |
-| `getMinutesSince(timestamp)` | Whole minutes from a timestamp to now. Seeded times are set around the — e.g. `{{ appointment.attribution.startedAt \| getMinutesSince \| formatWaitingTime }} ago` | 611 |
-| `getElapsedSince(timestamp)` | An anchor for an elapsed time: now minus the whole minutes since the | 627 |
-| `getWaitingMinutes(appointment)` | How long a checked-in participant has been waiting, in whole minutes | 642 |
-| `getWaitingSince(appointment)` | An anchor for the waiting figure (see getElapsedSince). | 652 |
-| `formatWaitingTime(totalMinutes)` | Format an elapsed time, such as a wait or time since screening started, as | 661 |
+| `getCheckInTime(appointment)` | When the participant arrived: the first check-in since the appointment was | 553 |
+| `wasAttended(appointment)` | Whether an appointment that has ended was attended: screened, attended not | 575 |
+| `getCompletedTime(appointment)` | When an appointment reached its outcome, for the clinic list's Time | 605 |
+| `getMinutesSince(timestamp)` | Whole minutes from a timestamp to now. Seeded times are set around the — e.g. `{{ appointment.attribution.startedAt \| getMinutesSince \| formatWaitingTime }} ago` | 625 |
+| `getElapsedSince(timestamp)` | An anchor for an elapsed time: now minus the whole minutes since the | 641 |
+| `getWaitingMinutes(appointment)` | How long a checked-in participant has been waiting, in whole minutes | 656 |
+| `getWaitingSince(appointment)` | An anchor for the waiting figure (see getElapsedSince). | 666 |
+| `formatWaitingTime(totalMinutes)` | Format an elapsed time, such as a wait or time since screening started, as | 675 |
 
 ### participants.js
 
