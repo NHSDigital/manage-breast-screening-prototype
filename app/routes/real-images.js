@@ -17,9 +17,10 @@ const ACCESS_CODE_LINK_PARAM = '_realImagesCode'
 
 module.exports = (router) => {
   // Images from the pack's images/ folder. Served here rather than from
-  // app/assets or public because the kit serves those before its password
-  // check, and these must never be public. no-store so they aren't left in
-  // the browser's disk cache on shared reading workstations.
+  // app/assets or public, which anyone with the prototype password can reach,
+  // because these also need the session to have unlocked real images.
+  // no-store so they aren't left in the browser's disk cache on shared
+  // reading workstations.
   router.get('/real-images/*imagePath', (req, res) => {
     if (!isRealImagesUnlocked(req.session.data)) return res.sendStatus(403)
 

@@ -164,6 +164,9 @@ keep their own changes. The shared data journey (`shared-data.spec.js`) joins
 browsers itself, or switches the server to By room: sessions outside a room
 keep their own changes, so the other specs are unaffected.
 
+Both test servers also blank `PROTOTYPE_PASSWORD`, whatever the shell or `.env`
+sets, because the kit asks for the password whenever it is set.
+
 **Debugging a failure.** Playwright keeps a trace for failed tests:
 
 ```sh

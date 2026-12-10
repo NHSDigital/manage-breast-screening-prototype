@@ -2,8 +2,6 @@ const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 
 const NHSPrototypeKit = require('nhsuk-prototype-kit')
-const { searchPaths: kitSearchPaths } = require('nhsuk-prototype-kit/config')
-const nhsukNunjucks = require('nhsuk-frontend/lib/nunjucks/environment.js')
 
 // Local dependencies
 const config = require('./app/config')
@@ -69,13 +67,27 @@ async function init() {
     await ignoreRuntimeFolders()
   }
 
-  // Our own Nunjucks environment, set up as the kit sets up its default one
-  // (NHS.UK frontend's configure adds its component and macro search paths),
-  // so we control the template cache. The kit's default always sets noCache,
-  // which recompiles every template on every request - most of a page's
-  // render time. So compiled templates are always cached; every page still
-  // renders with its own request's data.
-  const nunjucksEnv = nhsukNunjucks.configure([...viewsPath, ...kitSearchPaths])
+  const prototype = await NHSPrototypeKit.init({
+    serviceName: config.serviceName,
+    buildOptions: {
+      entryPoints
+    },
+    viewsPath,
+    routes,
+    locals,
+    filters,
+    sessionDataDefaults
+  })
+
+  // The kit caches compiled templates only in production, and otherwise
+  // recompiles every template on every request - most of a page's render
+  // time. So cache them everywhere; every page still renders with its own
+  // request's data. Changing the kit's loader, rather than passing in our own
+  // Nunjucks environment, keeps its check that templates are only read from
+  // inside the views and search paths.
+  for (const loader of prototype.nunjucks.loaders) {
+    loader.noCache = false
+  }
 
   // nodemon does not restart on template edits, so in development empty the
   // whole cache whenever anything under app/views changes. Nunjucks' own
@@ -94,7 +106,7 @@ async function init() {
     const templateWatcher = chokidar
       .watch('app/views', { ignoreInitial: true })
       .on('all', () => {
-        for (const loader of nunjucksEnv.loaders) {
+        for (const loader of prototype.nunjucks.loaders) {
           loader.cache = {}
         }
       })
@@ -108,19 +120,6 @@ async function init() {
       process.once(signal, () => templateWatcher.close())
     }
   }
-
-  const prototype = await NHSPrototypeKit.init({
-    serviceName: config.serviceName,
-    nunjucks: nunjucksEnv,
-    buildOptions: {
-      entryPoints
-    },
-    viewsPath,
-    routes,
-    locals,
-    filters,
-    sessionDataDefaults
-  })
 
   // Temporary: expose filters as globals until kit supports globals directly
   for (const [name, global] of Object.entries(filters(prototype.nunjucks))) {

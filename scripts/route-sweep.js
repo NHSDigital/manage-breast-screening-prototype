@@ -82,6 +82,8 @@ const startServer = async () => {
       ...process.env,
       PORT: String(port),
       PROXY: 'true',
+      // The kit asks for the password whenever PROTOTYPE_PASSWORD is set
+      PROTOTYPE_PASSWORD: '',
       // No need to watch templates, as this server never sees an edit
       WATCH_TEMPLATES: 'false',
       SHARED_DATA_MODE: 'off',
