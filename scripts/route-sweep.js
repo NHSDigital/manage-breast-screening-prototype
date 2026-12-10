@@ -82,8 +82,8 @@ const startServer = async () => {
       ...process.env,
       PORT: String(port),
       PROXY: 'true',
-      // Safe because this server never sees a template edit
-      CACHE_TEMPLATES: 'true',
+      // No need to watch templates, as this server never sees an edit
+      WATCH_TEMPLATES: 'false',
       SHARED_DATA_MODE: 'off',
       // The sweep runs on diagrams, whatever image pack is present locally
       MAMMOGRAM_IMAGE_SOURCE: 'diagrams'
