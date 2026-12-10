@@ -12,7 +12,6 @@ const {
 } = require('../../lib/utils/dynamic-routing')
 const { isAppointmentWorkflow } = require('../../lib/utils/status')
 const { getEpisode } = require('../../lib/utils/episodes')
-const { applyClinicDefaultImagesTaker } = require('../../lib/utils/appointment-attribution')
 
 const APPOINTMENT_LIFECYCLE_FIELDS = [
   'status',
@@ -136,16 +135,6 @@ module.exports = (router) => {
         tempAppointmentForCompare,
         savedAppointmentForCompare
       )
-
-      // Apply clinic default image taker if appointment hasn't started imaging
-      // and doesn't already have an image taker set
-      const appointmentWithDefault = applyClinicDefaultImagesTaker(
-        data.appointment,
-        originalAppointmentData.clinic?.defaultImagesTaker
-      )
-      if (appointmentWithDefault) {
-        data.appointment = appointmentWithDefault
-      }
 
       // This will now have any temp appointment data that forms have added too
       // We'll later save this back to the source data

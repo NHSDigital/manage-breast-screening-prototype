@@ -82,11 +82,12 @@
 <p class="nhsuk-body-m nhsuk-u-margin-bottom-1">{{ clinic.date | formatDate("dddd D MMMM YYYY") }}</p>
 <p class="nhsuk-u-secondary-text-colour nhsuk-body-m nhsuk-u-margin-bottom-3">{{ clinic.sessionTimes | formatTimeRange }}</p>
 
-{% if clinic.defaultImagesTaker and (clinic.defaultImagesTaker.imagesTakenBy or clinic.defaultImagesTaker.imagesTakenByOtherName) %}
-  {% if clinic.defaultImagesTaker.imagesTakenBy %}
-    {% set imageTakerName = clinic.defaultImagesTaker.imagesTakenBy | getUsername %}
+{% set currentUserClinicSetting = clinic.imagesTakersByStaff[currentUser.id] %}
+{% if currentUserClinicSetting and (currentUserClinicSetting.imagesTakenBy or currentUserClinicSetting.imagesTakenByOtherName) %}
+  {% if currentUserClinicSetting.imagesTakenBy %}
+    {% set imageTakerName = currentUserClinicSetting.imagesTakenBy | getUsername %}
   {% else %}
-    {% set imageTakerName = clinic.defaultImagesTaker.imagesTakenByOtherName %}
+    {% set imageTakerName = currentUserClinicSetting.imagesTakenByOtherName %}
   {% endif %}
   <p class="nhsuk-body-m nhsuk-u-margin-bottom-4">
     Taking images: {{ imageTakerName }}
@@ -94,8 +95,7 @@
   </p>
 {% else %}
   {% set setImageTakerHtml %}
-    <h2 class="nhsuk-heading-m">Set default image taker for this clinic</h2>
-    <p>Choose who will take images for this clinic. Appointments can be changed on an individual basis.</p>
+    <p>Choose who is taking images for appointments you start in this clinic.</p>
     {{ button({
       text: "Set image taker",
       href: "/clinics/" + clinicId + "/change-clinic-images-taken-by",

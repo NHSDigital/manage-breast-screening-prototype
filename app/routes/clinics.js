@@ -617,12 +617,15 @@ module.exports = (router) => {
         return res.redirect(`/clinics/${clinicId}/change-clinic-images-taken-by`)
       }
 
-      // Update the clinic's default image taker
+      // Update the user's image taker setting for this clinic
       const updatedClinic = {
         ...clinic,
-        defaultImagesTaker: {
-          imagesTakenBy: userId === 'other' ? undefined : userId,
-          imagesTakenByOtherName: userId === 'other' ? otherName : undefined
+        imagesTakersByStaff: {
+          ...clinic.imagesTakersByStaff,
+          [data.currentUser.id]: {
+            imagesTakenBy: userId === 'other' ? undefined : userId,
+            imagesTakenByOtherName: userId === 'other' ? otherName : undefined
+          }
         }
       }
 

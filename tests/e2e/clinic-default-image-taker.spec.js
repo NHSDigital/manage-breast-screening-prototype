@@ -1,8 +1,7 @@
 // tests/e2e/clinic-default-image-taker.spec.js
 //
-// Test that clinic default image taker can be set via modal, and that
-// appointments created after setting the default will have that default
-// applied when imaging starts.
+// Test that staff can set their image taker for each clinic, and that
+// appointments started by that staff get their clinic setting copied to them.
 
 const { test, expect } = require('./helpers/fixtures')
 const { findTodayAppointment } = require('./helpers/seed-data')
@@ -14,21 +13,21 @@ const {
 } = require('./helpers/modals')
 
 /**
- * Open the clinic default image taker modal from the clinic page
+ * Open the clinic image taker setting modal from the clinic page
  *
  * @param {import('@playwright/test').Page} page - Playwright page
  * @returns {import('@playwright/test').Locator} - The opened modal
  */
-const openClinicDefaultImageTakerModal = async (page) => {
+const openClinicImageTakerModal = async (page) => {
   const modal = await clickLinkToOpenModal(
     page,
-    'Set default image taker'
+    'Set image taker'
   )
   return modal
 }
 
-test.describe('Clinic default image taker', () => {
-  test('sets a registered clinician as the default and applies it when imaging starts', async ({
+test.describe('Clinic image taker setting per user', () => {
+  test('sets the user\'s image taker for a clinic and applies it when that user starts an appointment', async ({
     page
   }) => {
     const { clinic, appointment } = findTodayAppointment()
@@ -38,8 +37,8 @@ test.describe('Clinic default image taker', () => {
     // Start by going to the clinic page
     await page.goto(`/clinics/${clinicId}`)
 
-    // Open the modal to set default image taker
-    const modal = await openClinicDefaultImageTakerModal(page)
+    // Open the modal to set image taker for this clinic
+    const modal = await openClinicImageTakerModal(page)
     await expect(modal.locator('.app-modal__dialog')).toBeVisible()
 
     // Select a different clinician (not the current user)
@@ -61,10 +60,12 @@ test.describe('Clinic default image taker', () => {
     await modal.getByRole('button', { name: 'Save' }).click()
     await expectModalClosed(modal)
 
-    // Verify the clinic now shows the default is set
-    // (the appointment check is below when we start imaging)
+    // Verify the clinic page shows the current user's setting is now set
+    await expect(
+      page.locator('p:has-text("Taking images:")').first()
+    ).toContainText(otherClinician.id)
 
-    // Now go to an appointment and start imaging
+    // Now go to an appointment and start it
     const appointmentUrl = `/clinics/${clinicId}/appointments/${appointmentId}`
     await page.goto(`${appointmentUrl}/start`)
 
@@ -87,7 +88,7 @@ test.describe('Clinic default image taker', () => {
       .check()
     await page.getByRole('button', { name: 'Continue' }).first().click()
 
-    // Verify that the default clinician is now shown as taking images
+    // Verify that the user's clinic setting is now shown on the appointment
     // (without manually changing it)
     const checkInfoPage = await page.getByRole('heading', {
       name: 'Check information'
@@ -100,7 +101,7 @@ test.describe('Clinic default image taker', () => {
     await expect(imagesTakenByText).toContainText(otherClinician.id)
   })
 
-  test('sets a custom name as the default and applies it when imaging starts', async ({
+  test('sets a custom name as the user\'s setting and applies it when that user starts an appointment', async ({
     page
   }) => {
     const { clinic, appointment } = findTodayAppointment()
@@ -111,8 +112,8 @@ test.describe('Clinic default image taker', () => {
     // Start by going to the clinic page
     await page.goto(`/clinics/${clinicId}`)
 
-    // Open the modal to set default image taker
-    const modal = await openClinicDefaultImageTakerModal(page)
+    // Open the modal to set image taker for this clinic
+    const modal = await openClinicImageTakerModal(page)
     await expect(modal.locator('.app-modal__dialog')).toBeVisible()
 
     // Select "Other" and enter a custom name
@@ -129,7 +130,12 @@ test.describe('Clinic default image taker', () => {
     await modal.getByRole('button', { name: 'Save' }).click()
     await expectModalClosed(modal)
 
-    // Now go to an appointment and start imaging
+    // Verify the clinic page shows the current user's setting is now set
+    await expect(
+      page.locator('p:has-text("Taking images:")').first()
+    ).toContainText(customName)
+
+    // Now go to an appointment and start it
     const appointmentUrl = `/clinics/${clinicId}/appointments/${appointmentId}`
     await page.goto(`${appointmentUrl}/start`)
 
@@ -152,7 +158,7 @@ test.describe('Clinic default image taker', () => {
       .check()
     await page.getByRole('button', { name: 'Continue' }).first().click()
 
-    // Verify that the custom name is now shown as taking images
+    // Verify that the custom name is now shown on the appointment
     const checkInfoPage = await page.getByRole('heading', {
       name: 'Check information'
     })
@@ -171,8 +177,8 @@ test.describe('Clinic default image taker', () => {
     // Start by going to the clinic page
     await page.goto(`/clinics/${clinicId}`)
 
-    // Open the modal to set default image taker
-    const modal = await openClinicDefaultImageTakerModal(page)
+    // Open the modal to set image taker for this clinic
+    const modal = await openClinicImageTakerModal(page)
     await expect(modal.locator('.app-modal__dialog')).toBeVisible()
 
     // Try to save without selecting anything
@@ -194,8 +200,8 @@ test.describe('Clinic default image taker', () => {
     // Start by going to the clinic page
     await page.goto(`/clinics/${clinicId}`)
 
-    // Open the modal to set default image taker
-    const modal = await openClinicDefaultImageTakerModal(page)
+    // Open the modal to set image taker for this clinic
+    const modal = await openClinicImageTakerModal(page)
     await expect(modal.locator('.app-modal__dialog')).toBeVisible()
 
     // Select "Other" but don't enter a name

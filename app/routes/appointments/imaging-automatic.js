@@ -133,7 +133,7 @@ module.exports = (router) => {
         data.appointment.mammogramData = mammogramData
         // Images have arrived, so imaging has started
         const clinic = getClinic(data, clinicId)
-        recordImagingStarted(data, appointmentId, clinic?.defaultImagesTaker)
+        recordImagingStarted(data, appointmentId, clinic)
         res.locals.appointment = data.appointment
       }
 
