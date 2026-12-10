@@ -48,14 +48,14 @@
 
   {% set imagesTakenByName = (appointment | getImagesTakenByName) %}
   {% if not imagesTakenByName %}
-    {# Check the user's setting for this clinic #}
+    {# Fall back to current user's clinic setting, then current user #}
     {% set userClinicSetting = clinic.imagesTakersByStaff[currentUser.id] %}
     {% if userClinicSetting and userClinicSetting.imagesTakenBy %}
       {% set imagesTakenByName = userClinicSetting.imagesTakenBy | getUsername %}
     {% elif userClinicSetting and userClinicSetting.imagesTakenByOtherName %}
       {% set imagesTakenByName = userClinicSetting.imagesTakenByOtherName %}
     {% else %}
-      {% set imagesTakenByName = currentUser.id | getUsername %}
+      {% set imagesTakenByName = currentUser | getUsername %}
     {% endif %}
   {% endif %}
   {% set handOverButtonText = "Hand over for imaging" if appointment.attribution.authorisedAt else "Authorise and hand over for imaging" %}

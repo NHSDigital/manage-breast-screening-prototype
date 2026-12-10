@@ -6,6 +6,7 @@
 const { test, expect } = require('./helpers/fixtures')
 const { findTodayAppointment } = require('./helpers/seed-data')
 const users = require('../../app/data/users')
+const { getUsername } = require('../../app/filters/nunjucks')
 const {
   clickLinkToOpenModal,
   revealInModal,
@@ -33,6 +34,7 @@ test.describe('Clinic image taker setting per user', () => {
     const { clinic, appointment } = findTodayAppointment()
     const clinicId = clinic.id
     const appointmentId = appointment.id
+    const currentUserId = users[0].id
 
     // Start by going to the clinic page
     await page.goto(`/clinics/${clinicId}`)
@@ -44,8 +46,8 @@ test.describe('Clinic image taker setting per user', () => {
     // Select a different clinician (not the current user)
     const otherClinician = users.find((user) => {
       return (
-        user.role === 'clinician' &&
-        user.id !== 'user-1' // Assuming current user is user-1 in tests
+        user.role.includes('clinician') &&
+        user.id !== currentUserId
       )
     })
     if (!otherClinician) {
@@ -63,7 +65,7 @@ test.describe('Clinic image taker setting per user', () => {
     // Verify the clinic page shows the current user's setting is now set
     await expect(
       page.locator('p:has-text("Taking images:")').first()
-    ).toContainText(otherClinician.id)
+    ).toContainText(getUsername(otherClinician.id))
 
     // Now go to an appointment and start it
     const appointmentUrl = `/clinics/${clinicId}/appointments/${appointmentId}`
@@ -98,7 +100,7 @@ test.describe('Clinic image taker setting per user', () => {
     const imagesTakenByText = page.locator(
       'p:has-text("Taking images:")'
     )
-    await expect(imagesTakenByText).toContainText(otherClinician.id)
+    await expect(imagesTakenByText).toContainText(getUsername(otherClinician.id))
   })
 
   test('sets a custom name as the user\'s setting and applies it when that user starts an appointment', async ({

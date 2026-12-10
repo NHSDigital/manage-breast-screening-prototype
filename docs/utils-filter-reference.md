@@ -3,7 +3,7 @@
 ---
 **Auto-generated** — do not edit manually.
 
-- **Generated:** 2026-12-09 10:02 UTC
+- **Generated:** 2026-12-10 13:30 UTC
 - **Source:** `app/lib/utils/` and `app/filters/`
 - **Regenerate:** `npm run docs`
 
@@ -225,17 +225,17 @@ Who did what on an appointment: the only writers of `attribution` (owner, who au
 |---|---|---|
 | `canChangeImagesTakenBy(appointment)` | Whether who is taking the images for an appointment can be changed. Only | 53 |
 | `getStatusChangeAttributionUpdates(appointment, newStatus, userId)` | The attribution changes and log entries a status change brings, for | 64 |
-| `recordAppointmentStarted(data, appointmentId)` | Record the current user starting an appointment, making them its owner. | 124 |
-| `recordAppointmentPaused(data, appointmentId)` | Record the current user pausing an appointment. They stay its owner, so | 145 |
-| `recordAppointmentResumed(data, appointmentId)` | Record the current user resuming an appointment, making them its owner | 161 |
-| `recordAppointmentHandedOver(data, appointmentId)` | Record the current user handing an appointment over for the next | 176 |
-| `recordAppointmentPickedUp(data, appointmentId)` | Record the current user picking up an appointment that was handed over, | 191 |
-| `recordAppointmentTakenOver(data, appointmentId)` | Record the current user taking over an appointment someone else is | 207 |
-| `recordAppointmentDiscarded(data, appointmentId)` | Record the current user discarding an appointment. It goes back to not | 228 |
-| `recordIdentityConfirmed(data, appointmentId)` | Record the current user confirming the participant's identity, once per | 244 |
-| `recordImagingAuthorised(data, appointmentId)` | Record the current user authorising imaging. Set once: a revisit or a second press, by anyone, doesn't change it. | 264 |
-| `recordImagingStarted(data, appointmentId)` | Record imaging starting, when images arrive or manual images are | 290 |
-| `changeImagesTakenBy(data, appointmentId, takingImages, [takingImages.imagesTakenBy], [takingImages.imagesTakenByOtherName])` | Change who is taking the images for an in-progress appointment, to a user | 323 |
+| `recordAppointmentStarted(data, appointmentId, [clinic])` | Record the current user starting an appointment, making them its owner. | 124 |
+| `recordAppointmentPaused(data, appointmentId)` | Record the current user pausing an appointment. They stay its owner, so | 156 |
+| `recordAppointmentResumed(data, appointmentId)` | Record the current user resuming an appointment, making them its owner | 172 |
+| `recordAppointmentHandedOver(data, appointmentId)` | Record the current user handing an appointment over for the next | 187 |
+| `recordAppointmentPickedUp(data, appointmentId)` | Record the current user picking up an appointment that was handed over, | 202 |
+| `recordAppointmentTakenOver(data, appointmentId)` | Record the current user taking over an appointment someone else is | 218 |
+| `recordAppointmentDiscarded(data, appointmentId)` | Record the current user discarding an appointment. It goes back to not | 239 |
+| `recordIdentityConfirmed(data, appointmentId)` | Record the current user confirming the participant's identity, once per | 255 |
+| `recordImagingAuthorised(data, appointmentId)` | Record the current user authorising imaging. Set once: a revisit or a second press, by anyone, doesn't change it. | 275 |
+| `recordImagingStarted(data, appointmentId, [clinic])` | Record imaging starting, when images arrive or manual images are | 301 |
+| `changeImagesTakenBy(data, appointmentId, takingImages, [takingImages.imagesTakenBy], [takingImages.imagesTakenByOtherName])` | Change who is taking the images for an in-progress appointment, to a user | 352 |
 
 ### episodes.js
 

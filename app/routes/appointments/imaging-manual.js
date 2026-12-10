@@ -547,8 +547,8 @@ module.exports = (router) => {
       }
 
       // Recording the images, even before any repeats, starts imaging
-      const clinic2 = getClinic(data, clinicId)
-      recordImagingStarted(data, appointmentId, clinic2)
+      const clinic = getClinic(data, clinicId)
+      recordImagingStarted(data, appointmentId, clinic)
 
       // Check if we need to ask about repeats
       const needsRepeats = viewTypes.some((viewType) =>
@@ -644,8 +644,8 @@ module.exports = (router) => {
         // Convert form data (including repeat information) to final format and save
         data.appointment.mammogramData =
           convertManualDataToMammogramFormat(formData)
-        const clinic3 = getClinic(data, clinicId)
-        recordImagingStarted(data, appointmentId, clinic3)
+        const clinic = getClinic(data, clinicId)
+        recordImagingStarted(data, appointmentId, clinic)
 
         // Clear temp data
         delete data.appointment.mammogramDataTemp
