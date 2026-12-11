@@ -1,5 +1,5 @@
 {# app/views/_includes/medical-information/symptoms-card-content.njk #}
-{% set scrollTo = sectionId %}
+{% set scrollTo = scrollTo or sectionId %}
 
 {% set symptomsCount = appointment.medicalInformation.symptoms and appointment.medicalInformation.symptoms | length %}
 {% set hasSymptoms = symptomsCount > 0 %}
@@ -29,7 +29,7 @@
 </p> #}
 
 {% if allowEdits %}
-  <h4>Add symptoms</h4>
+  <h3>Add a symptom</h3>
 
   {% include "_includes/medical-information/add-symptom-buttons.njk" %}
 

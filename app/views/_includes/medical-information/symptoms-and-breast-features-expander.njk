@@ -30,15 +30,13 @@
 
 {% set expanderHtml %}
 <div class="app-summary-list-container">
-  <h2 class="nhsuk-heading-s">Symptoms</h2>
+  <h2 class="nhsuk-heading-m">Symptoms</h2>
 
-  {% include "summary-lists/medical-information/symptoms/summary.njk" %}
+  {% include "_includes/medical-information/symptoms-card-content.njk" %}
 
-  <h3 class="nhsuk-heading-xs">Add a symptom</h3>
+  <hr class="nhsuk-section-break nhsuk-section-break--m nhsuk-section-break--visible">
 
-  {% include "_includes/medical-information/add-symptom-buttons.njk" %}
-
-  <h2 class="nhsuk-heading-s">Breast features</h2>
+  <h2 class="nhsuk-heading-m">Breast features</h2>
 
   {% include "_includes/medical-information/breast-features.njk" %}
 </div>
