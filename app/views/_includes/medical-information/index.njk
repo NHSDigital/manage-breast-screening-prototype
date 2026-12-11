@@ -180,6 +180,44 @@
 {% endswitch %}
 
 {# -------------------------------------------------------------- #}
+{# HRT, pregnancy and breastfeeding #}
+{% set hrtPregnancyAndBreastfeedingSectionId = "hrt-pregnancy-and-breastfeeding" %}
+{% set scrollTo = hrtPregnancyAndBreastfeedingSectionId %}
+
+{% set hrtPregnancyAndBreastfeedingHtml %}
+  {% include "_includes/forms/hrt-pregnancy-and-breastfeeding.njk" %}
+{% endset %}
+
+{% set hrtPregnancyAndBreastfeedingContentsSummary = (appointment.medicalInformation | getHrtPregnancyAndBreastfeeding).contentsSummary %}
+
+{% switch displayFormat %}
+  {% case 'flat' %}
+    <h2 id="{{ hrtPregnancyAndBreastfeedingSectionId }}">HRT, pregnancy and breastfeeding</h2>
+    {{ hrtPregnancyAndBreastfeedingHtml | safe }}
+  {% case 'card' %}
+    {% call card({
+      heading: "HRT, pregnancy and breastfeeding",
+      attributes: {
+        id: hrtPregnancyAndBreastfeedingSectionId
+      }
+    }) %}
+      {{ hrtPregnancyAndBreastfeedingHtml | safe }}
+    {% endcall %}
+  {% default %}
+    {{ appDetails({
+      id: hrtPregnancyAndBreastfeedingSectionId,
+      classes: "nhsuk-expander js-expandable-section js-track-expanded",
+      summaryText: "HRT, pregnancy and breastfeeding",
+      contentsSummary: hrtPregnancyAndBreastfeedingContentsSummary,
+      html: hrtPregnancyAndBreastfeedingHtml,
+      status: appointment | getMedicalInformationReviewStatus(hrtPregnancyAndBreastfeedingSectionId),
+      statusOptions: {
+        vocabulary: "medicalInformationReview"
+      }
+    }) }}
+{% endswitch %}
+
+{# -------------------------------------------------------------- #}
 {# Breast features #}
 {% set sectionHeading = "Breast features" %}
 {% set subHeading = "Non-surgical scars, moles and other features that may appear on mammogram images" %}
@@ -224,44 +262,6 @@
       html: breastFeaturesHtml,
       contentsSummary: breastFeaturesContentsSummaryText,
       status: appointment | getMedicalInformationReviewStatus(sectionId),
-      statusOptions: {
-        vocabulary: "medicalInformationReview"
-      }
-    }) }}
-{% endswitch %}
-
-{# -------------------------------------------------------------- #}
-{# HRT, pregnancy and breastfeeding #}
-{% set hrtPregnancyAndBreastfeedingSectionId = "hrt-pregnancy-and-breastfeeding" %}
-{% set scrollTo = hrtPregnancyAndBreastfeedingSectionId %}
-
-{% set hrtPregnancyAndBreastfeedingHtml %}
-  {% include "_includes/forms/hrt-pregnancy-and-breastfeeding.njk" %}
-{% endset %}
-
-{% set hrtPregnancyAndBreastfeedingContentsSummary = (appointment.medicalInformation | getHrtPregnancyAndBreastfeeding).contentsSummary %}
-
-{% switch displayFormat %}
-  {% case 'flat' %}
-    <h2 id="{{ hrtPregnancyAndBreastfeedingSectionId }}">HRT, pregnancy and breastfeeding</h2>
-    {{ hrtPregnancyAndBreastfeedingHtml | safe }}
-  {% case 'card' %}
-    {% call card({
-      heading: "HRT, pregnancy and breastfeeding",
-      attributes: {
-        id: hrtPregnancyAndBreastfeedingSectionId
-      }
-    }) %}
-      {{ hrtPregnancyAndBreastfeedingHtml | safe }}
-    {% endcall %}
-  {% default %}
-    {{ appDetails({
-      id: hrtPregnancyAndBreastfeedingSectionId,
-      classes: "nhsuk-expander js-expandable-section js-track-expanded",
-      summaryText: "HRT, pregnancy and breastfeeding",
-      contentsSummary: hrtPregnancyAndBreastfeedingContentsSummary,
-      html: hrtPregnancyAndBreastfeedingHtml,
-      status: appointment | getMedicalInformationReviewStatus(hrtPregnancyAndBreastfeedingSectionId),
       statusOptions: {
         vocabulary: "medicalInformationReview"
       }
