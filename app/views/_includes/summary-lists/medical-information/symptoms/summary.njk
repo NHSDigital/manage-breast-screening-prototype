@@ -20,11 +20,8 @@
     {# Build the value (right column) - all supporting details #}
     {% set valueLines = [] %}
 
-    {# Sign noted by the mammographer rather than reported by the participant #}
-    {% if symptom.isMammographerObserved %}
-      {% set notedByName = (symptom.addedByUserId | getUsername({ useYou: true })) or "mammographer" %}
-      {% set valueLines = valueLines | push("Sign noted by " + notedByName) %}
-    {% endif %}
+    {# Whether this is a symptom or a clinical sign #}
+    {% set valueLines = valueLines | push(symptom.classification or "Symptom") %}
 
     {# Add sub-type as first line with appropriate descriptor #}
     {% if symptom.type == "Nipple change" and symptom.nippleChangeType %}

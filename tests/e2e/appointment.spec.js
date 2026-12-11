@@ -481,6 +481,11 @@ test.describe('Screening appointment', () => {
     await openSection(page, 'Symptoms')
 
     const symptomModal = await clickToOpenModal(page, 'Lump', { exact: true })
+    await expect(
+      symptomModal.locator(
+        'input[name="appointment[symptomTemp][classification]"][value="Symptom"]'
+      )
+    ).toBeChecked()
     await revealInModal(
       symptomModal.locator(
         'input[name="appointment[symptomTemp][location]"][value="right breast"]'
@@ -499,7 +504,11 @@ test.describe('Screening appointment', () => {
     await symptomModal.getByRole('button', { name: 'Save symptom' }).click()
     await expectModalClosed(symptomModal)
 
-    await expect(page.getByText('Lump').first()).toBeVisible()
+    const lumpRow = page.locator('.nhsuk-summary-list__row').filter({
+      has: page.locator('.nhsuk-summary-list__key', { hasText: 'Lump' })
+    })
+    await expect(lumpRow).toBeVisible()
+    await expect(lumpRow).toContainText('Symptom')
 
     await page
       .getByRole('button', { name: 'Complete all and authorise imaging' })
@@ -650,6 +659,11 @@ test.describe('Screening appointment', () => {
 
     // Symptom, in the modal
     const symptomModal = await clickToOpenModal(page, 'Lump', { exact: true })
+    await symptomModal
+      .locator(
+        'input[name="appointment[symptomTemp][classification]"][value="Clinical sign"]'
+      )
+      .check()
     const symptomLocation = symptomModal.locator(
       'input[name="appointment[symptomTemp][location]"][value="right breast"]'
     )
@@ -666,6 +680,7 @@ test.describe('Screening appointment', () => {
     await expect(page).toHaveURL(new RegExp(imagingUrl))
     await expect(expander).toHaveAttribute('open')
     await expect(expander).toContainText('1 symptom added')
+    await expect(expander).toContainText('Clinical sign')
 
     // Breast feature, on its own page - the diagram's popover can't work in
     // a modal. Clicking anywhere on the body outline picks a region.

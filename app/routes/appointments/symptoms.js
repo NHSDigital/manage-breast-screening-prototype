@@ -275,11 +275,8 @@ module.exports = (router) => {
           symptom.isIntermittent = true
         }
 
-        // Sign noted by the mammographer rather than reported by the participant
-        const observedValue = symptomTemp.isMammographerObserved
-        symptom.isMammographerObserved = Array.isArray(observedValue)
-          ? observedValue.includes('yes')
-          : observedValue === 'yes' || observedValue === true
+        // Whether this is a symptom or a clinical sign
+        symptom.classification = symptomTemp.classification || 'Symptom'
 
         symptom.hasStopped =
           Array.isArray(symptomTemp.hasStopped) &&
