@@ -1,3 +1,4 @@
+const fs = require('node:fs')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 
@@ -102,10 +103,8 @@ async function init() {
     process.env.PROXY === 'true' &&
     process.env.WATCH_TEMPLATES !== 'false'
   if (watchTemplates) {
-    const chokidar = require('chokidar')
-    const templateWatcher = chokidar
-      .watch('app/views', { ignoreInitial: true })
-      .on('all', () => {
+    const templateWatcher = fs
+      .watch('app/views', { recursive: true }, () => {
         for (const loader of prototype.nunjucks.loaders) {
           loader.cache = {}
         }
