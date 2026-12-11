@@ -219,11 +219,11 @@ const generateSymptom = (options = {}) => {
     symptom.isSignificant = Math.random() < 0.1
   }
 
-  // Some symptoms are signs noted by the mammographer rather than reported
-  // by the participant. Breast pain is excluded as it cannot be observed.
-  if (type !== 'Breast pain' && Math.random() < 0.2) {
-    symptom.isMammographerObserved = true
-  }
+  // Most entries are participant-reported symptoms; some are clinical signs
+  // identified by a mammographer or clinician. Breast pain is excluded as it
+  // cannot be observed.
+  symptom.classification =
+    type !== 'Breast pain' && Math.random() < 0.2 ? 'Clinical sign' : 'Symptom'
 
   // Add user who added the symptom
   if (options.addedByUserId) {
@@ -352,9 +352,9 @@ const generateSymptom = (options = {}) => {
     }
   }
 
-  // 20% chance of symptom notes - skipped for mammographer-noted signs as
+  // 20% chance of symptom notes - skipped for clinical signs as
   // the note options are all participant-reported
-  if (!symptom.isMammographerObserved && Math.random() < 0.2) {
+  if (symptom.classification !== 'Clinical sign' && Math.random() < 0.2) {
     const symptomNotesOptions = [
       'Noticed during self-examination',
       'Partner noticed the change',

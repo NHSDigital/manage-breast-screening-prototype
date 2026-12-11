@@ -418,9 +418,9 @@ const summariseSymptom = (symptom) => {
     summary += ` (${location})`
   }
 
-  // Flag signs noted by the mammographer rather than reported by the participant
-  if (symptom.isMammographerObserved) {
-    summary = `sign: ${summary}`
+  // Flag clinical signs identified by a mammographer or clinician
+  if (symptom.classification === 'Clinical sign') {
+    summary = `clinical sign: ${summary}`
   }
 
   return summary
@@ -555,12 +555,9 @@ const getHrtPregnancyAndBreastfeeding = (medicalInformation) => {
   const count = (hrt.status ? 1 : 0) + pregnancyAndBreastfeeding.values.length
 
   let contentsSummary = 'No breast density factors added'
-  if (count === 1)
-  {
+  if (count === 1) {
     contentsSummary = '1 breast density factor added'
-  }
-  else if (count > 1)
-  {
+  } else if (count > 1) {
     contentsSummary = `${count} breast density factors added`
   }
 

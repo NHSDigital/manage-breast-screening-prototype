@@ -61,22 +61,28 @@
 
   {% endif %}
 
-  {# Whether this is a sign noted by the mammographer rather than a symptom reported by the participant #}
-  {{ checkboxes({
+  {# Whether this is a symptom reported by the participant/carer or a clinical sign identified by a mammographer/clinician #}
+  {{ radios({
     small: true,
-    idPrefix: "isMammographerObserved",
-    name: "appointment[symptomTemp][isMammographerObserved]",
+    idPrefix: "classification",
+    name: "appointment[symptomTemp][classification]",
     fieldset: {
       legend: {
-        text: "Clinical sign",
+        text: "Is this a symptom or clinical sign?",
         size: "m"
       }
     },
+    value: appointment.symptomTemp.classification or "Symptom",
     items: [
       {
-        value: "yes",
-        text: "Mammographer-noted sign",
-        checked: true if appointment.symptomTemp.isMammographerObserved else false
+        value: "Symptom",
+        text: "Symptom",
+        hint: "Identified by participant or carer"
+      },
+      {
+        value: "Clinical sign",
+        text: "Clinical sign",
+        hint: "Identified by mammographer or clinician"
       }
     ]
   }) }}
