@@ -212,7 +212,7 @@ const stripMediaPrintBlocks = (css) => {
 
 const optimiseCss = async (css) => {
   const result = await postcss([
-    cssnano({ preset: ['default', { env: 'stylesheets' }] })
+    cssnano({ browserslist: { env: 'stylesheets' } })
   ]).process(css, { from: undefined })
 
   return result.css
