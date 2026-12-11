@@ -140,6 +140,20 @@
     descriptionHtml: symptomsCardContent
   }) }}
 
+  {# HRT, pregnancy and breastfeeding card #}
+  {% set hrtPregnancyAndBreastfeedingHtml %}
+    {% include "_includes/forms/hrt-pregnancy-and-breastfeeding.njk" %}
+  {% endset %}
+
+  {{ card({
+    heading: {
+      text: "HRT, pregnancy and breastfeeding",
+      level: 2
+    },
+    feature: true,
+    descriptionHtml: hrtPregnancyAndBreastfeedingHtml
+  }) }}
+
   {# Breast features card #}
 
   {% set breastFeaturesHtml %}
@@ -156,20 +170,6 @@
     attributes: {
       id: "check-information-breast-features"
     }
-  }) }}
-
-  {# HRT, pregnancy and breastfeeding card #}
-  {% set hrtPregnancyAndBreastfeedingHtml %}
-    {% include "_includes/forms/hrt-pregnancy-and-breastfeeding.njk" %}
-  {% endset %}
-
-  {{ card({
-    heading: {
-      text: "HRT, pregnancy and breastfeeding",
-      level: 2
-    },
-    feature: true,
-    descriptionHtml: hrtPregnancyAndBreastfeedingHtml
   }) }}
 
   {# Other medical information card #}

@@ -257,22 +257,6 @@
   }) %}
 {% endif %}
 
-{% if not showOnlyPopulated or breastFeaturesCount > 0 %}
-  {% set rows = rows | push({
-    key: {
-      text: "Breast features"
-    },
-    value: {
-      html: breastFeaturesHtml
-    },
-    actions: {
-      items: [
-        breastFeaturesAction
-      ]
-    } if allowEdits
-  }) %}
-{% endif %}
-
 {% if not showOnlyPopulated or hrtPregnancyAndBreastfeedingCount > 0 %}
   {% set rows = rows | push({
     key: {
@@ -288,6 +272,22 @@
           text: "Add details" if hrtPregnancyAndBreastfeedingCount == 0 else "View or change",
           visuallyHiddenText: "HRT, pregnancy and breastfeeding"
         }
+      ]
+    } if allowEdits
+  }) %}
+{% endif %}
+
+{% if not showOnlyPopulated or breastFeaturesCount > 0 %}
+  {% set rows = rows | push({
+    key: {
+      text: "Breast features"
+    },
+    value: {
+      html: breastFeaturesHtml
+    },
+    actions: {
+      items: [
+        breastFeaturesAction
       ]
     } if allowEdits
   }) %}

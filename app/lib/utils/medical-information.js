@@ -659,8 +659,8 @@ const MEDICAL_INFORMATION_REVIEW_SECTION_IDS = [
   'mammogram-history',
   'medical-history',
   'symptoms',
-  'breast-features',
   'hrt-pregnancy-and-breastfeeding',
+  'breast-features',
   'other-medical-information'
 ]
 
