@@ -17,29 +17,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const actions = document.getElementById('close-clinic-actions')
   const status = document.getElementById('close-clinic-status')
   const refreshError = document.getElementById('close-clinic-refresh-error')
-  const stickyFooter = document.querySelector(
-    '.app-clinic-layout__sticky-footer'
-  )
-  const stickyEnd = document.querySelector('.app-clinic-layout__sticky-end')
-
-  // The marker is at the footer's natural position, not its sticky position.
-  const updateStickyFooter = () => {
-    stickyFooter.classList.toggle(
-      'app-clinic-layout__sticky-footer--in-flow',
-      stickyFooter.getBoundingClientRect().height > window.innerHeight / 2
-    )
-    stickyFooter.classList.toggle(
-      'app-clinic-layout__sticky-footer--stuck',
-      getComputedStyle(stickyFooter).position === 'sticky' &&
-        stickyEnd.getBoundingClientRect().top >= window.innerHeight
-    )
-  }
-  window.addEventListener('scroll', updateStickyFooter, { passive: true })
-  window.addEventListener('resize', updateStickyFooter)
-  const stickyResizeObserver = new ResizeObserver(updateStickyFooter)
-  stickyResizeObserver.observe(stickyFooter)
-  stickyResizeObserver.observe(container)
-  updateStickyFooter()
 
   // Counts in the table card headings aren't updated in place
   const showRefreshNotice = () => {

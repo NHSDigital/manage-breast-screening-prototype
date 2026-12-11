@@ -4,8 +4,15 @@
 .app-status-bar {
   background-color: nhsuk-shade($nhsuk-brand-colour, 40%);
   color: $nhsuk-reverse-text-colour;
-  padding: 8px 0;
-  border-bottom: 1px solid #d8dde0;
+  padding: nhsuk-spacing(2) 0;
+  border-bottom: 1px solid $nhsuk-border-colour;
+  transition:
+    box-shadow 0.15s ease,
+    border-bottom-color 0.15s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 .app-status-bar a {
@@ -56,44 +63,52 @@
   margin-left: auto;
 }
 
-is-sticky {
-  display: block;
+.app-status-bar-sticky {
   position: sticky;
   top: 0;
   z-index: 999;
+
+  // Unstick on narrow or short viewports so the bar doesn't obscure the page
+  @include nhsuk-media-query($until: tablet) {
+    position: static;
+  }
+
+  @media (max-height: 30em) {
+    position: static;
+  }
 }
 
-// Sass variables for header height calculations
-$nav-height: 48px;
+.app-status-bar-sticky[data-stuck="true"] .app-status-bar {
+  border-bottom-color: nhsuk-shade($nhsuk-brand-colour, 55%);
+  box-shadow: 0 $nhsuk-border-width 0 rgba(nhsuk-shade($nhsuk-brand-colour, 70%), 0.2);
+}
+
+// Sass variables for fallback status bar height calculations (used before JS measures)
 $status-bar-base-padding: 16px; // 8px top + 8px bottom
 $status-bar-row-height: 32px; // Approximate row height
 $status-bar-row-spacing: 16px; // 8px margin + 8px padding for borders
 
-// Function to calculate header height for given number of rows
-@function calculate-header-height($rows) {
+// Function to calculate status bar height for given number of rows
+@function calculate-status-bar-height($rows) {
   $spacing-multiplier: $rows - 1; // Number of border spacings needed
   @if $spacing-multiplier < 0 {
     $spacing-multiplier: 0;
   }
-  @return $nav-height + $status-bar-base-padding + ($rows * $status-bar-row-height) +
-    ($spacing-multiplier * $status-bar-row-spacing);
+  @return $status-bar-base-padding + ($rows * $status-bar-row-height) + ($spacing-multiplier * $status-bar-row-spacing);
 }
 
-// Default scroll padding (fallback for 3 rows)
-html {
-  scroll-padding-top: #{calculate-header-height(3)};
-}
+// Provide CSS fallbacks for sticky status bar height and scroll padding
+// only when the bar is actually sticky (tablet+ and tall enough viewport)
+@include nhsuk-media-query($from: tablet) {
+  @media (min-height: 30em) {
+    @for $rowCount from 1 through 5 {
+      html:has(.app-status-bar-sticky .app-status-bar--rows-#{$rowCount}) {
+        --app-sticky-status-bar-height: #{calculate-status-bar-height($rowCount)};
+      }
+    }
 
-// Generate classes for different row counts
-@for $rowCount from 1 through 5 {
-  html:has(.app-status-bar--rows-#{$rowCount}) {
-    scroll-padding-top: #{calculate-header-height($rowCount)};
-  }
-}
-
-// Alternative approach if :has() doesn't work - classes on html element
-@for $rowCount from 1 through 5 {
-  html.sticky-header-rows-#{$rowCount} {
-    scroll-padding-top: #{calculate-header-height($rowCount)};
+    html:has(.app-status-bar-sticky) {
+      scroll-padding-top: calc(var(--app-sticky-status-bar-height, 0px) + #{nhsuk-spacing(4)});
+    }
   }
 }

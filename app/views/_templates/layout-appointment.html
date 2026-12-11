@@ -48,9 +48,9 @@
        moves the appointment on. If someone else takes over the appointment,
        the refreshed page has no status bar, so the page updated banner shows
        instead (see live-updates.js). #}
-    <div id="appointment-status-bar" data-live-region data-live-ids="{{ appointmentLiveIds }}" data-live-fields="{{ appointmentLiveFields }} issues.status">
+    <is-sticky id="appointment-status-bar" class="app-status-bar-sticky" data-height-var="--app-sticky-status-bar-height" data-live-region data-live-ids="{{ appointmentLiveIds }}" data-live-fields="{{ appointmentLiveFields }} issues.status">
       {% include "_includes/appointment-status-bar.njk" %}
-    </div>
+    </is-sticky>
   {% endif %}
 {% endblock %}
 
