@@ -4,7 +4,7 @@
 @use "nhsuk-frontend/dist/nhsuk/core" as *;
 
 @media (min-height: 30em) {
-  html:has(.app-clinic-layout__sticky-footer:not(.app-clinic-layout__sticky-footer--in-flow)) {
+  html:has(.app-clinic-layout__sticky-footer:not([data-in-flow="true"])) {
     scroll-padding-bottom: 50vh;
   }
 }
@@ -16,23 +16,17 @@
   margin-top: nhsuk-spacing(5);
   background: nhsuk-colour("white");
   z-index: 10;
-}
+  transition: box-shadow 0.15s ease;
 
-.app-clinic-layout__sticky-footer--in-flow {
-  position: static;
-}
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 
-@media (max-height: 30em) {
-  .app-clinic-layout__sticky-footer {
+  @media (max-height: 30em) {
     position: static;
   }
 }
 
-.app-clinic-layout__sticky-footer--stuck {
-  box-shadow: 0 (-$nhsuk-border-width) nhsuk-spacing(1) rgba(nhsuk-colour("black"), 0.1);
-}
-
-.app-clinic-layout__sticky-end {
-  height: $nhsuk-border-width;
-  margin-top: -$nhsuk-border-width;
+.app-clinic-layout__sticky-footer[data-stuck="true"] {
+  box-shadow: 0 (-$nhsuk-border-width) 0 rgba(nhsuk-shade($nhsuk-brand-colour, 70%), 0.2);
 }

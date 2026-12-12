@@ -20,7 +20,7 @@
 .app-workflow-side-nav-wrapper {
   height: 100%;
   position: sticky;
-  top: nhsuk-spacing(4);
+  top: calc(var(--app-sticky-status-bar-height, 0px) + #{nhsuk-spacing(4)});
   padding-bottom: 15px;
 }
 
