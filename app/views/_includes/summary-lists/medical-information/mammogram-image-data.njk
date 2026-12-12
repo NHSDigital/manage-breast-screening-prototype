@@ -376,20 +376,18 @@
     {% endif %}
     {% if appointment.mammogramData.incompleteMammographyFollowUpAppointment %}
       {% set followUpValue = appointment.mammogramData.incompleteMammographyFollowUpAppointment %}
-      {% if followUpValue.startsWith("No") %}
+      {% if followUpValue == "No, record as 'partial mammography'" %}
         {{ tag({
           text: "Partial mammography",
           colour: "orange",
           classes: "nhsuk-u-margin-top-2 nhsuk-u-margin-bottom-2"
         }) }}
-        {# <p class="nhsuk-u-margin-bottom-0">Recorded as partial mammography.</p> #}
-      {% else %}
+      {% elseif followUpValue == "Yes" %}
         {{ tag({
-          text: "More images due",
+          text: "Technical recall recommended",
           colour: "orange",
           classes: "nhsuk-u-margin-top-2 nhsuk-u-margin-bottom-2"
         }) }}
-        {# <p class="nhsuk-u-margin-bottom-{% if appointment.mammogramData.incompleteMammographyFollowUpAppointmentDetails %}1{% else %}0{% endif %}">Participant to be invited to a recall appointment to take more images.</p> #}
         {% if appointment.mammogramData.incompleteMammographyFollowUpAppointmentDetails %}
           <p class="nhsuk-u-margin-bottom-0">Note for scheduling recall appointment:<br>{{ appointment.mammogramData.incompleteMammographyFollowUpAppointmentDetails }}</p>
         {% endif %}

@@ -48,18 +48,16 @@
     {% endif %}
     {% if appointment.mammogramData.incompleteMammographyFollowUpAppointment %}
       {% set followUpValue = appointment.mammogramData.incompleteMammographyFollowUpAppointment %}
-      {% if followUpValue.startsWith("No") %}
+      {% if followUpValue == "No, record as 'partial mammography'" %}
         {{ tag({
           text: "Partial mammography",
           colour: "orange"
         }) }}
-      {% else %}
+      {% elseif followUpValue == "Yes" %}
         {{ tag({
-          text: "More images due",
+          text: "Technical recall recommended",
           colour: "orange"
         }) }}
-        <p class="nhsuk-u-secondary-text-colour">Give your opinion based on the images currently available</p>
-        
       {% endif %}
     {% endif %}
   {% endset %}

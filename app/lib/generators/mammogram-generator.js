@@ -17,12 +17,6 @@ const INCOMPLETE_MAMMOGRAPHY_REASONS = [
   'Other'
 ]
 
-// Follow-up appointment options
-const INCOMPLETE_MAMMOGRAPHY_FOLLOW_UP_OPTIONS = [
-  "Yes, record as 'more images due'",
-  "No, record as 'partial mammography'"
-]
-
 const STANDARD_VIEWS = [
   { side: 'right', view: 'mediolateral oblique' },
   { side: 'right', view: 'craniocaudal' },
@@ -340,7 +334,7 @@ const generateMammogramImages = ({
   if (isSeedData && hasMissingViews) {
     const reason = faker.helpers.arrayElement(INCOMPLETE_MAMMOGRAPHY_REASONS)
     const followUp = weighted.select({
-      "Yes, record as 'more images due'": 0.4,
+      "Yes": 0.4,
       "No, record as 'partial mammography'": 0.6
     })
 
@@ -363,7 +357,7 @@ const generateMammogramImages = ({
     }
 
     // Add details if follow-up is YES
-    if (followUp === "Yes, record as 'more images due'") {
+    if (followUp === "Yes") {
       incompleteMammographyData.incompleteMammographyFollowUpAppointmentDetails =
         faker.helpers.arrayElement([
           'Participant has a shoulder injury that should heal in 4-6 weeks.',
