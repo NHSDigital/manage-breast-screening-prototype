@@ -334,7 +334,7 @@ const generateMammogramImages = ({
   if (isSeedData && hasMissingViews) {
     const reason = faker.helpers.arrayElement(INCOMPLETE_MAMMOGRAPHY_REASONS)
     const followUp = weighted.select({
-      "Yes": 0.4,
+      'Yes': 0.4,
       "No, record as 'partial mammography'": 0.6
     })
 
@@ -342,30 +342,6 @@ const generateMammogramImages = ({
       isIncompleteMammography: ['yes'],
       incompleteMammographyReasons: [reason],
       incompleteMammographyFollowUpAppointment: followUp
-    }
-
-    // Add optional details for 'Other' reason or randomly for some cases
-    if (reason === 'Other' || Math.random() < 0.3) {
-      incompleteMammographyData.incompleteMammographyReasonDetails =
-        faker.helpers.arrayElement([
-          'Participant became unwell during the appointment',
-          'Equipment malfunction prevented completion',
-          'Participant had to leave urgently',
-          'Severe pain prevented further imaging',
-          'Implants made positioning very difficult'
-        ])
-    }
-
-    // Add details if follow-up is YES
-    if (followUp === "Yes") {
-      incompleteMammographyData.incompleteMammographyFollowUpAppointmentDetails =
-        faker.helpers.arrayElement([
-          'Participant has a shoulder injury that should heal in 4-6 weeks.',
-          'Recent surgery - needs 3 months recovery before rebooking',
-          'Mobility issues - suggest booking at hospital site with better accessibility',
-          'Chest infection - rebook when recovered',
-          'Arm in a cast - expected to be removed in 2 weeks'
-        ])
     }
   }
 

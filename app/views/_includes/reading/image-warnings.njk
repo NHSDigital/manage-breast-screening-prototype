@@ -43,9 +43,6 @@
         </ul>
       {% endif %}
     {% endif %}
-    {% if appointment.mammogramData.incompleteMammographyReasonDetails %}
-      <p class="nhsuk-u-margin-bottom-2">Details: {{ appointment.mammogramData.incompleteMammographyReasonDetails }}</p>
-    {% endif %}
     {% if appointment.mammogramData.incompleteMammographyFollowUpAppointment %}
       {% set followUpValue = appointment.mammogramData.incompleteMammographyFollowUpAppointment %}
       {% if followUpValue == "No, record as 'partial mammography'" %}

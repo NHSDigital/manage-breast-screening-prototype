@@ -373,9 +373,6 @@
           colour: "orange",
           classes: "nhsuk-u-margin-top-2 nhsuk-u-margin-bottom-2"
         }) }}
-        {% if appointment.mammogramData.incompleteMammographyFollowUpAppointmentDetails %}
-          <p class="nhsuk-u-margin-bottom-0">Note for scheduling recall appointment:<br>{{ appointment.mammogramData.incompleteMammographyFollowUpAppointmentDetails }}</p>
-        {% endif %}
       {% endif %}
     {% endif %}
     {% if appointment.mammogramData.incompleteMammographyReasons and appointment.mammogramData.incompleteMammographyReasons | length > 0 %}
@@ -389,9 +386,6 @@
           {% endfor %}
         </ul>
       {% endif %}
-    {% endif %}
-    {% if appointment.mammogramData.incompleteMammographyReasonDetails %}
-      <p class="nhsuk-u-margin-bottom-2">Details: {{ appointment.mammogramData.incompleteMammographyReasonDetails }}</p>
     {% endif %}
   {% endset %}
   
