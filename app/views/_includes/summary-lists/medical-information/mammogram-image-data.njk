@@ -359,21 +359,6 @@
 {# Incomplete mammography #}
 {% if appointment.mammogramData.isIncompleteMammography and appointment.mammogramData.isIncompleteMammography | includes("yes") %}
   {% set incompleteMammographyHtml %}
-    {% if appointment.mammogramData.incompleteMammographyReasons and appointment.mammogramData.incompleteMammographyReasons | length > 0 %}
-      {% if appointment.mammogramData.incompleteMammographyReasons | length == 1 %}
-        <p class="nhsuk-u-margin-bottom-2">Reason: {{ appointment.mammogramData.incompleteMammographyReasons[0] | lower }}</p>
-      {% else %}
-        <p class="nhsuk-u-margin-bottom-1">{{ "Reason" | pluralise(appointment.mammogramData.incompleteMammographyReasons | length) }}:</p>
-        <ul class="nhsuk-list nhsuk-list--bullet nhsuk-u-margin-bottom-2">
-          {% for reason in appointment.mammogramData.incompleteMammographyReasons %}
-            <li>{{ reason }}</li>
-          {% endfor %}
-        </ul>
-      {% endif %}
-    {% endif %}
-    {% if appointment.mammogramData.incompleteMammographyReasonDetails %}
-      <p class="nhsuk-u-margin-bottom-2">Details: {{ appointment.mammogramData.incompleteMammographyReasonDetails }}</p>
-    {% endif %}
     {% if appointment.mammogramData.incompleteMammographyFollowUpAppointment %}
       {% set followUpValue = appointment.mammogramData.incompleteMammographyFollowUpAppointment %}
       {% if followUpValue == "No, record as 'partial mammography'" %}
@@ -392,6 +377,21 @@
           <p class="nhsuk-u-margin-bottom-0">Note for scheduling recall appointment:<br>{{ appointment.mammogramData.incompleteMammographyFollowUpAppointmentDetails }}</p>
         {% endif %}
       {% endif %}
+    {% endif %}
+    {% if appointment.mammogramData.incompleteMammographyReasons and appointment.mammogramData.incompleteMammographyReasons | length > 0 %}
+      {% if appointment.mammogramData.incompleteMammographyReasons | length == 1 %}
+        <p class="nhsuk-u-margin-bottom-2">Reason: {{ appointment.mammogramData.incompleteMammographyReasons[0] | lower }}</p>
+      {% else %}
+        <p class="nhsuk-u-margin-bottom-1">{{ "Reason" | pluralise(appointment.mammogramData.incompleteMammographyReasons | length) }}:</p>
+        <ul class="nhsuk-list nhsuk-list--bullet nhsuk-u-margin-bottom-2">
+          {% for reason in appointment.mammogramData.incompleteMammographyReasons %}
+            <li>{{ reason }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endif %}
+    {% if appointment.mammogramData.incompleteMammographyReasonDetails %}
+      <p class="nhsuk-u-margin-bottom-2">Details: {{ appointment.mammogramData.incompleteMammographyReasonDetails }}</p>
     {% endif %}
   {% endset %}
   
