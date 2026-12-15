@@ -6,6 +6,7 @@
 {% extends 'layout-app.html' %}
 
 {% from "_includes/issues/tag.njk" import issueTag with context %}
+{% from "_includes/nhs-number.njk" import copyableNhsNumber %}
 
 {% set pageHeading = "All participants" %}
 
@@ -165,6 +166,10 @@
             {% endif %}
           {% endset %}
 
+          {% set nhsNumberHtml %}
+            {{ copyableNhsNumber(row.participant.medicalInformation.nhsNumber) }}
+          {% endset %}
+
           {% set tableRows = tableRows | push([
             {
               html: nameHtml
@@ -173,7 +178,7 @@
               text: row.participant.demographicInformation.address.postcode
             },
             {
-              html: row.participant.medicalInformation.nhsNumber | formatNhsNumber | noWrap
+              html: nhsNumberHtml
             },
             {
               html: lastScreenedHtml

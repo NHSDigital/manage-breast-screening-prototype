@@ -16,6 +16,7 @@
 {% from "_includes/issues/open-issues.njk" import openIssuesCallout with context %}
 {% from "_includes/issues/raise-link.njk" import raiseIssueLink with context %}
 {% from "_includes/issues/resolved-issues.njk" import resolvedIssuesCard with context %}
+{% from "_includes/nhs-number.njk" import copyableNhsNumber %}
 
 {% set pageHeading = episode | getEpisodeLabel %}
 {% set gridColumn = "nhsuk-grid-column-full app-u-max-width-three-quarters" %}
@@ -49,7 +50,7 @@
   </div>
 
   <p class="nhsuk-u-secondary-text-colour">
-    NHS Number: {{ participant.medicalInformation.nhsNumber | formatNhsNumber }}
+    NHS number: {{ copyableNhsNumber(participant.medicalInformation.nhsNumber) }}
   </p>
 
   {{ openIssuesCallout(episode) }}

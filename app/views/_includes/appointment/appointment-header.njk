@@ -1,5 +1,7 @@
 {# app/views/_includes/appointment/appointment-header.njk #}
 
+{% from "_includes/nhs-number.njk" import copyableNhsNumber %}
+
 {# Refreshes in place when another browser moves the appointment on (checks in,
    starts, pauses and so on), see APPOINTMENT_LIVE_FIELDS in
    app/routes/appointments/index.js. The announcement tells screen reader
@@ -126,7 +128,7 @@
   </div>
 
   <p class="nhsuk-u-secondary-text-colour">
-    <span>NHS Number: {{ participant.medicalInformation.nhsNumber | formatNhsNumber }}</span>
+    NHS number: {{ copyableNhsNumber(participant.medicalInformation.nhsNumber) }}
   </p>
 
   <p>

@@ -3,6 +3,7 @@
 {% extends 'layout-app.html' %}
 {% from "_includes/reading/case-outcome-tag.njk" import caseOutcomeTag with context %}
 {% from "_includes/reading/read-opinion-tag.njk" import readOpinionTag with context %}
+{% from "_includes/nhs-number.njk" import copyableNhsNumber %}
 
 {% set pageHeading = "Reading history" %}
 {% set back = {
@@ -194,7 +195,7 @@
           {{ reading.participant | getShortNameReversed }}
         </p>
         <p class="nhsuk-u-secondary-text-colour app-nowrap nhsuk-u-margin-bottom-0">
-          NHS: {{ reading.participant.medicalInformation.nhsNumber | formatNhsNumber }}
+          NHS: {{ copyableNhsNumber(reading.participant.medicalInformation.nhsNumber) }}
         </p>
       {% endset %}
 
