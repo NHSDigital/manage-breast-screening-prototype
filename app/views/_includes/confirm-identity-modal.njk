@@ -1,6 +1,8 @@
 {# app/views/_includes/confirm-identity-modal.njk #}
 
 {% set participant = participant or params.participant %}
+{% set appointment = appointment or params.appointment %}
+{% set screeningProgrammeStatus = params.screeningProgrammeStatus or (appointment | getEpisodeScreeningProgrammeStatus) %}
 {% set referrerChain = referrerChain or params.referrerChain %}
 {% set participantUrl = participantUrl or params.participantUrl %}
 {% set appointmentUrl = appointmentUrl or params.appointmentUrl %}
@@ -10,6 +12,8 @@
 {% set modalId = "check-in-modal-" + (appointmentId or params.appointment.id) %}
 
 {% set modalContentHtml %}
+  {% include "_includes/screening-programme-status-inset.njk" %}
+
   <p>
     To check the participant in for the appointment, ask them to confirm the following information.
   </p>

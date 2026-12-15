@@ -156,6 +156,7 @@
 
   {# Appointments, normalised so a past round's stand-ins and a live round's
      records render through the same table #}
+  {% set episodeProgrammeStatus = episode | getEpisodeScreeningProgrammeStatus %}
   {% set appointmentRows = [] %}
   {% if episode.isHistoric %}
     {% for summaryAppointment in episode.summaryAppointments %}

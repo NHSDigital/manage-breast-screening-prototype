@@ -214,11 +214,14 @@
     {% if columns.actions %}
     <td class="nhsuk-table__cell">
       {% if appointment.status == 'scheduled' %}
+        {% set appointmentEpisode = data | getEpisode(appointment.episodeId) %}
+        {% set screeningProgrammeStatus = appointmentEpisode | getEpisodeScreeningProgrammeStatus %}
         {{ appCheckIn({
           clinicId: clinicId,
           appointment: appointment,
           participant: participant,
           confirmIdentityOnCheckIn: true if data.settings.appointment.confirmIdentityOnCheckIn == 'true' else false,
+          screeningProgrammeStatus: screeningProgrammeStatus,
           statusTagId: statusTagId,
           currentUser: currentUser,
           currentFilter: filter

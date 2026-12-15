@@ -3,17 +3,15 @@
 {% set screeningProgrammeStatus = data | getParticipantScreeningProgrammeStatus(participant.id) %}
 
 {% if screeningProgrammeStatus %}
-  {% set statusLabels = {
-    "new": "New to screening",
-    "final": "Final screening invite"
-  } %}
-
   {% set screeningStatusRow = {
     key: {
       text: "Programme status"
     },
     value: {
-      text: statusLabels[screeningProgrammeStatus]
+      html: tag({
+        text: screeningProgrammeStatus | getScreeningProgrammeStatusLabel,
+        colour: screeningProgrammeStatus | getScreeningProgrammeStatusTagColour
+      })
     },
     anyRowHasActions: false
   } %}

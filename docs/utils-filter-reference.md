@@ -3,7 +3,7 @@
 ---
 **Auto-generated** — do not edit manually.
 
-- **Generated:** 2026-12-10 11:02 UTC
+- **Generated:** 2026-12-15 10:37 UTC
 - **Source:** `app/lib/utils/` and `app/filters/`
 - **Regenerate:** `npm run docs`
 
@@ -23,33 +23,33 @@
 | `appointment-data.js` | Appointment lookups and mutations in session data | 203 |
 | `appointment-attribution.js` | Who did what on an appointment: the only writers of `attribution` (owner, who authorised imaging, who is taking the images, start and end) and `activityLog` | 218 |
 | `episodes.js` | Episode lookups and stage changes | 240 |
-| `clinics.js` | Clinic filtering by time period, slot formatting, and opening hours calculation. | 280 |
-| `reading-cases.js` | A reading case is one set of mammograms being read, held on the episode as episode.readingCases[] | 300 |
-| `reading.js` | Image reading workflow: read state, progress tracking, batch management, per-user navigation, and filtering | 348 |
-| `prior-mammograms.js` | Prior mammogram request state (awaiting, unrequested, resolved) and one-line summary helpers. | 412 |
-| `issues.js` | Issues raised against a participant, episode, appointment or reading case: types, creating and resolving, and whether a record has an open issue | 434 |
-| `medical-information.js` | Summarise medical history items, symptoms, breast features, and other clinical information into concise display strings. | 460 |
-| `mastectomy.js` | Mastectomy imaging follow-up question, its display text, and the bilateral mastectomy outcome. | 490 |
-| `expected-views.js` | Which mammogram views an appointment is expected to produce (after a mastectomy or for a technical recall), and how the views taken compare. | 508 |
-| `sided-medical-history.js` | Convert medical-history forms with per-procedure side answers to and from the stored per-breast fields, and validate missing sides. | 527 |
-| `annotation-summary.js` | Summarise image reading annotations (abnormality type, level of concern, location) into concise display strings. | 540 |
-| `arrays.js` | Array helpers: find by key/id, filter, push (immutable), remove empty | 553 |
-| `objects.js` | Object utilities for extracting and flattening values. | 572 |
-| `summary-list.js` | NHS summary list helpers: replace empty row values with "Enter X" links or "Not provided" text, and remove the bottom border from the last row. | 583 |
-| `random.js` | Seeded random functions for stable prototype data | 593 |
-| `urls.js` | Canonical URLs for the main pages (participant, episode, clinic, appointment, reading case) | 611 |
-| `breadcrumbs.js` | The participant-rooted breadcrumb trail case pages carry | 626 |
-| `referrers.js` | Referrer chain navigation for multi-level back links | 636 |
-| `roles-and-permissions.js` | User role checks | 649 |
-| `filter-list.js` | Generic checkbox filtering for index pages: parse selected values from the query, apply filter groups, count options (faceted), and describe what is selected | 682 |
-| `search.js` | Shared free-text participant search: name orderings (including “SURNAME, Firstname”) and NHS number. | 698 |
-| `utility.js` | General-purpose type coercion (`falsify`) and limiting utilities. | 710 |
+| `clinics.js` | Clinic filtering by time period, slot formatting, and opening hours calculation. | 283 |
+| `reading-cases.js` | A reading case is one set of mammograms being read, held on the episode as episode.readingCases[] | 303 |
+| `reading.js` | Image reading workflow: read state, progress tracking, batch management, per-user navigation, and filtering | 351 |
+| `prior-mammograms.js` | Prior mammogram request state (awaiting, unrequested, resolved) and one-line summary helpers. | 415 |
+| `issues.js` | Issues raised against a participant, episode, appointment or reading case: types, creating and resolving, and whether a record has an open issue | 437 |
+| `medical-information.js` | Summarise medical history items, symptoms, breast features, and other clinical information into concise display strings. | 463 |
+| `mastectomy.js` | Mastectomy imaging follow-up question, its display text, and the bilateral mastectomy outcome. | 493 |
+| `expected-views.js` | Which mammogram views an appointment is expected to produce (after a mastectomy or for a technical recall), and how the views taken compare. | 511 |
+| `sided-medical-history.js` | Convert medical-history forms with per-procedure side answers to and from the stored per-breast fields, and validate missing sides. | 530 |
+| `annotation-summary.js` | Summarise image reading annotations (abnormality type, level of concern, location) into concise display strings. | 543 |
+| `arrays.js` | Array helpers: find by key/id, filter, push (immutable), remove empty | 556 |
+| `objects.js` | Object utilities for extracting and flattening values. | 575 |
+| `summary-list.js` | NHS summary list helpers: replace empty row values with "Enter X" links or "Not provided" text, and remove the bottom border from the last row. | 586 |
+| `random.js` | Seeded random functions for stable prototype data | 596 |
+| `urls.js` | Canonical URLs for the main pages (participant, episode, clinic, appointment, reading case) | 614 |
+| `breadcrumbs.js` | The participant-rooted breadcrumb trail case pages carry | 629 |
+| `referrers.js` | Referrer chain navigation for multi-level back links | 639 |
+| `roles-and-permissions.js` | User role checks | 652 |
+| `filter-list.js` | Generic checkbox filtering for index pages: parse selected values from the query, apply filter groups, count options (faceted), and describe what is selected | 685 |
+| `search.js` | Shared free-text participant search: name orderings (including “SURNAME, Firstname”) and NHS number. | 701 |
+| `utility.js` | General-purpose type coercion (`falsify`) and limiting utilities. | 713 |
 | | | |
-| `formatting.js` | Display formatting for yes/no answers and ordinal names. (filter only) | 726 |
-| `forms.js` | Injects matching flash error messages into NHS form component configs by field name. (filter only) | 739 |
-| `nunjucks.js` | Nunjucks-specific helpers: joining arrays, resolving user names from IDs, template debugging, and template literal support. (filter only) | 751 |
-| `tags.js` | Convert status strings to NHS `<strong class="nhsuk-tag">` HTML elements. (filter only) | 765 |
-| `markdown.js` | Convert markdown strings to Nunjucks-safe HTML using markdown-it (filter only) | 775 |
+| `formatting.js` | Display formatting for yes/no answers and ordinal names. (filter only) | 729 |
+| `forms.js` | Injects matching flash error messages into NHS form component configs by field name. (filter only) | 742 |
+| `nunjucks.js` | Nunjucks-specific helpers: joining arrays, resolving user names from IDs, template debugging, and template literal support. (filter only) | 754 |
+| `tags.js` | Convert status strings to NHS `<strong class="nhsuk-tag">` HTML elements. (filter only) | 768 |
+| `markdown.js` | Convert markdown strings to Nunjucks-safe HTML using markdown-it (filter only) | 778 |
 
 ---
 
@@ -250,32 +250,35 @@ Episode lookups and stage changes. An episode is one screening round - the conta
 | `getEpisode(data, episodeId)` | Get an episode by ID | 164 |
 | `isFirstScreening(appointment, data)` | Whether an appointment's episode is the participant's first screening - | 187 |
 | `isLastScreening(appointment, data)` | Whether an appointment's episode is the participant's last routine | 198 |
-| `getParticipantScreeningProgrammeStatus(data, participantId)` | Get a participant's screening programme status based on their episodes | 210 |
-| `getEpisodesForParticipant(data, participantId)` | Get all of a participant's episodes, oldest first | 230 |
-| `getCurrentEpisode(data, participantId)` | Get a participant's current episode - their most recent one that hasn't | 260 |
-| `getEpisodeAppointments(data, episode)` | Get an episode's appointments, oldest first | 276 |
-| `getReadingCase(data, appointment)` | Get the reading case covering an appointment's images. | 291 |
-| `getReadingCaseById(data, caseId)` | Find a reading case by its own id, with the episode that holds it. | 311 |
-| `getEpisodeReadingCases(episode)` | Get an episode's reading cases, oldest first | 346 |
-| `getEpisodeReadingCase(episode)` | Get the case that says where an episode's reading has got to - its latest. | 356 |
-| `getEpisodeReadingOutcome(episode, [settings], [issuePeriods])` | Get an episode's reading outcome, from its latest case. | 366 |
-| `updateReadingCase(data, episodeId, updatedCase)` | Save a changed reading case back to its episode. | 389 |
-| `syncReadingCasesForAppointment(data, appointment)` | Keep an episode's reading cases in step with one of its appointments. | 415 |
-| `isEpisodeClosed(episode)` | Whether an episode has closed | 454 |
-| `isEpisodeOpen(episode)` | Whether an episode is still open - anything that hasn't closed, whatever | 464 |
-| `getEpisodeMammogramDate(episode)` | When this round's mammograms were taken, from the episode's own record. | 475 |
-| `getLastMammogram(data, participantId)` | The participant's last mammogram on record, before today. | 490 |
-| `getNextAppointment(data, participantId)` | The participant's next booked appointment, if they have one. | 537 |
-| `getEpisodeLabel(episode)` | Human name for an episode. Episodes are named by date, not number - | 563 |
-| `getEpisodeStageText(stage)` | Display text for an episode's stage | 579 |
-| `getEpisodeStageTagColour(stage)` | Tag colour for an episode's stage | 589 |
-| `getEpisodeOutcomeText(outcome)` | Display text for an episode's outcome | 599 |
-| `getEpisodeOutcomeTagColour(outcome)` | Tag colour for an episode's outcome | 609 |
-| `updateEpisode(data, episodeId, updates)` | Update an episode, persisting the change across requests. | 619 |
-| `updateEpisodeStage(data, episodeId, stage, [options])` | Advance an episode to a new stage, appending to its stageHistory. | 652 |
-| `syncEpisodeMammogramsForAppointment(data, appointment)` | Keep an episode's mammograms record in step with one of its appointments. | 701 |
-| `advanceEpisodeForAppointmentStatus(data, appointment)` | Move an appointment's episode to wherever the appointment's status leaves it. | 743 |
-| `advanceEpisodeForReadingOutcome(data, appointment, readingOutcome)` | Move an appointment's episode to wherever its reading outcome leaves it. | 777 |
+| `getEpisodeScreeningProgrammeStatus(episode)` | Get a screening programme status from an episode | 210 |
+| `getParticipantScreeningProgrammeStatus(data, participantId)` | Get a participant's screening programme status based on their episodes | 223 |
+| `getScreeningProgrammeStatusLabel(status)` | Get the display label for a participant's screening programme status | 240 |
+| `getScreeningProgrammeStatusTagColour(status)` | Get the tag colour for a participant's screening programme status | 255 |
+| `getEpisodesForParticipant(data, participantId)` | Get all of a participant's episodes, oldest first | 270 |
+| `getCurrentEpisode(data, participantId)` | Get a participant's current episode - their most recent one that hasn't | 300 |
+| `getEpisodeAppointments(data, episode)` | Get an episode's appointments, oldest first | 316 |
+| `getReadingCase(data, appointment)` | Get the reading case covering an appointment's images. | 331 |
+| `getReadingCaseById(data, caseId)` | Find a reading case by its own id, with the episode that holds it. | 351 |
+| `getEpisodeReadingCases(episode)` | Get an episode's reading cases, oldest first | 386 |
+| `getEpisodeReadingCase(episode)` | Get the case that says where an episode's reading has got to - its latest. | 396 |
+| `getEpisodeReadingOutcome(episode, [settings], [issuePeriods])` | Get an episode's reading outcome, from its latest case. | 406 |
+| `updateReadingCase(data, episodeId, updatedCase)` | Save a changed reading case back to its episode. | 429 |
+| `syncReadingCasesForAppointment(data, appointment)` | Keep an episode's reading cases in step with one of its appointments. | 455 |
+| `isEpisodeClosed(episode)` | Whether an episode has closed | 494 |
+| `isEpisodeOpen(episode)` | Whether an episode is still open - anything that hasn't closed, whatever | 504 |
+| `getEpisodeMammogramDate(episode)` | When this round's mammograms were taken, from the episode's own record. | 515 |
+| `getLastMammogram(data, participantId)` | The participant's last mammogram on record, before today. | 530 |
+| `getNextAppointment(data, participantId)` | The participant's next booked appointment, if they have one. | 577 |
+| `getEpisodeLabel(episode)` | Human name for an episode. Episodes are named by date, not number - | 603 |
+| `getEpisodeStageText(stage)` | Display text for an episode's stage | 619 |
+| `getEpisodeStageTagColour(stage)` | Tag colour for an episode's stage | 629 |
+| `getEpisodeOutcomeText(outcome)` | Display text for an episode's outcome | 639 |
+| `getEpisodeOutcomeTagColour(outcome)` | Tag colour for an episode's outcome | 649 |
+| `updateEpisode(data, episodeId, updates)` | Update an episode, persisting the change across requests. | 659 |
+| `updateEpisodeStage(data, episodeId, stage, [options])` | Advance an episode to a new stage, appending to its stageHistory. | 692 |
+| `syncEpisodeMammogramsForAppointment(data, appointment)` | Keep an episode's mammograms record in step with one of its appointments. | 741 |
+| `advanceEpisodeForAppointmentStatus(data, appointment)` | Move an appointment's episode to wherever the appointment's status leaves it. | 783 |
+| `advanceEpisodeForReadingOutcome(data, appointment, readingOutcome)` | Move an appointment's episode to wherever its reading outcome leaves it. | 817 |
 
 ### clinics.js
 
@@ -480,12 +483,12 @@ Summarise medical history items, symptoms, breast features, and other clinical i
 | `summariseBreastFeatures(features)` | Summarise all breast features into an array of summary strings | 465 |
 | `getPregnancyAndBreastfeeding(medicalInformation)` | Read the pregnancy and breastfeeding answers off an appointment's medical | 521 |
 | `getHrtPregnancyAndBreastfeeding(medicalInformation)` | Read the HRT, pregnancy and breastfeeding answers off an appointment's medical information | 540 |
-| `summarisePregnancyAndBreastfeeding(medicalInformation)` | Summarise the pregnancy and breastfeeding answers into an array of labels | 579 |
-| `summariseHrtPregnancyAndBreastfeeding(medicalInformation)` | Summarise the HRT, pregnancy and breastfeeding answers into an array of summary strings | 601 |
-| `summariseHrt(medicalInformation)` | Summarise the HRT answer, including the year if one was recorded | 615 |
-| `summariseOtherMedicalInformation(medicalInformation)` | Summarise the free-text other medical information, truncating if long | 641 |
-| `getMedicalInformationReviewStatus(appointment, sectionId)` | Get the review status of a section of the review medical information — e.g. `appointment \| getMedicalInformationReviewStatus("symptoms") \| toTag({ vocabulary: "medicalInformationReview" })` | 670 |
-| `recordMedicalInformationReviews(data, sectionIds)` | Record the current user as reviewing sections of the review medical | 699 |
+| `summarisePregnancyAndBreastfeeding(medicalInformation)` | Summarise the pregnancy and breastfeeding answers into an array of labels | 576 |
+| `summariseHrtPregnancyAndBreastfeeding(medicalInformation)` | Summarise the HRT, pregnancy and breastfeeding answers into an array of summary strings | 598 |
+| `summariseHrt(medicalInformation)` | Summarise the HRT answer, including the year if one was recorded | 612 |
+| `summariseOtherMedicalInformation(medicalInformation)` | Summarise the free-text other medical information, truncating if long | 638 |
+| `getMedicalInformationReviewStatus(appointment, sectionId)` | Get the review status of a section of the review medical information — e.g. `appointment \| getMedicalInformationReviewStatus("symptoms") \| toTag({ vocabulary: "medicalInformationReview" })` | 667 |
+| `recordMedicalInformationReviews(data, sectionIds)` | Record the current user as reviewing sections of the review medical | 696 |
 
 ### mastectomy.js
 
