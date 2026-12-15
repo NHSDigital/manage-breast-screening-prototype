@@ -1,0 +1,9 @@
+// app/assets/sass/components/_is-sticky.scss
+
+is-sticky {
+  display: block;
+}
+
+is-sticky[data-in-flow="true"] {
+  position: static;
+}

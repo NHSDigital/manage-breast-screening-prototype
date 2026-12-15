@@ -118,7 +118,7 @@
     </div>
   </div>
 
-  <div class="app-clinic-layout__sticky-footer">
+  <is-sticky class="app-clinic-layout__sticky-footer">
     <div class="nhsuk-grid-row">
       <div class="nhsuk-grid-column-full">
         <div id="close-clinic-actions" data-live-region data-live-ids="{{ clinicId }}" data-live-fields="appointments.status">
@@ -144,8 +144,7 @@
         <p id="close-clinic-refresh-error" role="alert" hidden>Could not update the clinic actions. <a href="">Refresh the page</a> to try again.</p>
       </div>
     </div>
-  </div>
-  <div class="app-clinic-layout__sticky-end" aria-hidden="true"></div>
+  </is-sticky>
 
 {% endblock %}
 
