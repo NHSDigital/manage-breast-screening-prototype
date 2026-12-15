@@ -1,15 +1,12 @@
 {# app/views/_includes/summary-lists/rows/nhs-number.njk #}
 
+{% from "_includes/nhs-number.njk" import copyableNhsNumber %}
+
 {% set nhsNumber = participant.medicalInformation.nhsNumber %}
 
 {% if nhsNumber %}
   {% set nhsNumberValueHtml %}
-    {{ appCopyToClipboard({
-      text: nhsNumber,
-      type: "value",
-      html: '<span class="nhsuk-u-font-code nhsuk-u-nowrap">' + (nhsNumber | formatNhsNumber) + '</span>',
-      label: "NHS number"
-    }) }}
+    {{ copyableNhsNumber(nhsNumber) }}
   {% endset %}
 {% endif %}
 

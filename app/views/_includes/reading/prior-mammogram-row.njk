@@ -11,6 +11,8 @@
   the current user from data.
 #}
 
+{%- from "_includes/nhs-number.njk" import copyableNhsNumber -%}
+
 {% macro priorMammogramRow(thisAppointment, mammogram) %}
   {% set priorsFragment = "row" %}
   <tr class="nhsuk-table__row" data-fragment-id="{{ mammogram.id }}">
@@ -27,7 +29,7 @@
         {{ thisParticipant | getShortNameReversed }}
       </p>
       <p class="nhsuk-u-secondary-text-colour app-nowrap nhsuk-u-margin-bottom-0">
-        NHS: {{ thisParticipant.medicalInformation.nhsNumber | formatNhsNumber }}
+        NHS: {{ copyableNhsNumber(thisParticipant.medicalInformation.nhsNumber) }}
       </p>
     </td>
 

@@ -6,6 +6,7 @@
    openIssues, caseAwaitingPriors, participant. #}
 {% from "_includes/reading/case-outcome-tag.njk" import caseOutcomeTag with context %}
 {% from "_includes/issues/tag.njk" import issueTag with context %}
+{% from "_includes/nhs-number.njk" import copyableNhsNumber %}
 
 <div class="app-header-with-status">
   <h1 class="nhsuk-heading-l">
@@ -37,5 +38,5 @@
 </div>
 
 <p class="nhsuk-u-secondary-text-colour">
-  NHS Number: {{ participant.medicalInformation.nhsNumber | formatNhsNumber }}
+  NHS number: {{ copyableNhsNumber(participant.medicalInformation.nhsNumber) }}
 </p>

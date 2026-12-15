@@ -1,6 +1,7 @@
 {# app/views/_includes/appointment-status-bar.njk #}
 
 {% from "_includes/issues/tag.njk" import issueTag with context %}
+{% from "_includes/nhs-number.njk" import copyableNhsNumber %}
 
 {# Appointment row items - date, time, tags #}
 {% set appointmentRowItems = [] %}
@@ -128,12 +129,7 @@
 
 {# NHS Number #}
 {% set nhsNumberHtml %}
-  {{ appCopyToClipboard({
-    text: participant.medicalInformation.nhsNumber,
-    type: "value",
-    html: '<span class="nhsuk-u-font-code nhsuk-u-nowrap">' + (participant.medicalInformation.nhsNumber | formatNhsNumber) + '</span>',
-    label: "NHS number"
-  }) }}
+  {{ copyableNhsNumber(participant.medicalInformation.nhsNumber) }}
 {% endset %}
 {% set participantRowItems = participantRowItems | push({
   key: "NHS:",

@@ -4,6 +4,7 @@
 {% from "_includes/reading/case-outcome-tag.njk" import caseOutcomeTag with context %}
 {% from "_includes/reading/read-opinion-tag.njk" import readOpinionTag with context %}
 {% from "_includes/issues/tag.njk" import issueTag with context %}
+{% from "_includes/nhs-number.njk" import copyableNhsNumber %}
 
 {% set isClinicContext = session.clinicId %}
 
@@ -314,7 +315,7 @@
                   {{ appointment.participant | getShortNameReversed }}
                 </p>
                 <p class="nhsuk-u-secondary-text-colour app-nowrap nhsuk-u-margin-bottom-1">
-                  NHS: {{ appointment.participant.medicalInformation.nhsNumber | formatNhsNumber }}
+                  NHS: {{ copyableNhsNumber(appointment.participant.medicalInformation.nhsNumber) }}
                 </p>
                 {% if appointment.medicalInformation.symptoms | length %}
                   <span class="app-reading-case-tag">{{ "Has symptoms" | toTag }}</span>
@@ -533,7 +534,7 @@
                   {{ appointment.participant | getShortNameReversed }}
                 </p>
                 <p class="nhsuk-u-secondary-text-colour app-nowrap nhsuk-u-margin-bottom-1">
-                  NHS: {{ appointment.participant.medicalInformation.nhsNumber | formatNhsNumber }}
+                  NHS: {{ copyableNhsNumber(appointment.participant.medicalInformation.nhsNumber) }}
                 </p>
                 {% if appointment.medicalInformation.symptoms | length %}
                   <span class="app-reading-case-tag">{{ "Has symptoms" | toTag }}</span>

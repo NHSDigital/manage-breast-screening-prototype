@@ -1,0 +1,21 @@
+{# app/views/_includes/nhs-number.njk
+
+   Renders an NHS number formatted in monospace code style and clickable to
+   copy to the clipboard (whitespace stripped on copy).
+
+   Arguments:
+   - nhsNumber - the raw or formatted NHS number string #}
+
+{%- from "_components/copy-to-clipboard/macro.njk" import appCopyToClipboard -%}
+
+{% macro copyableNhsNumber(nhsNumber) %}
+  {%- if nhsNumber -%}
+    {%- set nhsNumberValueHtml %}<span class="nhsuk-u-font-code nhsuk-u-nowrap">{{ nhsNumber | formatNhsNumber }}</span>{% endset -%}
+    {{- appCopyToClipboard({
+      text: nhsNumber,
+      type: "value",
+      html: nhsNumberValueHtml,
+      label: "NHS number"
+    }) -}}
+  {%- endif -%}
+{% endmacro %}

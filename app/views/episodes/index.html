@@ -1,6 +1,8 @@
 {# app/views/episodes/index.html #}
 {% extends 'layout-app.html' %}
 
+{% from "_includes/nhs-number.njk" import copyableNhsNumber %}
+
 {% set pageHeading = "Episodes" %}
 {% set gridColumn = "nhsuk-grid-column-full" %}
 
@@ -49,7 +51,7 @@
           {{ row.participant | getShortNameReversed }}
         </p>
         <p class="nhsuk-u-secondary-text-colour app-nowrap nhsuk-u-margin-bottom-0">
-          NHS: {{ row.participant.medicalInformation.nhsNumber | formatNhsNumber }}
+          NHS: {{ copyableNhsNumber(row.participant.medicalInformation.nhsNumber) }}
         </p>
       {% endset %}
 

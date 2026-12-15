@@ -13,7 +13,7 @@
 #}
 
 {%- from 'link/macro.njk' import link %}
-{%- from '_components/copy-to-clipboard/macro.njk' import appCopyToClipboard -%}
+{%- from "_includes/nhs-number.njk" import copyableNhsNumber -%}
 {%- from '_includes/clinic-completed-cell.njk' import clinicCompletedCell with context %}
 
 {% macro closeClinicAppointmentRow(appointment, participant, clinicId, showCompleted=false) %}
@@ -27,15 +27,7 @@
         <a href="/clinics/{{ clinicId }}/appointments/{{ appointment.id }}">{{ participant | getShortNameReversed }}</a>
       </p>
       <p class="nhsuk-u-secondary-text-colour nhsuk-body-s app-nowrap app-code-font nhsuk-u-margin-bottom-0">
-        {% set nhsNumberValueHtml %}
-          <span class="nhsuk-u-font-code nhsuk-u-nowrap">{{ participant.medicalInformation.nhsNumber | formatNhsNumber }}</span>
-        {% endset %}
-        {{ appCopyToClipboard({
-          text: participant.medicalInformation.nhsNumber,
-          type: "value",
-          html: nhsNumberValueHtml,
-          label: "NHS number"
-        }) }}
+        {{ copyableNhsNumber(participant.medicalInformation.nhsNumber) }}
       </p>
     </td>
     <td class="nhsuk-table__cell">

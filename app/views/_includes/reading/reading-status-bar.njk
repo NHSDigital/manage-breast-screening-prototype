@@ -1,6 +1,8 @@
 {# app/views/_includes/reading/reading-status-bar.njk #}
 {# Status bar for reading workflow - shows session/clinic context and participant info #}
 
+{% from "_includes/nhs-number.njk" import copyableNhsNumber %}
+
 {% set isClinicContext = session.clinicId %}
 {% set isSessionContext = not isClinicContext %}
 
@@ -92,12 +94,7 @@
 
   {# NHS Number #}
   {% set nhsNumberHtml %}
-    {{ appCopyToClipboard({
-      text: participant.medicalInformation.nhsNumber,
-      type: "value",
-      html: '<span class="nhsuk-u-font-code nhsuk-u-nowrap">' + (participant.medicalInformation.nhsNumber | formatNhsNumber) + '</span>',
-      label: "NHS number"
-    }) }}
+    {{ copyableNhsNumber(participant.medicalInformation.nhsNumber) }}
   {% endset %}
   {% set participantRowItems = participantRowItems | push({
     key: "NHS:",
