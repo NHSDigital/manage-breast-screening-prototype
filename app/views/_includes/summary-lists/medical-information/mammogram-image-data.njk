@@ -359,34 +359,7 @@
 {# Incomplete mammography #}
 {% if appointment.mammogramData.isIncompleteMammography and appointment.mammogramData.isIncompleteMammography | includes("yes") %}
   {% set incompleteMammographyHtml %}
-    {% if appointment.mammogramData.incompleteMammographyFollowUpAppointment %}
-      {% set followUpValue = appointment.mammogramData.incompleteMammographyFollowUpAppointment %}
-      {% if followUpValue == "No, record as 'partial mammography'" %}
-        {{ tag({
-          text: "Partial mammography",
-          colour: "orange",
-          classes: "nhsuk-u-margin-top-2 nhsuk-u-margin-bottom-2"
-        }) }}
-      {% elseif followUpValue == "Yes" %}
-        {{ tag({
-          text: "Technical recall recommended",
-          colour: "orange",
-          classes: "nhsuk-u-margin-top-2 nhsuk-u-margin-bottom-2"
-        }) }}
-      {% endif %}
-    {% endif %}
-    {% if appointment.mammogramData.incompleteMammographyReasons and appointment.mammogramData.incompleteMammographyReasons | length > 0 %}
-      {% if appointment.mammogramData.incompleteMammographyReasons | length == 1 %}
-        <p class="nhsuk-u-margin-bottom-2">Reason: {{ appointment.mammogramData.incompleteMammographyReasons[0] | lower }}</p>
-      {% else %}
-        <p class="nhsuk-u-margin-bottom-1">{{ "Reason" | pluralise(appointment.mammogramData.incompleteMammographyReasons | length) }}:</p>
-        <ul class="nhsuk-list nhsuk-list--bullet nhsuk-u-margin-bottom-2">
-          {% for reason in appointment.mammogramData.incompleteMammographyReasons %}
-            <li>{{ reason }}</li>
-          {% endfor %}
-        </ul>
-      {% endif %}
-    {% endif %}
+    {% include "_includes/summary-lists/medical-information/incomplete-mammography.njk" %}
   {% endset %}
   
   {% set summaryRows = summaryRows | push({

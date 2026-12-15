@@ -334,8 +334,8 @@ const generateMammogramImages = ({
   if (isSeedData && hasMissingViews) {
     const reason = faker.helpers.arrayElement(INCOMPLETE_MAMMOGRAPHY_REASONS)
     const followUp = weighted.select({
-      'Yes': 0.4,
-      "No, record as 'partial mammography'": 0.6
+      yes: 0.4,
+      no: 0.6
     })
 
     incompleteMammographyData = {

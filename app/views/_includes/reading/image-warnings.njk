@@ -11,7 +11,18 @@
   }) %}
 {% endif %}
 
-{# 2. Additional images (repeats or extra images for large breasts) #}
+{# 2. Incomplete mammography #}
+{% if appointment.mammogramData.isIncompleteMammography | includes("yes") %}
+  {% set incompleteValueHtml %}
+    {% include "_includes/summary-lists/medical-information/incomplete-mammography.njk" %}
+  {% endset %}
+  {% set imageWarningRows = imageWarningRows | push({
+    key: { text: "Not all mammograms taken" },
+    value: { html: incompleteValueHtml }
+  }) %}
+{% endif %}
+
+{# 3. Additional images (repeats or extra images for large breasts) #}
 {% if appointment.mammogramData.metadata.hasAdditionalImages %}
   {% if appointment.mammogramData.metadata.hasRepeat and appointment.mammogramData.metadata.hasExtraImages %}
     {% set additionalImagesText = "Some views were retaken. Extra images were also taken for large breasts." %}
@@ -28,42 +39,6 @@
   }) %}
 {% endif %}
 
-{# 3. Incomplete mammography #}
-{% if appointment.mammogramData.isIncompleteMammography | includes("yes") %}
-  {% set incompleteValueHtml %}
-    {% if appointment.mammogramData.incompleteMammographyReasons and appointment.mammogramData.incompleteMammographyReasons | length > 0 %}
-      {% if appointment.mammogramData.incompleteMammographyReasons | length == 1 %}
-        <p class="nhsuk-u-margin-bottom-2">Reason: {{ appointment.mammogramData.incompleteMammographyReasons[0] | lower }}</p>
-      {% else %}
-        <p class="nhsuk-u-margin-bottom-1">{{ "Reason" | pluralise(appointment.mammogramData.incompleteMammographyReasons | length) }}:</p>
-        <ul class="nhsuk-list nhsuk-list--bullet nhsuk-u-margin-bottom-2">
-          {% for reason in appointment.mammogramData.incompleteMammographyReasons %}
-            <li>{{ reason }}</li>
-          {% endfor %}
-        </ul>
-      {% endif %}
-    {% endif %}
-    {% if appointment.mammogramData.incompleteMammographyFollowUpAppointment %}
-      {% set followUpValue = appointment.mammogramData.incompleteMammographyFollowUpAppointment %}
-      {% if followUpValue == "No, record as 'partial mammography'" %}
-        {{ tag({
-          text: "Partial mammography",
-          colour: "orange"
-        }) }}
-      {% elseif followUpValue == "Yes" %}
-        {{ tag({
-          text: "Technical recall recommended",
-          colour: "orange"
-        }) }}
-      {% endif %}
-    {% endif %}
-  {% endset %}
-  {% set imageWarningRows = imageWarningRows | push({
-    key: { text: "Not all images taken" },
-    value: { html: incompleteValueHtml }
-  }) %}
-{% endif %}
-
 {# 4. Notes for reader #}
 {% if appointment.mammogramData.notesForReader %}
   {% set imageWarningRows = imageWarningRows | push({
@@ -74,5 +49,5 @@
 
 {# Render summary list if any rows #}
 {% if imageWarningRows | length %}
-  {{ summaryList({ rows: imageWarningRows, lastRowBorder: false }) }}
+  {{ summaryList({ rows: imageWarningRows, lastRowBorder: false } | handleSummaryListMissingInformation) }}
 {% endif %}
