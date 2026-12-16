@@ -1,0 +1,34 @@
+{# app/views/_includes/summary-lists/medical-information/incomplete-mammography.njk #}
+{# Displays the value HTML for the "Not all mammograms taken" summary list row #}
+
+{% set followUpValue = appointment.mammogramData.incompleteMammographyFollowUpAppointment %}
+{% set reasons = appointment.mammogramData.incompleteMammographyReasons %}
+{% set hasReasons = reasons and reasons | length > 0 %}
+{% set tagClasses = "nhsuk-u-margin-bottom-2" if hasReasons else "" %}
+
+{% if followUpValue == "no" %}
+  {{ tag({
+    text: "Partial mammography",
+    colour: "orange",
+    classes: tagClasses
+  }) }}
+{% elseif followUpValue == "yes" %}
+  {{ tag({
+    text: "Technical recall recommended",
+    colour: "orange",
+    classes: tagClasses
+  }) }}
+{% endif %}
+
+{% if hasReasons %}
+  {% if reasons | length == 1 %}
+    <p class="nhsuk-u-margin-bottom-0">Reason: {{ reasons[0] | lower }}</p>
+  {% else %}
+    <p class="nhsuk-u-margin-bottom-1">{{ "Reason" | pluralise(reasons | length) }}:</p>
+    <ul class="nhsuk-list nhsuk-list--bullet nhsuk-u-margin-bottom-0">
+      {% for reason in reasons %}
+        <li>{{ reason }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endif %}

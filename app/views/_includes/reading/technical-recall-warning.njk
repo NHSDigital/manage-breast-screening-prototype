@@ -1,0 +1,13 @@
+{# app/views/_includes/reading/technical-recall-warning.njk #}
+{# Display technical recall warning as a page-level callout on the opinion page #}
+
+{% set hasTechnicalRecall = appointment.mammogramData.incompleteMammographyFollowUpAppointment == "yes" and appointment.mammogramData.isIncompleteMammography | includes("yes") %}
+
+{% if hasTechnicalRecall %}
+  {{ warningCallout({
+    heading: {
+      text: "Technical recall recommended"
+    },
+    text: "Mammographer was unable to take all required images and recommended a technical recall."
+  }) }}
+{% endif %}

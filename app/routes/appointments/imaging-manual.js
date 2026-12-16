@@ -169,12 +169,8 @@ module.exports = (router) => {
         : mammogramData.incompleteMammographyReasons
           ? [mammogramData.incompleteMammographyReasons]
           : [],
-      incompleteMammographyReasonDetails:
-        mammogramData.incompleteMammographyReasonDetails,
       incompleteMammographyFollowUpAppointment:
         mammogramData.incompleteMammographyFollowUpAppointment,
-      incompleteMammographyFollowUpAppointmentDetails:
-        mammogramData.incompleteMammographyFollowUpAppointmentDetails,
       isImperfectButBestPossible: Array.isArray(
         mammogramData.isImperfectButBestPossible
       )
@@ -398,14 +394,8 @@ module.exports = (router) => {
       incompleteMammographyReasons: hasIncompleteMammography
         ? formData.incompleteMammographyReasons
         : null,
-      incompleteMammographyReasonDetails: hasIncompleteMammography
-        ? formData.incompleteMammographyReasonDetails
-        : null,
       incompleteMammographyFollowUpAppointment: hasIncompleteMammography
         ? formData.incompleteMammographyFollowUpAppointment
-        : null,
-      incompleteMammographyFollowUpAppointmentDetails: hasIncompleteMammography
-        ? formData.incompleteMammographyFollowUpAppointmentDetails
         : null,
       isImperfectButBestPossible: formData.isImperfectButBestPossible?.includes(
         'yes'
