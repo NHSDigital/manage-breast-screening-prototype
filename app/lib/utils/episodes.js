@@ -208,6 +208,19 @@ const isLastScreening = (appointment, data) =>
   Boolean(getEpisode(data, appointment?.episodeId)?.isLastScreening)
 
 /**
+ * Get a screening programme status from an episode
+ *
+ * @param {object} episode - Episode object
+ * @returns {string | null} 'new', 'final', or null
+ */
+const getEpisodeScreeningProgrammeStatus = (episode) => {
+  if (episode?.isFirstScreening) return 'new'
+  if (episode?.isLastScreening) return 'final'
+
+  return null
+}
+
+/**
  * Get a participant's screening programme status based on their episodes
  *
  * Returns 'new' if the participant's current or only episode is their first
@@ -221,10 +234,37 @@ const isLastScreening = (appointment, data) =>
 const getParticipantScreeningProgrammeStatus = (data, participantId) => {
   const episodes = getEpisodesForParticipant(data, participantId)
   const episode = getCurrentEpisode(data, participantId) || episodes.at(-1)
-  if (episode?.isFirstScreening) return 'new'
-  if (episode?.isLastScreening) return 'final'
+  return getEpisodeScreeningProgrammeStatus(episode)
+}
 
-  return null
+/**
+ * Get the display label for a participant's screening programme status
+ *
+ * @param {string | null} status - Screening programme status
+ * @returns {string | null} Display label, or null when there is no status
+ */
+const getScreeningProgrammeStatusLabel = (status) => {
+  const statusLabels = {
+    new: 'New to screening',
+    final: 'Final screening invite'
+  }
+
+  return statusLabels[status] || null
+}
+
+/**
+ * Get the tag colour for a participant's screening programme status
+ *
+ * @param {string | null} status - Screening programme status
+ * @returns {string | null} Tag colour, or null when there is no status
+ */
+const getScreeningProgrammeStatusTagColour = (status) => {
+  const statusColours = {
+    new: 'green',
+    final: 'red'
+  }
+
+  return statusColours[status] || null
 }
 
 /**
@@ -811,7 +851,10 @@ module.exports = {
   getEpisode,
   isFirstScreening,
   isLastScreening,
+  getEpisodeScreeningProgrammeStatus,
   getParticipantScreeningProgrammeStatus,
+  getScreeningProgrammeStatusLabel,
+  getScreeningProgrammeStatusTagColour,
   getEpisodesForParticipant,
   getCurrentEpisode,
   getEpisodeAppointments,

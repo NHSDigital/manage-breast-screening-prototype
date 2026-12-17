@@ -1,0 +1,14 @@
+{# app/views/_includes/screening-programme-status-inset.njk #}
+
+{% from "inset-text/macro.njk" import insetText %}
+
+{% set screeningProgrammeStatus = screeningProgrammeStatus or (appointment | getEpisodeScreeningProgrammeStatus if appointment else (data | getParticipantScreeningProgrammeStatus(participant.id))) %}
+{% if screeningProgrammeStatus == "new" %}
+  {{ insetText({
+    text: "This participant is new to screening. They may require a more detailed explanation of how the mammogram process works."
+  }) }}
+{% elseif screeningProgrammeStatus == "final" %}
+  {{ insetText({
+    text: "This participant is on their final screening episode. Help them to understand the next steps before their appointment is over."
+  }) }}
+{% endif %}

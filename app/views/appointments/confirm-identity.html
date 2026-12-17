@@ -16,6 +16,10 @@
 
   <h1>{{ pageHeading }}</h1>
 
+  {% set appointmentEpisode = data | getEpisode(appointment.episodeId) %}
+  {% set screeningProgrammeStatus = appointmentEpisode | getEpisodeScreeningProgrammeStatus %}
+  {% include "_includes/screening-programme-status-inset.njk" %}
+
   {{ appHiddenInput({
     name: "appointment[workflowStatus][confirm-identity]",
     value: "completed"
