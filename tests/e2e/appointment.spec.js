@@ -644,6 +644,12 @@ test.describe('Screening appointment', () => {
       `/clinics/${clinic.id}/appointments/${appointment.id}/start`
     )
     await page.getByRole('button', { name: 'Confirm identity' }).first().click()
+    const reviewSummaries = []
+    for (const sectionId of ['breast-features', 'symptoms']) {
+      const section = page.locator(`#${sectionId}`)
+      await expect(section).toHaveClass(/js-expandable-section/)
+      reviewSummaries.push(await section.locator('summary').innerText())
+    }
     await page
       .getByRole('button', { name: 'Complete all and authorise imaging' })
       .first()
@@ -653,9 +659,34 @@ test.describe('Screening appointment', () => {
       page.getByRole('heading', { name: 'Take mammogram images' })
     ).toBeVisible()
 
-    const expander = page.locator('#symptoms-and-breast-features')
-    await expect(expander).not.toHaveAttribute('open')
-    await expander.locator('summary').click()
+    const breastFeatures = page.locator('#breast-features')
+    const symptoms = page.locator('#symptoms')
+    for (const [index, section] of [breastFeatures, symptoms].entries()) {
+      await expect(section.locator('summary')).toHaveText(
+        reviewSummaries[index]
+      )
+      await expect(section).not.toHaveClass(/js-expandable-section/)
+    }
+    await expect(
+      breastFeatures.getByRole('heading', { name: 'Breast features' })
+    ).toBeVisible()
+    await expect(
+      symptoms.getByRole('heading', { name: 'Symptoms' })
+    ).toBeVisible()
+    await expect(breastFeatures).not.toHaveAttribute('open')
+    await expect(symptoms).not.toHaveAttribute('open')
+    await expect(breastFeatures).toContainText('No breast features added')
+    await expect(symptoms).toContainText('No symptoms added')
+    await expect(
+      page
+        .locator('details#breast-features, details#symptoms')
+        .evaluateAll((expanders) => expanders.map((expander) => expander.id))
+    ).resolves.toEqual(['breast-features', 'symptoms'])
+    await symptoms.locator('summary').click()
+    await expect(symptoms.locator('.nhsuk-inset-text')).toHaveCSS(
+      'margin-top',
+      '0px'
+    )
 
     // Symptom, in the modal
     const symptomModal = await clickToOpenModal(page, 'Lump', { exact: true })
@@ -678,13 +709,16 @@ test.describe('Screening appointment', () => {
     await expectModalClosed(symptomModal)
 
     await expect(page).toHaveURL(new RegExp(imagingUrl))
-    await expect(expander).toHaveAttribute('open')
-    await expect(expander).toContainText('1 symptom added')
-    await expect(expander).toContainText('Clinical sign')
+    await expect(symptoms).toHaveAttribute('open')
+    await expect(breastFeatures).not.toHaveAttribute('open')
+    await expect(symptoms).toContainText('1 symptom added')
+    await expect(breastFeatures).toContainText('No breast features added')
+    await expect(symptoms).toContainText('Clinical sign')
 
     // Breast feature, on its own page - the diagram's popover can't work in
     // a modal. Clicking anywhere on the body outline picks a region.
-    await expander.getByRole('button', { name: 'Add a feature' }).click()
+    await breastFeatures.locator('summary').click()
+    await breastFeatures.getByRole('button', { name: 'Add a feature' }).click()
     await expect(
       page.getByRole('heading', { name: 'Record breast features' })
     ).toBeVisible()
@@ -708,8 +742,25 @@ test.describe('Screening appointment', () => {
 
     await expect(page).toHaveURL(new RegExp(imagingUrl))
     await expect(page).not.toHaveURL(/_modal_breakout/)
-    await expect(expander).toHaveAttribute('open')
-    await expect(expander).toContainText('1 symptom and 1 breast feature added')
+    await expect(breastFeatures).toHaveAttribute('open')
+    await expect(symptoms).not.toHaveAttribute('open')
+    await expect(breastFeatures).toContainText('1 breast feature added')
+    await expect(symptoms).toContainText('1 symptom added')
+
+    await page.setViewportSize({ width: 800, height: 1000 })
+    await symptoms.locator('summary').click()
+    await expect(symptoms.locator('.nhsuk-summary-list')).toHaveCSS(
+      'display',
+      'block'
+    )
+
+    await page.goto(
+      `/clinics/${clinic.id}/appointments/${appointment.id}/medical-information`
+    )
+    await expect(page.getByRole('heading', { name: 'Symptoms' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Breast features' })
+    ).toBeVisible()
   })
 
   test('records why no images were needed after bilateral mastectomy', async ({

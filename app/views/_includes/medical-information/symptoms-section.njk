@@ -1,0 +1,48 @@
+{# app/views/_includes/medical-information/symptoms-section.njk #}
+
+{% set sectionHeading = "Symptoms" %}
+{% set subHeading = "Any signs or symptoms, including lumps, swelling, rashes or nipple changes" %}
+{% set sectionId = "symptoms" %}
+{% set scrollTo = sectionId %}
+
+{% set symptomsCount = appointment.medicalInformation.symptoms and appointment.medicalInformation.symptoms | length %}
+{% set symptomsContentsSummaryText %}{{ symptomsCount or "No" }} {{ "symptom" | pluralise(symptomsCount) }} added{% endset %}
+
+{% set symptomsCardContent %}
+  {% include "_includes/medical-information/symptoms-card-content.njk" %}
+{% endset %}
+
+{% switch displayFormat %}
+  {% case 'flat' %}
+    <h2 id="{{ sectionId }}">{{ sectionHeading }}</h2>
+    {{ symptomsCardContent | safe }}
+  {% case 'card' %}
+    {% call card({
+      heading: sectionHeading,
+      attributes: {
+        id: sectionId
+      }
+    }) %}
+      <p>
+        {{ subHeading }}
+      </p>
+      {{ symptomsCardContent | safe }}
+    {% endcall %}
+  {% default %}
+    {% set symptomsSummaryHtml %}
+      <span role="heading" aria-level="2">{{ sectionHeading }}</span>
+    {% endset %}
+    {{ appDetails({
+      id: sectionId,
+      classes: "nhsuk-expander nhsuk-u-margin-bottom-3 app-summary-list-container" if isImagingExpander else "nhsuk-expander js-expandable-section js-track-expanded",
+      summaryHtml: symptomsSummaryHtml,
+      subtitle: subHeading,
+      contentsSummary: symptomsContentsSummaryText,
+      html: symptomsCardContent,
+      status: (appointment | getMedicalInformationReviewStatus(sectionId)) if not isImagingExpander,
+      statusOptions: {
+        vocabulary: "medicalInformationReview"
+      },
+      open: query.scrollTo == sectionId if isImagingExpander
+    }) }}
+{% endswitch %}
