@@ -136,48 +136,7 @@
 
 {# -------------------------------------------------------------- #}
 {# Symptoms #}
-{% set sectionHeading = "Symptoms" %}
-{% set subHeading = "Any signs or symptoms, including lumps, swelling, rashes or nipple changes" %}
-{% set sectionId = sectionHeading | kebabCase %}
-{% set scrollTo = sectionId %}
-
-{% set symptomsCount = appointment.medicalInformation.symptoms and appointment.medicalInformation.symptoms | length %}
-{% set symptomsContentsSummaryText %}{{ symptomsCount or "No" }} {{ "symptom" | pluralise(symptomsCount) }} added{% endset %}
-
-{% set symptomsCardContent %}
-  {% include "_includes/medical-information/symptoms-card-content.njk" %}
-{% endset %}
-
-{% switch displayFormat %}
-  {% case 'flat' %}
-    <h2 id="{{ sectionId }}">{{ sectionHeading }}</h2>
-    {{ symptomsCardContent | safe }}
-  {% case 'card' %}
-    {% call card({
-      heading: sectionHeading,
-      attributes: {
-        id: sectionId
-      }
-    }) %}
-      <p>
-        {{ subHeading }}
-      </p>
-      {{ symptomsCardContent | safe }}
-    {% endcall %}
-  {% default %}
-    {{ appDetails({
-      id: sectionId,
-      classes: "nhsuk-expander js-expandable-section js-track-expanded",
-      summaryText: sectionHeading,
-      subtitle: subHeading,
-      contentsSummary: symptomsContentsSummaryText,
-      html: symptomsCardContent,
-      status: appointment | getMedicalInformationReviewStatus(sectionId),
-      statusOptions: {
-        vocabulary: "medicalInformationReview"
-      }
-    }) }}
-{% endswitch %}
+{% include "_includes/medical-information/symptoms-section.njk" %}
 
 {# -------------------------------------------------------------- #}
 {# HRT, pregnancy and breastfeeding #}
@@ -219,54 +178,7 @@
 
 {# -------------------------------------------------------------- #}
 {# Breast features #}
-{% set sectionHeading = "Breast features" %}
-{% set subHeading = "Non-surgical scars, moles and other features that may appear on mammogram images" %}
-{% set sectionId = sectionHeading | kebabCase %}
-{% set scrollTo = sectionId %}
-
-{% set rawBreastFeatures = appointment.medicalInformation.breastFeaturesRaw | parseJsonString %}
-{% set breastFeatures = appointment.medicalInformation.breastFeatures or rawBreastFeatures %}
-{% set breastFeaturesCount = breastFeatures | length %}
-{% set hasBreastFeatures = breastFeaturesCount > 0 %}
-
-{% set breastFeaturesContentsSummaryText %}
-  {{ breastFeaturesCount or "No" }} breast {{ "feature" | pluralise(breastFeaturesCount) }} added
-{% endset %}
-
-{% set breastFeaturesHtml %}
-  {% include "_includes/medical-information/breast-features.njk" %}
-{% endset %}
-
-{% switch displayFormat %}
-  {% case 'flat' %}
-    <h2 id="{{ sectionId }}">{{ sectionHeading }}</h2>
-    {{ breastFeaturesHtml | safe }}
-  {% case 'card' %}
-    {% call card({
-      heading: sectionHeading,
-      attributes: {
-        id: sectionId
-      }
-    }) %}
-      <p>
-        {{ subHeading }}
-      </p>
-      {{ breastFeaturesHtml | safe }}
-    {% endcall %}
-  {% default %}
-    {{ appDetails({
-      id: sectionId,
-      classes: "nhsuk-expander js-expandable-section js-track-expanded",
-      summaryText: sectionHeading,
-      subtitle: subHeading,
-      html: breastFeaturesHtml,
-      contentsSummary: breastFeaturesContentsSummaryText,
-      status: appointment | getMedicalInformationReviewStatus(sectionId),
-      statusOptions: {
-        vocabulary: "medicalInformationReview"
-      }
-    }) }}
-{% endswitch %}
+{% include "_includes/medical-information/breast-features-section.njk" %}
 
 {# -------------------------------------------------------------- #}
 {# Other medical information #}

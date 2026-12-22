@@ -1,0 +1,53 @@
+{# app/views/_includes/medical-information/breast-features-section.njk #}
+
+{% set sectionHeading = "Breast features" %}
+{% set subHeading = "Non-surgical scars, moles and other features that may appear on mammogram images" %}
+{% set sectionId = "breast-features" %}
+{% set scrollTo = sectionId %}
+
+{% set rawBreastFeatures = appointment.medicalInformation.breastFeaturesRaw | parseJsonString %}
+{% set breastFeatures = appointment.medicalInformation.breastFeatures or rawBreastFeatures %}
+{% set breastFeaturesCount = breastFeatures | length %}
+
+{% set breastFeaturesContentsSummaryText %}
+  {{ breastFeaturesCount or "No" }} breast {{ "feature" | pluralise(breastFeaturesCount) }} added
+{% endset %}
+
+{% set breastFeaturesHtml %}
+  {% include "_includes/medical-information/breast-features.njk" %}
+{% endset %}
+
+{% switch displayFormat %}
+  {% case 'flat' %}
+    <h2 id="{{ sectionId }}">{{ sectionHeading }}</h2>
+    {{ breastFeaturesHtml | safe }}
+  {% case 'card' %}
+    {% call card({
+      heading: sectionHeading,
+      attributes: {
+        id: sectionId
+      }
+    }) %}
+      <p>
+        {{ subHeading }}
+      </p>
+      {{ breastFeaturesHtml | safe }}
+    {% endcall %}
+  {% default %}
+    {% set breastFeaturesSummaryHtml %}
+      <span role="heading" aria-level="2">{{ sectionHeading }}</span>
+    {% endset %}
+    {{ appDetails({
+      id: sectionId,
+      classes: "nhsuk-expander nhsuk-u-margin-bottom-3" if isImagingExpander else "nhsuk-expander js-expandable-section js-track-expanded",
+      summaryHtml: breastFeaturesSummaryHtml,
+      subtitle: subHeading,
+      html: breastFeaturesHtml,
+      contentsSummary: breastFeaturesContentsSummaryText,
+      status: (appointment | getMedicalInformationReviewStatus(sectionId)) if not isImagingExpander,
+      statusOptions: {
+        vocabulary: "medicalInformationReview"
+      },
+      open: query.scrollTo == sectionId if isImagingExpander
+    }) }}
+{% endswitch %}
