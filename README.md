@@ -42,6 +42,30 @@ If a copy of the prototype is left running after you quit, `npm run kill` stops 
 - Use `tree app` to generate a tree diagram of the project
 - Documentation for the codebase, including how pages, forms, routes and data work, is in [docs/](docs/README.md). Instructions for coding assistants are in [.github/copilot-instructions.md](.github/copilot-instructions.md)
 
+## Running as a container
+
+The `Dockerfile` builds a production image that serves the prototype on port 3000 (set `PORT` to change it). To try it locally:
+
+```
+docker build -t rubie-prototype .
+docker run --rm -p 3000:3000 -e PROTOTYPE_PASSWORD=choose-a-password rubie-prototype
+```
+
+### Publishing to GitHub Container Registry
+
+The `Publish Docker image` workflow builds the image and pushes it to `ghcr.io/nhsdigital/manage-breast-screening-prototype` on every push to `main`, and when run manually from the Actions tab. Each image is tagged with the full commit SHA. Images built from `main` are also tagged `latest`. The run summary lists the exact image reference and its digest, and every tag is listed on the repository's Packages page.
+
+### Deploying to Azure Container Apps
+
+When creating the container app:
+
+- **Image**: `ghcr.io/nhsdigital/manage-breast-screening-prototype:<full commit SHA>`. Reference the SHA tag (or the `@sha256:` digest) rather than `latest`, so each deployment is a known commit.
+- **Registry**: the GHCR package must be public. If it stays private, add `ghcr.io` as a registry in the container app, with a GitHub username and a personal access token that has `read:packages`.
+- **Ingress**: enabled, target port `3000`, HTTP.
+- **Environment variables**: `PROTOTYPE_PASSWORD` is required: in production, with no password set, every page returns 401. Store it as a secret. Optional: `SHARED_DATA_MODE` (`off`, `on` or `room`) and `REAL_IMAGES_ACCESS_CODE`. `NODE_ENV=production` and `PORT=3000` are already set in the image. Never put real mammogram images in the image.
+- **Replicas**: set the minimum and maximum to 1. Sessions and shared data are held in memory, so each replica has its own, and a restart, redeploy or scale to zero loses them.
+- **Health probes**: the password covers every page, so an HTTP probe on `/` gets a 401. Use a TCP probe, or none. The first start is slow because the app builds its Sass and JavaScript.
+
 ## Security
 
 As with all prototypes made with the NHS.UK prototype kit, this is for research and testing only. Do not use with real participant data.
