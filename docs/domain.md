@@ -79,7 +79,7 @@ See [data-conventions.md](data-conventions.md) for how episodes behave in the da
 A participant's visit to a clinic, within a screening episode:
 
 - Links a participant to a clinic appointment slot
-- Tracks status through the visit: scheduled, checked in, in progress, complete. Other outcomes are partially screened, did not attend, attended not screened, cancelled and rescheduled
+- Tracks status through the visit: scheduled, checked in, claimed (a mammographer is collecting them, until they confirm identity), in progress, complete. Other outcomes are partially screened, did not attend, attended not screened, cancelled and rescheduled
 - If a bilateral mastectomy means no images are needed, the appointment is attended not screened and the participant is permanently excluded from future screening invitations
 - Partially screened means an expected view has no images. Views that weren't expected, such as after a mastectomy, don't count
 - Records attendance and outcomes

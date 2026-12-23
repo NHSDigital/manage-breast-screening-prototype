@@ -9,9 +9,10 @@
 <div id="appointment-header" data-live-region data-live-ids="{{ appointmentLiveIds }}" data-live-fields="{{ appointmentLiveFields }}" data-live-announcement="Appointment status: {{ appointment.status | getStatusText('appointment') }}">
   {# Banner if appointment is paused #}
   {% if appointment | isPaused %}
+    {% set pausedAt = appointment | getStatusTime("paused") %}
     {% set pausedBannerHtml %}
       <p class="nhsuk-notification-banner__heading">
-        This appointment is paused.
+        This appointment was paused by {{ appointment | getAppointmentOwnerId | getUsername({ identifyCurrentUser: true }) }}{% if pausedAt %} at {{ pausedAt | formatTimeString }}{% endif %}.
       </p>
     {% endset %}
 
@@ -35,6 +36,20 @@
 
     {{ notificationBanner({
       html: waitingBannerHtml,
+      type: "information"
+    }) }}
+  {% endif %}
+
+  {# Banner if someone else has claimed the appointment #}
+  {% if (appointment | isClaimed) and not (appointment | isOwnedByCurrentUser) %}
+    {% set claimedBannerHtml %}
+      <p class="nhsuk-notification-banner__heading">
+        {{ appointment | getAppointmentOwnerId | getUsername({ identifyCurrentUser: true }) }} claimed this appointment at {{ appointment.attribution.claimedAt | formatTimeString }}.
+      </p>
+    {% endset %}
+
+    {{ notificationBanner({
+      html: claimedBannerHtml,
       type: "information"
     }) }}
   {% endif %}
@@ -140,22 +155,34 @@
       {% set handOver = appointment | getLastHandOver %}
       <div class="nhsuk-button-group">
         {{ button({
-          text: "Resume appointment" if (handOver and handOver.userId == currentUser.id) else "Pick up appointment",
+          text: "Resume" if (handOver and handOver.userId == currentUser.id) else "Pick up",
           href: "./pick-up"
+        }) }}
+      </div>
+    {% elseif appointment | canReleaseAppointment(currentUser.id) %}
+      <div class="nhsuk-button-group">
+        {{ button({
+          text: "Resume",
+          href: "./confirm-identity"
+        }) }}
+        {{ button({
+          text: "Release",
+          href: "./release",
+          variant: "secondary"
         }) }}
       </div>
     {% elseif appointment | canTakeOverAppointment(currentUser.id) %}
       <div class="nhsuk-button-group">
         {{ button({
-          text: "Take over appointment",
+          text: "Take over",
           href: (appointmentUrl + "/take-over") | urlWithReferrer(currentUrl),
           variant: "secondary"
         } | openInModal) }}
       </div>
-    {% elseif appointment | isPaused or (appointment | isInProgress and appointment | isOwnedByCurrentUser) %}
+    {% elseif appointment | isActive and appointment | isOwnedByCurrentUser %}
       <div class="nhsuk-button-group">
         {{ button({
-          text: "Resume appointment",
+          text: "Resume",
           href: "./resume"
         }) }}
         <a href="{{ (appointmentUrl + '/attended-not-screened-reason') | urlWithReferrer(currentUrl) }}" class="nhsuk-link app-link--warning">
@@ -165,8 +192,8 @@
     {% elseif appointment | hasNotStarted %}
       <div class="nhsuk-button-group">
         {{ button({
-          text: "Start this appointment",
-          href: "./start"
+          text: "Claim",
+          href: "./claim"
         }) }}
         {% if appointment.status == 'scheduled' %}
           <a href="{{ (appointmentUrl + '/mark-did-not-attend') | urlWithReferrer(currentUrl) }}" class="nhsuk-link app-link--warning nhsuk-link--no-visited-state">

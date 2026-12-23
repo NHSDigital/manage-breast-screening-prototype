@@ -1,7 +1,7 @@
 // app/routes/appointments/lifecycle.js
 //
-// The appointment lifecycle: starting, resuming, pausing, handing over,
-// picking up, taking over and exiting an appointment, checking in (and
+// The appointment lifecycle: claiming, releasing, starting, resuming,
+// pausing, handing over, picking up, taking over and exiting an appointment, checking in (and
 // undoing check-in), attended-not-screened, and completion. Status changes
 // here also move the appointment's episode along (see
 // updateAppointmentStatus).
@@ -31,7 +31,10 @@ const {
 } = require('../../lib/utils/mastectomy')
 const {
   changeImagesTakenBy,
+  getStatusBeforeClaim,
+  recordAppointmentClaimed,
   recordAppointmentDiscarded,
+  recordAppointmentReleased,
   recordAppointmentHandedOver,
   recordAppointmentPaused,
   recordAppointmentPickedUp,
@@ -41,10 +44,15 @@ const {
   recordIdentityConfirmed,
   recordImagingAuthorised
 } = require('../../lib/utils/appointment-attribution')
-const { getAppointmentNextWorkflowStep } = require('../../lib/utils/status')
+const {
+  getAppointmentNextWorkflowStep,
+  hasNotStarted
+} = require('../../lib/utils/status')
 const {
   canHandOverAppointment,
-  canTakeOverAppointment
+  canReleaseAppointment,
+  canTakeOverAppointment,
+  getAppointmentOwnerId
 } = require('../../lib/utils/roles-and-permissions')
 const { formatUserName } = require('../../lib/utils/users')
 const { hasMissingExpectedViews } = require('../../lib/utils/expected-views')
@@ -121,12 +129,151 @@ const handOverAndGetNextUrl = (req, clinicId, appointmentId) => {
   return `/clinics/${clinicId}`
 }
 
+/**
+ * Claim an appointment for the current user if nobody has claimed or started
+ * it yet. Claiming drops the working copies so the claim starts from the
+ * saved record.
+ *
+ * @param {object} data - Session data
+ * @param {string} appointmentId - Appointment ID
+ * @returns {boolean} Whether it was claimed
+ */
+const claimAppointment = (data, appointmentId) => {
+  const appointment = getAppointment(data, appointmentId)
+  if (!hasNotStarted(appointment)) return false
+
+  delete data.appointment
+  delete data.participant
+
+  const previousStatus = appointment.status
+  updateAppointmentStatus(data, appointmentId, 'claimed', {
+    useSavedAppointment: true
+  })
+  recordAppointmentClaimed(data, appointmentId, previousStatus)
+  return true
+}
+
+/**
+ * Start a claimed appointment for its owner, as confirming identity does
+ *
+ * @param {object} data - Session data
+ * @param {string} appointmentId - Appointment ID
+ */
+const startClaimedAppointment = (data, appointmentId) => {
+  updateAppointmentStatus(data, appointmentId, 'in_progress', {
+    useSavedAppointment: true
+  })
+  recordAppointmentStarted(data, appointmentId)
+}
+
+/**
+ * Explain why an appointment can't be claimed, started or released by the
+ * current user, such as when their page was out of date and someone else got
+ * there first
+ *
+ * @param {object} req - Express request
+ * @param {object} appointment - Appointment
+ */
+const flashNotYours = (req, appointment) => {
+  const data = req.session.data
+  const ownerId = getAppointmentOwnerId(appointment)
+  const participantName = getShortName(
+    getParticipant(data, appointment.participantId)
+  )
+  if (ownerId && ownerId !== data.currentUser?.id) {
+    const ownerName = formatUserName(
+      (data.users || []).find((user) => user.id === ownerId)
+    )
+    const action = appointment.status === 'claimed' ? 'claimed' : 'started'
+    req.flash(
+      'info',
+      `${ownerName} has already ${action} ${participantName}’s appointment`
+    )
+  } else {
+    req.flash(
+      'info',
+      `${participantName}’s appointment has changed since your page loaded`
+    )
+  }
+}
+
+/**
+ * Release the current user's claim, returning the appointment to the status
+ * it was claimed from, and return where to go next: the clinic list, or
+ * returnTo (as the header logo link sends)
+ *
+ * @param {object} req - Express request
+ * @param {string} clinicId - Clinic ID
+ * @param {string} appointmentId - Appointment ID
+ * @param {string} [returnTo] - Where to go instead of the clinic list
+ * @returns {string} URL to redirect to
+ */
+const releaseAndGetNextUrl = (req, clinicId, appointmentId, returnTo) => {
+  const data = req.session.data
+  const appointment = getAppointment(data, appointmentId)
+
+  if (!canReleaseAppointment(appointment, data.currentUser?.id)) {
+    flashNotYours(req, appointment)
+    return `/clinics/${clinicId}/appointments/${appointmentId}/appointment`
+  }
+
+  // Edits made while claimed are dropped, like a discard
+  delete data.appointment
+  delete data.participant
+
+  const status = getStatusBeforeClaim(appointment)
+  updateAppointmentStatus(data, appointmentId, status, {
+    useSavedAppointment: true
+  })
+  recordAppointmentReleased(data, appointmentId, status)
+
+  const participant = getParticipant(data, appointment.participantId)
+  req.flash('success', {
+    wrapWithHeading: `${getShortName(participant)}’s appointment has been released`
+  })
+
+  return returnTo || `/clinics/${clinicId}`
+}
+
 // Where whoever picks up or takes over an appointment carries on
 const getNextStepUrl = (clinicId, appointment) =>
   `/clinics/${clinicId}/appointments/${appointment.id}/${getAppointmentNextWorkflowStep(appointment).id}`
 
 module.exports = (router) => {
-  // Main route for starting a new appointment
+  // Claim an appointment: the current user is going to see this participant.
+  // It starts when they confirm identity
+  router.get(
+    '/clinics/:clinicId/appointments/:appointmentId/claim',
+    (req, res) => {
+      const { clinicId, appointmentId } = req.params
+      const data = req.session.data
+      const appointment = getAppointment(data, appointmentId)
+      const appointmentUrl = `/clinics/${clinicId}/appointments/${appointmentId}`
+
+      if (
+        !claimAppointment(data, appointmentId) &&
+        !canReleaseAppointment(appointment, data.currentUser?.id)
+      ) {
+        flashNotYours(req, appointment)
+        return res.redirect(`${appointmentUrl}/appointment`)
+      }
+
+      res.redirect(`${appointmentUrl}/confirm-identity`)
+    }
+  )
+
+  // Release a claimed appointment, such as when the participant isn't there
+  router.get(
+    '/clinics/:clinicId/appointments/:appointmentId/release',
+    (req, res) => {
+      const { clinicId, appointmentId } = req.params
+      res.redirect(releaseAndGetNextUrl(req, clinicId, appointmentId))
+    }
+  )
+
+  // Claim and start in one go. Not used by the interface: a shortcut for
+  // the index page and tests, which can also pre-complete workflow sections
+  // and go straight to a later page
   router.get(
     '/clinics/:clinicId/appointments/:appointmentId/start',
     (req, res) => {
@@ -140,15 +287,11 @@ module.exports = (router) => {
         `Starting appointment for appointment ${req.params.appointmentId} by user ${currentUser.id}`
       )
 
-      // Only allow starting appointments that haven't been started yet (scheduled or checked in, not paused or already in progress)
       if (
-        appointment?.status === 'scheduled' ||
-        appointment?.status === 'checked_in'
+        claimAppointment(data, req.params.appointmentId) ||
+        canReleaseAppointment(appointment, data.currentUser?.id)
       ) {
-        updateAppointmentStatus(data, req.params.appointmentId, 'in_progress', {
-          useSavedAppointment: true
-        })
-        recordAppointmentStarted(data, req.params.appointmentId)
+        startClaimedAppointment(data, req.params.appointmentId)
       }
 
       // Parse and apply workflow status from query parameters
@@ -291,6 +434,15 @@ module.exports = (router) => {
       }
       recordAppointmentTakenOver(data, appointmentId)
 
+      // A claim taken over is still a claim, which confirming identity starts
+      if (appointment.status === 'claimed') {
+        return res.redirect(
+          modalBreakout(
+            `/clinics/${clinicId}/appointments/${appointmentId}/confirm-identity`
+          )
+        )
+      }
+
       res.redirect(modalBreakout(getNextStepUrl(clinicId, appointment)))
     }
   )
@@ -322,6 +474,24 @@ module.exports = (router) => {
       const imagesTaken = answers._imagesTaken
       const pauseAction = answers._pauseAction
       const exitAction = answers._exitAction
+
+      // Nothing has started on a claimed appointment, so exiting it, including
+      // through the header logo link, releases it
+      // The logo link's returnTo is read from this request, as the kit also
+      // keeps it in the session, where it would outlive this exit
+      if (appointment?.status === 'claimed') {
+        delete data.returnTo
+        return res.redirect(
+          modalBreakout(
+            releaseAndGetNextUrl(
+              req,
+              clinicId,
+              appointmentId,
+              req.query.returnTo
+            )
+          )
+        )
+      }
 
       // Handle pause action from images-completed scenario
       if (pauseAction === 'yes') {
@@ -405,12 +575,35 @@ module.exports = (router) => {
     }
   )
 
-  // Confirm the participant's identity, recording who confirmed it
+  // Confirm the participant's identity, recording who confirmed it. This
+  // starts a claimed appointment
   router.post(
     '/clinics/:clinicId/appointments/:appointmentId/confirm-identity-answer',
     (req, res) => {
       const { clinicId, appointmentId } = req.params
-      recordIdentityConfirmed(req.session.data, appointmentId)
+      const data = req.session.data
+      const appointment = getAppointment(data, appointmentId)
+
+      // Only whoever holds the claim, or is running the appointment, can
+      // confirm identity. Anything else means the page was out of date, such
+      // as the claim having been released or taken over since
+      const currentUserId = data.currentUser?.id
+      const isRunningIt =
+        appointment?.status === 'in_progress' &&
+        getAppointmentOwnerId(appointment) === currentUserId
+      if (!canReleaseAppointment(appointment, currentUserId) && !isRunningIt) {
+        flashNotYours(req, appointment)
+        delete data.appointment
+        delete data.participant
+        return res.redirect(
+          `/clinics/${clinicId}/appointments/${appointmentId}/appointment`
+        )
+      }
+      if (appointment.status === 'claimed') {
+        startClaimedAppointment(data, appointmentId)
+      }
+
+      recordIdentityConfirmed(data, appointmentId)
       res.redirect(
         `/clinics/${clinicId}/appointments/${appointmentId}/review-medical-information`
       )

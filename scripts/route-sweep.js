@@ -38,6 +38,8 @@ const skippedPaths = [
   { pattern: /\/check-in\//, reason: 'checks a participant in' },
   { pattern: /^\/shared-data\/start$/, reason: 'turns shared data on' },
   { pattern: /\/start$/, reason: 'starts an appointment' },
+  { pattern: /\/claim$/, reason: 'claims an appointment' },
+  { pattern: /\/release$/, reason: 'releases a claimed appointment' },
   { pattern: /\/resume$/, reason: 'resumes an appointment' },
   { pattern: /\/pick-up$/, reason: 'picks up a handed over appointment' },
   { pattern: /\/undo-check-in$/, reason: 'reverses a check-in' },

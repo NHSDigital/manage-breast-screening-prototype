@@ -594,6 +594,27 @@ const generateClinicsForDay = (
         ]
       : null
 
+    // And one claimed appointment, to show someone on their way to collect a
+    // participant. Picked the same way as the paused one, from its own seeded
+    // stream so the other picks don't change
+    const claimedSlotCandidates = pausedSlotCandidates.filter(
+      (slot) => slot !== pausedSlot
+    )
+    const claimedRandom = createSeededRandom(
+      [
+        seed,
+        unit.id,
+        `day${dayOffset}`,
+        `clinic${clinicIndex}`,
+        'claimed'
+      ].join('-')
+    )
+    const claimedSlot = claimedSlotCandidates.length
+      ? claimedSlotCandidates[
+          Math.floor(claimedRandom() * claimedSlotCandidates.length)
+        ]
+      : null
+
     remainingSlots.forEach((slot) => {
       // Pick risk level based on clinic's supported levels
       const availableRiskLevels = clinic.riskLevels
@@ -647,11 +668,13 @@ const generateClinicsForDay = (
         // For today, create one in-progress appointment (first participant
         // in the first available slot of a clinic that has started)
         const isPaused = slot === pausedSlot && i === 0
+        const isClaimed = slot === claimedSlot && i === 0
         const shouldBeInProgress =
           isToday &&
           clinicState === 'as-now' &&
           !hasCreatedInProgressAppointment &&
           !isPaused &&
+          !isClaimed &&
           i === 0 &&
           dayjs(slot.dateTime).isBefore(clinicNow)
 
@@ -661,7 +684,7 @@ const generateClinicsForDay = (
           clinic,
           outcomeWeights: config.screening.outcomes[clinic.clinicType],
           forceInProgress: shouldBeInProgress,
-          forceStatus: isPaused ? 'paused' : undefined,
+          forceStatus: isPaused ? 'paused' : isClaimed ? 'claimed' : undefined,
           mammographers: mammographersByClinic.get(clinic.id),
           seedDataProfile,
           clinicTime: thisClinicTime,

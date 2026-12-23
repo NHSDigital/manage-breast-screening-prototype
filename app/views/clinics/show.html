@@ -116,7 +116,7 @@
         }) }}
         {% if mammographerItems | length %}
           <h4 class="nhsuk-heading-xs nhsuk-u-margin-top-3 nhsuk-u-margin-bottom-2">Filter appointments by mammographer</h4>
-          <p class="nhsuk-hint nhsuk-u-margin-bottom-2">For in progress and complete appointments</p>
+          <p class="nhsuk-hint nhsuk-u-margin-bottom-2">For active and complete appointments</p>
           {{ checkboxes({
             idPrefix: "filter-mammographer",
             name: mammographerGroup.name,
@@ -164,7 +164,7 @@
 {% set tabItems = [
   { id: 'remaining', label: 'Remaining' },
   { id: 'checked-in', label: 'Checked in' },
-  { id: 'in-progress', label: 'In progress' },
+  { id: 'active', label: 'Active' },
   { id: 'complete', label: 'Complete' },
   { id: 'all', label: 'All' }
 ] %}
@@ -213,8 +213,8 @@
   {% set noAppointmentsMessage = "There are no remaining participants." %}
 {% elseif status == 'checked-in' %}
   {% set noAppointmentsMessage = "There are no checked-in participants." %}
-{% elseif status == 'in-progress' %}
-  {% set noAppointmentsMessage = "There are no in-progress participants." %}
+{% elseif status == 'active' %}
+  {% set noAppointmentsMessage = "There are no active participants." %}
 {% elseif status == 'complete' %}
   {% set noAppointmentsMessage = "There are no completed participants." %}
 {% else %}
@@ -233,7 +233,7 @@
   {% endif %}
 {% else %}
   {# Remaining and Checked in break the check-in time into its own sortable
-     column; In progress, Complete and All break out the mammographer and
+     column; Active, Complete and All break out the mammographer and
      completion order; Complete drops the Actions column as every row is final #}
   {% set columns = status | getClinicTableColumns %}
   <table class="nhsuk-table nhsuk-table--compact nhsuk-table--striped nhsuk-table--sortable app-clinic-appointments-table{{ " app-clinic-appointments-table--with-checked-in" if columns.checkedIn }}{{ " app-clinic-appointments-table--with-screened-by" if columns.screenedBy }}{{ " app-clinic-appointments-table--with-started-at" if columns.startedAt }}{{ " app-clinic-appointments-table--with-completed" if columns.completed }}{{ " app-clinic-appointments-table--no-actions" if not columns.actions }}">
@@ -278,7 +278,7 @@
           <th scope="col" class="nhsuk-table__header app-clinic-appointments-table__dob-column">Date of birth</th>
           <th scope="col" class="nhsuk-table__header app-clinic-appointments-table__appointment-column">Status</th>
           {% if columns.startedAt %}
-            <th scope="col" class="nhsuk-table__header app-clinic-appointments-table__started-at-column">Started at</th>
+            <th scope="col" class="nhsuk-table__header app-clinic-appointments-table__started-at-column">Since</th>
           {% endif %}
           {% if columns.completed %}
             {% set completedDirection = "ascending" if sort == "completed-ascending" else ("descending" if sort == "completed-descending" else none) %}

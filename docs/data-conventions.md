@@ -218,6 +218,7 @@ write them, so the owner, who did what and the history can't disagree:
 
 ```js
 appointment.attribution: {      // current state
+  claimedAt, claimedBy          // who claimed it; cleared if released
   startedAt, startedBy          // never cleared, except by a discard
   ownerId                       // who has it now; cleared when it ends
   authorisedBy, authorisedAt    // who authorised imaging, and when
@@ -230,6 +231,19 @@ appointment.activityLog: [      // history; only grows
 ]
 ```
 
+- **Claim.** A mammographer claims a scheduled or checked in appointment
+  before collecting the participant (`claimed`, details: the status before).
+  Its status becomes `claimed` (counted as active) and they own it, but it
+  hasn't started: confirming identity starts it, so `startedAt` is when
+  identity was confirmed. Until then only confirm identity and the pages it
+  links to are open; later workflow pages redirect there
+  (`PAGES_AFTER_STARTING` in the appointment middleware). The owner can
+  release it (`released`), from confirm identity, the appointment page or
+  exit appointment, which puts back the status it had before the claim
+  (`getStatusBeforeClaim`) and clears `claimedAt`, `claimedBy` and the
+  owner. Anyone else can take over a claim; it stays claimed, with them as
+  the claimant. A claim never expires. Claiming something someone else has
+  just claimed or started shows a message instead.
 - **Owner.** Starting, resuming or pausing an appointment makes that person
   the owner, so a paused appointment keeps whoever paused it. Anyone else
   takes it over (`taken_over`, with `previousOwnerId`), after confirming.
@@ -273,7 +287,9 @@ appointment.activityLog: [      // history; only grows
   IR(ME)R practitioner, who isn't at the appointment.
   `getAppointmentMammographerIds` lists everyone who worked on it, so it is
   also the list of operators.
-- **Log entry types:** `checked_in`, `check_in_undone`, `started`,
+- **Log entry types:** `checked_in`, `check_in_undone`, `claimed`
+  (details: the status before), `released` (details: the status it went
+  back to), `started`,
   `identity_confirmed`, `imaging_authorised`, `imaging_started`
   (details: who is taking the images), `images_taken_by_changed` (details:
   who is taking them now and who was before), `paused`, `resumed`,

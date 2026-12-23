@@ -186,10 +186,18 @@ module.exports = (router) => {
       const data = req.session.data
       const appointment = getAppointment(data, appointmentId)
 
-      if (appointment) {
+      // Only offered on a scheduled appointment. Another user may have
+      // claimed or checked it in since this page loaded
+      if (appointment?.status === 'scheduled') {
         const participantName = getShortName(data.participant)
         updateAppointmentStatus(data, appointmentId, 'did_not_attend')
         req.flash('success', `${participantName} marked as did not attend`)
+      } else if (appointment) {
+        const participantName = getShortName(data.participant)
+        req.flash(
+          'info',
+          `${participantName}’s appointment has changed since your page loaded`
+        )
       }
 
       const returnUrl = getReturnUrl(

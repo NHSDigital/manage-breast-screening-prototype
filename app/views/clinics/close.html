@@ -65,14 +65,14 @@
 
         {% if needsOutcomeCount %}
           {% set needsOutcomeHtml %}
-            {% if inProgressAppointments | length %}
-              <h3 class="nhsuk-heading-s">In progress</h3>
-              {% if inProgressAppointments | length == 1 %}
-                <p>This appointment needs to be completed or ended by the mammographer it is assigned to.</p>
+            {% if activeAppointments | length %}
+              <h3 class="nhsuk-heading-s">Active</h3>
+              {% if activeAppointments | length == 1 %}
+                <p>This appointment needs to be completed, ended or released by the mammographer it is assigned to.</p>
               {% else %}
-                <p>These appointments need to be completed or ended by the mammographers they are assigned to.</p>
+                <p>These appointments need to be completed, ended or released by the mammographers they are assigned to.</p>
               {% endif %}
-              {{ statusGroupTable(inProgressAppointments, clinicId) }}
+              {{ statusGroupTable(activeAppointments, clinicId) }}
             {% endif %}
 
             {% if checkedInAppointments | length %}

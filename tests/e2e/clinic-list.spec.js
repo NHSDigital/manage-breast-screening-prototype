@@ -138,10 +138,10 @@ const findClinicWithNewAndReturningParticipants = () => {
 }
 
 test.describe('Clinic appointment list', () => {
-  test('shows in-progress and paused appointments on the Remaining tab', async ({
+  test('shows in-progress, paused and claimed appointments on the Remaining tab', async ({
     page
   }) => {
-    for (const status of ['in_progress', 'paused']) {
+    for (const status of ['in_progress', 'paused', 'claimed']) {
       const { clinic, appointment } = findTodayAppointment({ status })
       const row = page.locator(`tr[data-fragment-id="${appointment.id}"]`)
       const remainingTab = page
@@ -158,7 +158,7 @@ test.describe('Clinic appointment list', () => {
         `(${await page.locator('tbody tr[data-fragment-id]').count()})`
       )
 
-      await page.goto(`/clinics/${clinic.id}/in-progress`)
+      await page.goto(`/clinics/${clinic.id}/active`)
 
       await expect(row).toBeVisible()
     }
@@ -192,7 +192,7 @@ test.describe('Clinic appointment list', () => {
     await expect(completedColumn).toBeEmpty()
     await expect(completedColumn.locator('.nhsapp-badge')).toHaveCount(0)
 
-    await page.goto(`/clinics/${clinic.id}/in-progress`)
+    await page.goto(`/clinics/${clinic.id}/active`)
 
     await expect(statusColumn).not.toContainText(ownerName)
     await expect(startedAtColumn).toContainText(ownerName)
@@ -241,7 +241,7 @@ test.describe('Clinic appointment list', () => {
     for (const tab of [
       'remaining',
       'checked-in',
-      'in-progress',
+      'active',
       'complete',
       'all'
     ]) {
