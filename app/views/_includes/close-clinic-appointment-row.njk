@@ -37,7 +37,9 @@
         {% if handOver %}
           <span class="nhsuk-u-secondary-text-colour nhsuk-body-s nhsuk-u-margin-bottom-0">from {{ handOver.userId | getUsername({ identifyCurrentUser: true }) }}</span>
         {% endif %}
-      {% elseif appointment | isInProgress and appointment.attribution.startedBy %}
+      {% elseif appointment | isClaimed or appointment | isPaused %}
+        <span class="nhsuk-u-secondary-text-colour nhsuk-body-s nhsuk-u-margin-bottom-0">by {{ appointment | getAppointmentOwnerId | getUsername({ identifyCurrentUser: true }) }}</span>
+      {% elseif appointment | isActive and appointment.attribution.startedBy %}
         <span class="nhsuk-u-secondary-text-colour nhsuk-body-s nhsuk-u-margin-bottom-0">with {{ appointment | getAppointmentOwnerId | getUsername({ identifyCurrentUser: true }) }}</span>
       {% endif %}
       {% if appointment.status == "rescheduled" and appointment | hasStoppedDetails %}
@@ -63,7 +65,7 @@
 
     <td class="nhsuk-table__cell">
       {# Undoing attended not screened or rescheduled also clears the recorded details #}
-      {% if appointment | isInProgress %}
+      {% if appointment | isActive %}
         <a href="/clinics/{{ clinicId }}/appointments/{{ appointment.id }}">Go to appointment</a>
       {% elseif appointment.status == "checked_in" %}
         {{ link({

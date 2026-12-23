@@ -94,7 +94,7 @@
   }
 }
 
-// In progress and All tabs merge Screened by into Status, so five columns
+// Active and All tabs merge Screened by into Status, so five columns
 // need their own widths
 .app-clinic-appointments-table--with-screened-by {
   .app-clinic-appointments-table__time-column {
@@ -129,7 +129,7 @@
   }
 }
 
-// In progress tab adds a Started at column, so adjust widths to make room
+// Active tab adds a Since column, so adjust widths to make room
 .app-clinic-appointments-table--with-started-at {
   .app-clinic-appointments-table__time-column {
     width: 10%;

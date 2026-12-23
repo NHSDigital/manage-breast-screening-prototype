@@ -244,6 +244,18 @@ const generateAppointment = ({
     return faker.helpers.arrayElement(pool).id
   }
 
+  // An owner who isn't the default signed-in user, so the appointment page
+  // offers "Take over" rather than the owner's own actions
+  const pickOtherMammographerId = () => {
+    const defaultUserId = users[0].id
+    const otherMammographers = (mammographers || []).filter(
+      (user) => user.id !== defaultUserId
+    )
+    return otherMammographers.length
+      ? faker.helpers.arrayElement(otherMammographers).id
+      : pickMammographerId()
+  }
+
   // A clock time (e.g. "9:05") as a dayjs on the clinic day
   const onClinicDay = (clockTime) => {
     const [clockHours, clockMinutes] = clockTime.split(':')
@@ -486,15 +498,7 @@ const generateAppointment = ({
       }),
       'minute'
     )
-    // Not the default signed-in user, so the clinic list shows "Take over
-    // appointment" rather than "Resume appointment"
-    const defaultUserId = users[0].id
-    const otherMammographers = (mammographers || []).filter(
-      (user) => user.id !== defaultUserId
-    )
-    const ownerId = otherMammographers.length
-      ? faker.helpers.arrayElement(otherMammographers).id
-      : pickMammographerId()
+    const ownerId = pickOtherMammographerId()
     Object.assign(
       appointmentBase,
       buildAttribution({
@@ -521,11 +525,47 @@ const generateAppointment = ({
     )
   }
 
+  // For claimed appointments, another mammographer has just claimed a checked
+  // in participant and not yet confirmed their identity, so it hasn't started
+  if (appointmentStatus === 'claimed') {
+    const claimedAt = simulatedDateTime.subtract(
+      faker.number.int({ min: 1, max: 8 }),
+      'minute'
+    )
+    const ownerId = pickOtherMammographerId()
+    appointmentBase.attribution = {
+      claimedAt: claimedAt.toISOString(),
+      claimedBy: ownerId,
+      ownerId
+    }
+    appointmentBase.activityLog = [
+      {
+        type: 'claimed',
+        userId: ownerId,
+        timestamp: claimedAt.toISOString(),
+        details: { previousStatus: 'checked_in' }
+      }
+    ]
+    appointmentBase.statusHistory.push(
+      {
+        status: 'checked_in',
+        timestamp: claimedAt
+          .subtract(faker.number.int({ min: 2, max: 15 }), 'minute')
+          .toISOString()
+      },
+      {
+        status: 'claimed',
+        timestamp: claimedAt.toISOString()
+      }
+    )
+  }
+
   if (
     (!isPast || notStarted) &&
     !forceInProgress &&
     forceStatus !== 'in_progress' &&
     forceStatus !== 'paused' &&
+    forceStatus !== 'claimed' &&
     appointmentStatus !== 'checked_in'
   ) {
     const appointmentNote = generateAppointmentNote({

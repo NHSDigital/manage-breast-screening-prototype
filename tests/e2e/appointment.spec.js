@@ -305,12 +305,7 @@ test.describe('Screening appointment', () => {
     await checkIn(page, appointment)
     await expect(page.getByText('Checked in').first()).toBeVisible()
 
-    await page
-      .locator(
-        `a[href^="/clinics/${clinic.id}/appointments/${appointment.id}/start"]`
-      )
-      .first()
-      .click()
+    await page.getByRole('button', { name: `Claim for ${shortName}` }).click()
 
     // Confirm identity
     await expect(
@@ -973,27 +968,199 @@ test.describe('Screening appointment', () => {
   })
 })
 
+// Another mammographer who can image any participant, so implants never
+// block the second half of the appointment
+const findOtherMammographer = () => {
+  const mammographer = users.find(
+    (user) =>
+      user.id !== users[0].id &&
+      [user.role].flat().includes('clinician') &&
+      user.permissions.includes('implantImaging')
+  )
+  if (!mammographer) {
+    throw new Error(
+      'Seed data needs another mammographer with implant imaging permission'
+    )
+  }
+  return mammographer
+}
+
+test.describe('Claiming an appointment', () => {
+  test('claims from the clinic list, then releases it', async ({ page }) => {
+    const { clinic, appointment, shortName } = findTodayAppointment({
+      status: 'checked_in'
+    })
+    const appointmentUrl = `/clinics/${clinic.id}/appointments/${appointment.id}`
+    const row = page.locator(`tr[data-fragment-id="${appointment.id}"]`)
+
+    await pinSettings(page, appointmentSettings)
+    await page.goto(`/clinics/${clinic.id}/checked-in`)
+    await row.getByRole('button', { name: `Claim for ${shortName}` }).click()
+    await expect(
+      page.getByRole('heading', { name: 'Confirm identity' })
+    ).toBeVisible()
+
+    // Later steps wait until identity is confirmed
+    await page.goto(`${appointmentUrl}/take-images`)
+    await expect(page).toHaveURL(
+      new RegExp(`${appointmentUrl}/confirm-identity$`)
+    )
+
+    await page.goto(`/clinics/${clinic.id}/active`)
+    await expect(row).toContainText('Claimed')
+    await expect(row).toContainText(
+      `${users[0].firstName} ${users[0].lastName}`
+    )
+    await row.getByRole('button', { name: /Resume/ }).click()
+    await page.getByRole('button', { name: 'Release' }).first().click()
+
+    await expect(
+      page.getByText(`${shortName}’s appointment has been released`)
+    ).toBeVisible()
+    await page.goto(`/clinics/${clinic.id}/checked-in`)
+    await expect(row).toContainText('Checked in')
+  })
+
+  test('confirming identity starts a claimed appointment', async ({ page }) => {
+    const { clinic, appointment } = findTodayAppointment({ index: 10 })
+    const appointmentUrl = `/clinics/${clinic.id}/appointments/${appointment.id}`
+
+    await pinSettings(page, appointmentSettings)
+    await page.goto(`${appointmentUrl}/appointment`)
+    await page.getByRole('button', { name: 'Claim' }).click()
+    await page.goto(`${appointmentUrl}/appointment`)
+    await expect(page.locator('.app-header-with-status')).toContainText(
+      'Claimed'
+    )
+
+    await page.getByRole('button', { name: 'Resume' }).click()
+    await page.getByRole('button', { name: 'Confirm identity' }).first().click()
+    await expect(
+      page.getByRole('heading', { name: 'Review medical information' })
+    ).toBeVisible()
+
+    await page.goto(`${appointmentUrl}/appointment`)
+    await expect(page.locator('.app-header-with-status')).toContainText(
+      'In progress'
+    )
+  })
+
+  test('exiting a claimed appointment releases it', async ({ page }) => {
+    const { clinic, appointment, shortName } = findTodayAppointment({
+      index: 11
+    })
+    const appointmentUrl = `/clinics/${clinic.id}/appointments/${appointment.id}`
+
+    await pinSettings(page, appointmentSettings)
+    await page.goto(`${appointmentUrl}/claim`)
+    await page.goto(`${appointmentUrl}/exit-appointment`)
+    await page.getByRole('button', { name: 'Release' }).click()
+
+    await expect(
+      page.getByText(`${shortName}’s appointment has been released`)
+    ).toBeVisible()
+    await page.goto(`${appointmentUrl}/appointment`)
+    await expect(page.locator('.app-header-with-status')).toContainText(
+      'Scheduled'
+    )
+  })
+
+  test('another mammographer can’t claim it, but can take it over', async ({
+    page
+  }) => {
+    const { clinic, appointment, shortName } = findTodayAppointment({
+      index: 12
+    })
+    const otherMammographer = findOtherMammographer()
+    const claimantName = `${users[0].firstName} ${users[0].lastName}`
+    const appointmentUrl = `/clinics/${clinic.id}/appointments/${appointment.id}`
+
+    await pinSettings(page, appointmentSettings)
+    await page.goto(`${appointmentUrl}/claim`)
+
+    // As if their clinic list was loaded before the claim
+    await page.goto(
+      `${appointmentUrl}/claim?currentUserId=${otherMammographer.id}`
+    )
+    await expect(
+      page.getByText(
+        `${claimantName} has already claimed ${shortName}’s appointment`
+      )
+    ).toBeVisible()
+    await expect(
+      page.getByText(`${claimantName} claimed this appointment at`)
+    ).toBeVisible()
+
+    const takeOverModal = await clickToOpenModal(page, 'Take over')
+    await expect(takeOverModal).toContainText(
+      `Check with ${claimantName} first`
+    )
+    await takeOverModal.getByRole('button', { name: /Take over/ }).click()
+
+    await expect(
+      page.getByRole('heading', { name: 'Confirm identity' })
+    ).toBeVisible()
+    await page.getByRole('button', { name: 'Confirm identity' }).first().click()
+    await expect(
+      page.getByRole('heading', { name: 'Review medical information' })
+    ).toBeVisible()
+  })
+
+  test('the header logo releases a claim', async ({ page }) => {
+    const { clinic, appointment, shortName } = findTodayAppointment({
+      index: 13
+    })
+    const appointmentUrl = `/clinics/${clinic.id}/appointments/${appointment.id}`
+
+    await pinSettings(page, appointmentSettings)
+    await page.goto(`${appointmentUrl}/claim`)
+    await page
+      .getByRole('link', { name: /Run breast screening in England homepage/ })
+      .click()
+
+    await expect(
+      page.getByText(`${shortName}’s appointment has been released`)
+    ).toBeVisible()
+    await page.goto(`${appointmentUrl}/appointment`)
+    await expect(page.locator('.app-header-with-status')).toContainText(
+      'Scheduled'
+    )
+  })
+
+  test('a page loaded before the claim can’t move it on', async ({ page }) => {
+    const { clinic, appointment, shortName } = findTodayAppointment({
+      index: 14
+    })
+    const otherMammographer = findOtherMammographer()
+    const appointmentUrl = `/clinics/${clinic.id}/appointments/${appointment.id}`
+    const header = page.locator('.app-header-with-status')
+
+    await pinSettings(page, appointmentSettings)
+    await page.goto(`${appointmentUrl}/claim`)
+
+    // Another mammographer confirms identity on the claimed appointment
+    await page.goto(
+      `${appointmentUrl}/confirm-identity?currentUserId=${otherMammographer.id}`
+    )
+    await page.getByRole('button', { name: 'Confirm identity' }).first().click()
+    await expect(page).toHaveURL(new RegExp(`${appointmentUrl}/appointment$`))
+    await expect(header).toContainText('Claimed')
+
+    // Did not attend was offered while it was still scheduled
+    await page.goto(`${appointmentUrl}/mark-did-not-attend`)
+    await expect(
+      page.getByText(
+        `${shortName}’s appointment has changed since your page loaded`
+      )
+    ).toBeVisible()
+    await expect(header).toContainText('Claimed')
+  })
+})
+
 test.describe('Handing over an appointment', () => {
   const handOverSettings = {
     ...appointmentSettings,
     'settings[appointment][handOver]': 'true'
-  }
-
-  // Another mammographer who can image any participant, so implants never
-  // block the second half of the appointment
-  const findOtherMammographer = () => {
-    const mammographer = users.find(
-      (user) =>
-        user.id !== users[0].id &&
-        [user.role].flat().includes('clinician') &&
-        user.permissions.includes('implantImaging')
-    )
-    if (!mammographer) {
-      throw new Error(
-        'Seed data needs another mammographer with implant imaging permission'
-      )
-    }
-    return mammographer
   }
 
   test('hand over is hidden unless the setting is on', async ({ page }) => {
@@ -1056,16 +1223,14 @@ test.describe('Handing over an appointment', () => {
     await expect(
       page.getByText('Next step: take mammogram images')
     ).toBeVisible()
-    await expect(
-      page.getByRole('button', { name: 'Resume appointment' })
-    ).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible()
 
     await page.goto(`/clinics/${clinic.id}/all?currentUserId=${imager.id}`)
     const clinicRow = page.locator(`tr[data-fragment-id="${appointment.id}"]`)
     await expect(clinicRow).toContainText(
       `from ${users[0].firstName} ${users[0].lastName}`
     )
-    await clinicRow.getByRole('button', { name: /Pick up appointment/ }).click()
+    await clinicRow.getByRole('button', { name: /Pick up/ }).click()
 
     await takeImagesAndComplete(page)
 
@@ -1103,10 +1268,8 @@ test.describe('Handing over an appointment', () => {
         `This appointment is currently being run by ${users[0].firstName} ${users[0].lastName}`
       )
     ).toBeVisible()
-    const takeOverModal = await clickToOpenModal(page, 'Take over appointment')
-    await takeOverModal
-      .getByRole('button', { name: 'Take over appointment' })
-      .click()
+    const takeOverModal = await clickToOpenModal(page, 'Take over')
+    await takeOverModal.getByRole('button', { name: /Take over/ }).click()
 
     await expect(
       page.getByRole('heading', { name: 'Confirm identity' })
@@ -1175,7 +1338,7 @@ test.describe('Handing over an appointment', () => {
     )
     await page
       .locator(`tr[data-fragment-id="${appointment.id}"]`)
-      .getByRole('button', { name: /Pick up appointment/ })
+      .getByRole('button', { name: /Pick up/ })
       .click()
 
     await expect(
@@ -1186,5 +1349,46 @@ test.describe('Handing over an appointment', () => {
     await expect(sectionStatus('breast-features')).toHaveText(
       'Review at imaging'
     )
+  })
+
+  test('paused appointment shows its owner and hides take over on the clinic list', async ({
+    page
+  }) => {
+    const { clinic, appointment } = findTodayAppointment({ index: 12 })
+    const otherMammographer = findOtherMammographer()
+    const ownerName = `${users[0].firstName} ${users[0].lastName}`
+    const appointmentUrl = `/clinics/${clinic.id}/appointments/${appointment.id}`
+    const row = page.locator(`tr[data-fragment-id="${appointment.id}"]`)
+
+    await pinSettings(page, handOverSettings)
+    await page.goto(`${appointmentUrl}/start`)
+    await page.getByRole('button', { name: 'Confirm identity' }).first().click()
+    await page.request.post(`${appointmentUrl}/exit-appointment-answer`, {
+      form: { _exitAction: 'save' }
+    })
+
+    // Owner sees who paused it and Resume on the clinic list
+    await page.goto(`/clinics/${clinic.id}/all`)
+    await expect(row).toContainText(`by ${ownerName}`)
+    await expect(row.getByRole('button', { name: /Resume/ })).toBeVisible()
+
+    // Another mammographer sees who paused it, but no action button on the clinic list
+    await page.goto(
+      `/clinics/${clinic.id}/all?currentUserId=${otherMammographer.id}`
+    )
+    await expect(row).toContainText(`by ${ownerName}`)
+    await expect(
+      row.getByRole('button', { name: /Take over|Resume/ })
+    ).toHaveCount(0)
+
+    // On the appointment page, they see who paused it and Take over with a warning button
+    await page.goto(`${appointmentUrl}/appointment`)
+    await expect(
+      page.getByText(`This appointment was paused by ${ownerName} at`)
+    ).toBeVisible()
+    const takeOverModal = await clickToOpenModal(page, 'Take over')
+    await expect(
+      takeOverModal.getByRole('button', { name: /Take over/ })
+    ).toHaveClass(/nhsuk-button--warning/)
   })
 })

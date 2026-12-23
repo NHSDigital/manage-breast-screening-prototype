@@ -375,9 +375,7 @@ test.describe('Shared data', () => {
       await expect(
         otherPage.getByText(`${userName(firstUser)} paused this appointment`)
       ).toBeVisible()
-      await otherPage
-        .getByRole('button', { name: 'Take over appointment' })
-        .click()
+      await otherPage.getByRole('button', { name: /Take over/ }).click()
       await expect(otherPage.locator('.app-workflow-container')).toBeVisible()
       await page.goto(`${appointmentUrl}/appointment`)
       await expect(

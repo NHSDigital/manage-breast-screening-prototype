@@ -18,7 +18,10 @@
   {% set confirmedNoImages = query._imagesTaken == "No" %}
   {% set confirmedImagesWereTaken = query._imagesTaken == "Yes" %}
 
-  {% if hasCompletedImaging or confirmedImagesWereTaken %}
+  {% if appointment | isClaimed %}
+    {# Not started yet - can only release #}
+    {% include 'appointments/exit-appointment/claimed.html' %}
+  {% elseif hasCompletedImaging or confirmedImagesWereTaken %}
     {# Scenario 3: Images completed - can only pause #}
     {% include 'appointments/exit-appointment/images-completed.html' %}
   {% elseif hasStartedImaging and not confirmedNoImages %}

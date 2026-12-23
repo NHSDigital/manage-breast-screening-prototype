@@ -1,0 +1,14 @@
+{# app/views/appointments/exit-appointment/claimed.html #}
+{# Exiting a claimed appointment releases it: nothing has started yet #}
+
+<p>{{ participant | getShortName }}’s appointment will go back to ‘{{ appointment | getStatusBeforeClaim | getStatusText("appointment") }}’ so that anyone can claim it.</p>
+
+<div class="nhsuk-button-group">
+  {{ button({
+    text: "Release"
+  }) }}
+
+  <a href="{{ appointmentUrl | getReturnUrl(referrerChain) }}" class="nhsuk-link nhsuk-link--no-visited-state">Cancel</a>
+</div>
+
+{% include "screening-cannot-proceed-link.njk" %}

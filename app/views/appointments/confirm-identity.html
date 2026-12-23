@@ -23,10 +23,20 @@
 
   {% set dynamicConfirmButton %}
     <div class="nhsuk-form-group">
-      {{ button({
-        text: "Confirm identity" if appointment.workflowStatus['confirm-identity'] != 'completed' else "Next section",
-        classes: "nhsuk-u-margin-bottom-1"
-      }) }}
+      <div class="nhsuk-button-group nhsuk-u-margin-bottom-1">
+        {{ button({
+          text: "Confirm identity" if appointment.workflowStatus['confirm-identity'] != 'completed' else "Next section"
+        }) }}
+        {# Confirming identity starts a claimed appointment. Releasing it lets
+        someone else claim it, such as when the participant isn’t there #}
+        {% if appointment | canReleaseAppointment(currentUser.id) %}
+          {{ button({
+            text: "Release",
+            href: "./release",
+            variant: "secondary"
+          }) }}
+        {% endif %}
+      </div>
     </div>
   {% endset %}
 

@@ -3,8 +3,9 @@
 // Who did what on an appointment. Two fields, written only by the helpers
 // here, so the owner, who did what and the log can't disagree:
 //
-// - attribution: the current state. Who started it (never cleared), who owns
-//   it now (cleared when it ends), who authorised imaging, who is taking the
+// - attribution: the current state. Who claimed it and who started it
+//   (cleared only by a release or discard), who owns it now (cleared when it
+//   ends), who authorised imaging, who is taking the
 //   images, and who gave it its final status (cleared on an undo), whether or
 //   not it was started
 // - activityLog: the history. Entries of { type, userId, timestamp, details }
@@ -15,7 +16,7 @@
 // working copy too, so the page agrees.
 
 const { getAppointment, updateAppointmentData } = require('./appointment-data')
-const { isFinal, isInProgress } = require('./status')
+const { isFinal, isActive } = require('./status')
 const {
   OWNERSHIP_ENTRY_TYPES,
   getEntriesSinceStart
@@ -104,9 +105,7 @@ const getStatusChangeAttributionUpdates = (appointment, newStatus, userId) => {
     )
     updatedAttribution = {
       ...attribution,
-      ownerId: isInProgress(newStatus)
-        ? lastOwnershipEntry?.userId || null
-        : null,
+      ownerId: isActive(newStatus) ? lastOwnershipEntry?.userId || null : null,
       endedAt: null,
       endedBy: null
     }
@@ -122,8 +121,64 @@ const getStatusChangeAttributionUpdates = (appointment, newStatus, userId) => {
 }
 
 /**
+ * Record the current user claiming an appointment, making them its owner
+ * before it starts. Starts the attribution afresh, as a release or discard
+ * leaves none. The log keeps the status it was claimed from, which a release
+ * goes back to.
+ *
+ * @param {object} data - Session data
+ * @param {string} appointmentId - Appointment ID
+ * @param {string} previousStatus - Status before the claim: scheduled or checked_in
+ * @returns {object | null} Updated appointment or null if not found
+ */
+const recordAppointmentClaimed = (data, appointmentId, previousStatus) => {
+  const userId = data.currentUser?.id
+  return recordAttribution(data, appointmentId, {
+    replaceAttribution: true,
+    attribution: {
+      claimedAt: new Date().toISOString(),
+      claimedBy: userId,
+      ownerId: userId
+    },
+    entries: [buildEntry('claimed', userId, { previousStatus })]
+  })
+}
+
+/**
+ * Get the status an appointment was claimed from, which releasing it goes
+ * back to
+ *
+ * @param {object} appointment - Appointment object
+ * @returns {string} scheduled or checked_in
+ */
+const getStatusBeforeClaim = (appointment) => {
+  const claim = (appointment?.activityLog || []).findLast(
+    (entry) => entry.type === 'claimed'
+  )
+  return claim?.details?.previousStatus || 'checked_in'
+}
+
+/**
+ * Record the current user releasing an appointment they claimed but didn't
+ * start, such as when the participant isn't there. It goes back to not
+ * claimed, so its attribution is cleared; the log keeps what happened.
+ *
+ * @param {object} data - Session data
+ * @param {string} appointmentId - Appointment ID
+ * @param {string} status - Status it goes back to
+ * @returns {object | null} Updated appointment or null if not found
+ */
+const recordAppointmentReleased = (data, appointmentId, status) => {
+  return recordAttribution(data, appointmentId, {
+    replaceAttribution: true,
+    attribution: {},
+    entries: [buildEntry('released', data.currentUser?.id, { status })]
+  })
+}
+
+/**
  * Record the current user starting an appointment, making them its owner.
- * Starts the attribution afresh, as a discarded start leaves none.
+ * Adds to whatever the claim recorded.
  *
  * @param {object} data - Session data
  * @param {string} appointmentId - Appointment ID
@@ -132,7 +187,6 @@ const getStatusChangeAttributionUpdates = (appointment, newStatus, userId) => {
 const recordAppointmentStarted = (data, appointmentId) => {
   const userId = data.currentUser?.id
   return recordAttribution(data, appointmentId, {
-    replaceAttribution: true,
     attribution: {
       startedAt: new Date().toISOString(),
       startedBy: userId,
@@ -205,8 +259,9 @@ const recordAppointmentPickedUp = (data, appointmentId) => {
 }
 
 /**
- * Record the current user taking over an appointment someone else is
- * running, making them its owner. The log keeps who had it before.
+ * Record the current user taking over an appointment someone else has
+ * claimed or is running, making them its owner. Taking over a claim makes
+ * them the claimant too. The log keeps who had it before.
  *
  * @param {object} data - Session data
  * @param {string} appointmentId - Appointment ID
@@ -215,8 +270,12 @@ const recordAppointmentPickedUp = (data, appointmentId) => {
 const recordAppointmentTakenOver = (data, appointmentId) => {
   const appointment = getAppointment(data, appointmentId)
   const userId = data.currentUser?.id
+  const claim =
+    appointment?.status === 'claimed'
+      ? { claimedAt: new Date().toISOString(), claimedBy: userId }
+      : {}
   return recordAttribution(data, appointmentId, {
-    attribution: { ownerId: userId },
+    attribution: { ownerId: userId, ...claim },
     entries: [
       buildEntry('taken_over', userId, {
         previousOwnerId: appointment?.attribution?.ownerId || null
@@ -375,6 +434,9 @@ const changeImagesTakenBy = (
 module.exports = {
   canChangeImagesTakenBy,
   getStatusChangeAttributionUpdates,
+  getStatusBeforeClaim,
+  recordAppointmentClaimed,
+  recordAppointmentReleased,
   recordAppointmentStarted,
   recordAppointmentPaused,
   recordAppointmentResumed,

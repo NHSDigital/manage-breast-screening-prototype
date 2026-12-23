@@ -126,11 +126,11 @@ const getClinicTableColumns = (filter) => {
   return {
     // Remaining and Checked in show the check-in time as its own column
     checkedIn: filter === 'remaining' || filter === 'checked-in',
-    // In progress, Complete and All show the mammographer and completion order
+    // Active, Complete and All show the mammographer and completion order
     screenedBy:
-      filter === 'in-progress' || filter === 'complete' || filter === 'all',
-    // In progress shows when screening started
-    startedAt: filter === 'in-progress',
+      filter === 'active' || filter === 'complete' || filter === 'all',
+    // Active shows when screening started, or when it was claimed
+    startedAt: filter === 'active',
     // Complete and All show when each appointment finished
     completed: filter === 'complete' || filter === 'all',
     // Completed appointments are all final, so there is nothing to action

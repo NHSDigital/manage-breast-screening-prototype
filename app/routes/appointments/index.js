@@ -10,7 +10,10 @@ const { getAppointmentData } = require('../../lib/utils/appointment-data')
 const {
   createDynamicTemplateRoute
 } = require('../../lib/utils/dynamic-routing')
-const { isAppointmentWorkflow } = require('../../lib/utils/status')
+const { isAppointmentWorkflow, isClaimed } = require('../../lib/utils/status')
+const {
+  getAppointmentOwnerId
+} = require('../../lib/utils/roles-and-permissions')
 const { getEpisode } = require('../../lib/utils/episodes')
 
 const APPOINTMENT_LIFECYCLE_FIELDS = [
@@ -30,6 +33,14 @@ const EPISODE_LIFECYCLE_FIELDS = [
   'mammograms',
   'readingCases'
 ]
+
+// Workflow pages past confirming identity. A claimed appointment hasn't
+// started, so these send its owner back to confirm identity (which starts it)
+// and anyone else to the appointment page, whether linked to or typed in.
+// Pages open before an appointment starts, such as medical information, stay
+// open. Add any new workflow page past confirm identity here
+const PAGES_AFTER_STARTING =
+  /^\/(review-medical-information|take-images|images|imaging-answer|switch-to-manual-image-mode|retry-worklist-connection|authorise-imaging|can-appointment-go-ahead|change-images-taken-by|hand-over|check-information|confirm-information|complete|appointment-complete)/
 
 // The fields that parts of appointment pages refresh in place for, when
 // another browser moves the appointment on (see live-updates.js). Episode
@@ -168,6 +179,18 @@ module.exports = (router) => {
 
       // Ensure latest session data is available to views
       res.locals.data = req.session.data
+
+      if (
+        isClaimed(originalAppointmentData.appointment) &&
+        PAGES_AFTER_STARTING.test(req.path)
+      ) {
+        const isOwner =
+          getAppointmentOwnerId(originalAppointmentData.appointment) ===
+          data.currentUser?.id
+        return res.redirect(
+          `${res.locals.appointmentUrl}/${isOwner ? 'confirm-identity' : 'appointment'}`
+        )
+      }
 
       next()
     }
