@@ -11,13 +11,24 @@
    serves it yet - so its link deliberately goes nowhere #}
 {% set tableRows = [] %}
 {% for appointmentRow in appointmentRows %}
+  {% set appointmentStatusHtml %}
+    {{ tag({
+      text: appointmentRow.status | getStatusText('appointment'),
+      colour: appointmentRow.status | getStatusTagColour('appointment')
+    }) }}
+    {% if episodeProgrammeStatus %}
+      <br>
+      {{ tag({
+        text: episodeProgrammeStatus | getScreeningProgrammeStatusLabel,
+        colour: episodeProgrammeStatus | getScreeningProgrammeStatusTagColour
+      }) }}
+    {% endif %}
+  {% endset %}
+
   {% set tableRows = tableRows | push([
     { text: appointmentRow.date | formatDate },
     { text: appointmentRow.type | formatWords | sentenceCase },
-    { html: tag({
-      text: appointmentRow.status | getStatusText('appointment'),
-      colour: appointmentRow.status | getStatusTagColour('appointment')
-    }) },
+    { html: appointmentStatusHtml },
     { html: '<a href="' + (appointmentRow.href or '#') + '">View appointment</a>' }
   ]) %}
 {% endfor %}

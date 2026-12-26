@@ -180,6 +180,9 @@
     }) }}
   {% endset %}
 
+  {% set appointmentEpisode = data | getEpisode(appointment.episodeId) %}
+  {% set screeningProgrammeStatus = appointmentEpisode | getEpisodeScreeningProgrammeStatus %}
+
   {% set appointmentHtml %}
     {{ summaryList({
       rows: [
@@ -216,6 +219,20 @@
             items: []
           }
         },
+        {
+          key: {
+            text: "Programme status"
+          },
+          value: {
+            html: tag({
+              text: screeningProgrammeStatus | getScreeningProgrammeStatusLabel,
+              colour: screeningProgrammeStatus | getScreeningProgrammeStatusTagColour
+            })
+          },
+          actions: {
+            items: []
+          }
+        } if screeningProgrammeStatus else {},
         {
           key: {
             text: "Appointment status"
