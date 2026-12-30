@@ -53,7 +53,7 @@ docker run --rm -p 3000:3000 -e PROTOTYPE_PASSWORD=choose-a-password rubie-proto
 
 ### Publishing to GitHub Container Registry
 
-The `Publish Docker image` workflow builds the image and pushes it to `ghcr.io/nhsdigital/manage-breast-screening-prototype` on every push to `main`, and when run manually from the Actions tab. Each image is tagged with the full commit SHA. Images built from `main` are also tagged `latest`. The run summary lists the exact image reference and its digest, and every tag is listed on the repository's Packages page.
+The `Build` workflow builds the image and pushes it to `ghcr.io/nhsdigital/manage-breast-screening-prototype` on every push to `main`, and when run manually from the Actions tab. Each image is tagged with the full commit SHA. Images built from `main` are also tagged `latest`. The run summary lists the exact image reference and its digest, and every tag is listed on the repository's Packages page.
 
 ### Deploying to Azure Container Apps
 
