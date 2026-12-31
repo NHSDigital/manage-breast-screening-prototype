@@ -21,11 +21,12 @@
     value: "completed"
   }) }}
 
+  {% set latestStep = appointment | getAppointmentNextWorkflowStep %}
   {% set dynamicConfirmButton %}
     <div class="nhsuk-form-group">
       <div class="nhsuk-button-group nhsuk-u-margin-bottom-1">
         {{ button({
-          text: "Confirm identity" if appointment.workflowStatus['confirm-identity'] != 'completed' else "Next section"
+          text: "Confirm identity" if appointment.workflowStatus['confirm-identity'] != 'completed' else "Go to " + (latestStep.label | lower)
         }) }}
         {# Confirming identity starts a claimed appointment. Releasing it lets
         someone else claim it, such as when the participant isn’t there #}
@@ -42,7 +43,7 @@
 
   {# <hr class="nhsuk-section-break nhsuk-section-break--m nhsuk-section-break--visible"> #}
 
-  {# 'Confirm identity' or 'Next section' #}
+  {# 'Confirm identity' or 'Go to [latest step]' #}
   {{ dynamicConfirmButton | safe }}
 
 
@@ -74,7 +75,7 @@
     {% endcall %}
   {% endcall %}
 
-  {# 'Confirm identity' or 'Next section' #}
+  {# 'Confirm identity' or 'Go to [latest step]' #}
   {{ dynamicConfirmButton | safe }}
 
 

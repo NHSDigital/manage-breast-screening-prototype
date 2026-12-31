@@ -182,7 +182,10 @@ module.exports = (router) => {
         }
       }
 
-      if (hasMultipleImages) {
+      const isAlreadyCompleted =
+        data.appointment.workflowStatus?.['take-images'] === 'completed'
+
+      if (hasMultipleImages && !isAlreadyCompleted) {
         return res.redirect(
           `/clinics/${clinicId}/appointments/${appointmentId}/images-repeats`
         )

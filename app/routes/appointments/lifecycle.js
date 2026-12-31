@@ -576,7 +576,8 @@ module.exports = (router) => {
   )
 
   // Confirm the participant's identity, recording who confirmed it. This
-  // starts a claimed appointment
+  // starts a claimed appointment. Non-owners are already redirected by the
+  // appointment workflow middleware
   router.post(
     '/clinics/:clinicId/appointments/:appointmentId/confirm-identity-answer',
     (req, res) => {
@@ -584,29 +585,12 @@ module.exports = (router) => {
       const data = req.session.data
       const appointment = getAppointment(data, appointmentId)
 
-      // Only whoever holds the claim, or is running the appointment, can
-      // confirm identity. Anything else means the page was out of date, such
-      // as the claim having been released or taken over since
-      const currentUserId = data.currentUser?.id
-      const isRunningIt =
-        appointment?.status === 'in_progress' &&
-        getAppointmentOwnerId(appointment) === currentUserId
-      if (!canReleaseAppointment(appointment, currentUserId) && !isRunningIt) {
-        flashNotYours(req, appointment)
-        delete data.appointment
-        delete data.participant
-        return res.redirect(
-          `/clinics/${clinicId}/appointments/${appointmentId}/appointment`
-        )
-      }
       if (appointment.status === 'claimed') {
         startClaimedAppointment(data, appointmentId)
       }
 
       recordIdentityConfirmed(data, appointmentId)
-      res.redirect(
-        `/clinics/${clinicId}/appointments/${appointmentId}/review-medical-information`
-      )
+      res.redirect(getNextStepUrl(clinicId, data.appointment))
     }
   )
 
@@ -639,7 +623,7 @@ module.exports = (router) => {
 
       res.redirect(
         getReturnUrl(
-          `/clinics/${clinicId}/appointments/${appointmentId}/take-images`,
+          getNextStepUrl(clinicId, data.appointment),
           req.query.referrerChain
         )
       )

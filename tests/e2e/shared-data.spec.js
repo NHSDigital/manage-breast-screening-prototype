@@ -390,6 +390,71 @@ test.describe('Shared data', () => {
     }
   })
 
+  test('when another user takes over an active appointment, the previous owner sees a takeover banner and reloading redirects to the appointment page', async ({
+    browser,
+    page
+  }) => {
+    const { clinic, appointment } = findTodayAppointment({ index: 11 })
+    const appointmentUrl = `/clinics/${clinic.id}/appointments/${appointment.id}`
+    const [firstUser, secondUser] = users.filter((user) =>
+      user.role.includes('clinician')
+    )
+    const userName = (user) => `${user.firstName} ${user.lastName}`
+
+    await pinSettings(page, settings)
+    const originalMode = await switchToRoomMode(page)
+    await page.goto(
+      `/clinics/${clinic.id}/all?room=research-2&currentUserId=${firstUser.id}`
+    )
+
+    const secondRoom = await openBrowser(browser)
+
+    try {
+      const otherPage = secondRoom.page
+      await otherPage.goto(
+        `/clinics/${clinic.id}/all?room=research-2&currentUserId=${secondUser.id}`
+      )
+
+      // First user starts the appointment and sits on Review medical information
+      await page.goto(`${appointmentUrl}/start`)
+      await page
+        .getByRole('button', { name: 'Confirm identity' })
+        .first()
+        .click()
+      await expect(
+        page.getByRole('heading', { name: 'Review medical information' })
+      ).toBeVisible()
+
+      // Second user force-takes over the active appointment
+      await otherPage.goto(`${appointmentUrl}/take-over`)
+      await otherPage.getByRole('button', { name: /Take over/ }).click()
+      await expect(otherPage.locator('.app-workflow-container')).toBeVisible()
+
+      // First user sees a specific takeover banner with a link to the appointment
+      const banner = page.locator('[data-live-updates-shown]')
+      await expect(banner).toBeVisible()
+      await expect(banner).toContainText(
+        `${userName(secondUser)} has taken over this appointment`
+      )
+      await expect(
+        banner.getByRole('link', { name: 'View appointment' })
+      ).toBeVisible()
+
+      // Reloading the workflow page redirects to the appointment page
+      await page.reload()
+      await expect(page).toHaveURL(new RegExp(`${appointmentUrl}/appointment$`))
+      await expect(
+        page.getByText(`currently being run by ${userName(secondUser)}`)
+      ).toBeVisible()
+    } finally {
+      await secondRoom.context.close()
+      await page.request.post('/shared-data/reset')
+      await page.goto(
+        `/settings/shared-data?settings[sharedData][mode]=${originalMode}`
+      )
+    }
+  })
+
   test('the choose user page shows who is signed in on other browsers in the same room, and warns before choosing them', async ({
     browser,
     page

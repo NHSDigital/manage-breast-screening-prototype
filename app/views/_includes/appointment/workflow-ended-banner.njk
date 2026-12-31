@@ -1,0 +1,41 @@
+{# app/views/_includes/appointment/workflow-ended-banner.njk #}
+{#
+  Returned for X-Region-Refresh requests when a user is on a workflow-only
+  page but is no longer running the appointment (for example, another user
+  took it over). live-updates.js displays this banner in place of the
+  generic refresh notice.
+#}
+{% from "nhsuk/components/notification-banner/macro.njk" import notificationBanner %}
+
+{% set ownerId = appointment | getAppointmentOwnerId %}
+{% set isTakenOverBySomeoneElse = ownerId and ownerId != currentUser.id %}
+
+{% if isTakenOverBySomeoneElse %}
+  {% set headingText = (ownerId | getUsername) + " has taken over this appointment" %}
+{% else %}
+  {% set headingText = "This appointment is no longer open" %}
+{% endif %}
+{% set announcementText = headingText + ". View appointment to see its current status." %}
+
+{% set bannerHtml %}
+  <p class="nhsuk-u-margin-bottom-0">
+    <a href="{{ appointmentUrl }}/appointment" class="nhsuk-notification-banner__link">View appointment</a>
+  </p>
+{% endset %}
+
+<template data-live-updates-banner-override data-live-announcement="{{ announcementText }}">
+  {{ notificationBanner({
+    title: {
+      id: "live-updates-banner-title",
+      text: "Important"
+    },
+    heading: {
+      text: headingText,
+      element: "p"
+    },
+    html: bannerHtml,
+    attributes: {
+      "data-live-updates-shown": ""
+    }
+  }) }}
+</template>

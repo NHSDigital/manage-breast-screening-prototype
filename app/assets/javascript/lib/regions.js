@@ -41,6 +41,16 @@ export const refreshRegionsFromPage = async (regions, options = {}) => {
 
     const html = await response.text()
     const freshDocument = new DOMParser().parseFromString(html, 'text/html')
+
+    const bannerOverride = freshDocument.querySelector(
+      '[data-live-updates-banner-override]'
+    )
+    if (bannerOverride) {
+      const error = new Error('Live update banner override returned')
+      error.bannerOverride = bannerOverride
+      throw error
+    }
+
     const refreshed = []
 
     for (const region of regions.filter(isCurrent)) {

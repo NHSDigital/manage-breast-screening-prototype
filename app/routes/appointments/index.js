@@ -11,10 +11,8 @@ const {
   createDynamicTemplateRoute
 } = require('../../lib/utils/dynamic-routing')
 const { isAppointmentWorkflow, isClaimed } = require('../../lib/utils/status')
-const {
-  getAppointmentOwnerId
-} = require('../../lib/utils/roles-and-permissions')
 const { getEpisode } = require('../../lib/utils/episodes')
+const { modalBreakout } = require('../../lib/utils/referrers')
 
 const APPOINTMENT_LIFECYCLE_FIELDS = [
   'status',
@@ -35,12 +33,35 @@ const EPISODE_LIFECYCLE_FIELDS = [
 ]
 
 // Workflow pages past confirming identity. A claimed appointment hasn't
-// started, so these send its owner back to confirm identity (which starts it)
-// and anyone else to the appointment page, whether linked to or typed in.
+// started, so these send its owner back to confirm identity (which starts it).
 // Pages open before an appointment starts, such as medical information, stay
-// open. Add any new workflow page past confirm identity here
-const PAGES_AFTER_STARTING =
-  /^\/(review-medical-information|take-images|images|imaging-answer|switch-to-manual-image-mode|retry-worklist-connection|authorise-imaging|can-appointment-go-ahead|change-images-taken-by|hand-over|check-information|confirm-information|complete|appointment-complete)/
+// open. Add any new workflow page past confirm identity here.
+const POST_START_WORKFLOW_PREFIXES = [
+  'review-medical-information',
+  'take-images',
+  'images-',
+  'imaging-answer',
+  'switch-to-manual-image-mode',
+  'retry-worklist-connection',
+  'authorise-imaging',
+  'can-appointment-go-ahead',
+  'change-images-taken-by',
+  'hand-over',
+  'check-information',
+  'confirm-information',
+  'complete'
+]
+
+const PAGES_AFTER_STARTING = new RegExp(
+  `^/(${POST_START_WORKFLOW_PREFIXES.join('|')})`
+)
+
+// All pages that belong only to an active appointment workflow. Anyone who
+// isn't running the appointment (including a previous owner after another
+// user takes over) is sent to the appointment page instead.
+const WORKFLOW_ONLY_PAGES = new RegExp(
+  `^/(${['confirm-identity', 'exit-appointment', ...POST_START_WORKFLOW_PREFIXES].join('|')})`
+)
 
 // The fields that parts of appointment pages refresh in place for, when
 // another browser moves the appointment on (see live-updates.js). Episode
@@ -181,15 +202,24 @@ module.exports = (router) => {
       res.locals.data = req.session.data
 
       if (
+        !res.locals.isAppointmentWorkflow &&
+        WORKFLOW_ONLY_PAGES.test(req.path)
+      ) {
+        if (res.locals.isRegionRefresh) {
+          return res.render('_includes/appointment/workflow-ended-banner.njk')
+        }
+        delete data.appointment
+        delete data.participant
+        return res.redirect(
+          modalBreakout(`${res.locals.appointmentUrl}/appointment`)
+        )
+      }
+
+      if (
         isClaimed(originalAppointmentData.appointment) &&
         PAGES_AFTER_STARTING.test(req.path)
       ) {
-        const isOwner =
-          getAppointmentOwnerId(originalAppointmentData.appointment) ===
-          data.currentUser?.id
-        return res.redirect(
-          `${res.locals.appointmentUrl}/${isOwner ? 'confirm-identity' : 'appointment'}`
-        )
+        return res.redirect(`${res.locals.appointmentUrl}/confirm-identity`)
       }
 
       next()

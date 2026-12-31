@@ -1138,12 +1138,15 @@ test.describe('Claiming an appointment', () => {
     await pinSettings(page, appointmentSettings)
     await page.goto(`${appointmentUrl}/claim`)
 
-    // Another mammographer confirms identity on the claimed appointment
+    // Another mammographer cannot open confirm identity or submit a stale form
     await page.goto(
       `${appointmentUrl}/confirm-identity?currentUserId=${otherMammographer.id}`
     )
-    await page.getByRole('button', { name: 'Confirm identity' }).first().click()
     await expect(page).toHaveURL(new RegExp(`${appointmentUrl}/appointment$`))
+    await expect(header).toContainText('Claimed')
+
+    await page.request.post(`${appointmentUrl}/confirm-identity-answer`)
+    await page.goto(`${appointmentUrl}/appointment`)
     await expect(header).toContainText('Claimed')
 
     // Did not attend was offered while it was still scheduled
@@ -1390,5 +1393,45 @@ test.describe('Handing over an appointment', () => {
     await expect(
       takeOverModal.getByRole('button', { name: /Take over/ })
     ).toHaveClass(/nhsuk-button--warning/)
+  })
+
+  test('review medical information omits taking images, and completed steps advance to the latest section', async ({
+    page
+  }) => {
+    const { clinic, appointment } = findTodayAppointment({ index: 13 })
+    const appointmentUrl = `/clinics/${clinic.id}/appointments/${appointment.id}`
+
+    await pinSettings(page, {
+      ...appointmentSettings,
+      'settings[appointment][imageStreaming][enabled]': 'false'
+    })
+    await page.goto(`${appointmentUrl}/start`)
+    await page.getByRole('button', { name: 'Confirm identity' }).first().click()
+
+    await expect(
+      page.getByRole('heading', { name: 'Review medical information' })
+    ).toBeVisible()
+    await expect(page.getByText('Taking images:')).toHaveCount(0)
+
+    // Authorise imaging to reach Take mammogram images
+    await page
+      .getByRole('button', { name: 'Complete all and authorise imaging' })
+      .first()
+      .click()
+    await expect(page).toHaveURL(/\/take-images/)
+
+    // Going back to Confirm identity offers to jump straight to the latest section
+    await page
+      .locator('.app-workflow-side-nav')
+      .getByRole('link', { name: /Confirm identity/ })
+      .click()
+    await expect(
+      page.getByRole('heading', { name: 'Confirm identity' })
+    ).toBeVisible()
+    await page
+      .getByRole('button', { name: 'Go to take mammogram images' })
+      .first()
+      .click()
+    await expect(page).toHaveURL(/\/take-images/)
   })
 })
