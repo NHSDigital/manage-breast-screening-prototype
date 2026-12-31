@@ -1,8 +1,7 @@
 {# app/views/_includes/continue-with-images-taken-by.njk #}
 
 {#
-  Who is taking the images for an in-progress appointment, alongside the
-  button that continues the workflow.
+  Continue/authorise buttons for the review medical information step.
 
   Until imaging is authorised, where the current user cannot image this
   participant themselves and nobody else has been chosen to take the images,
@@ -46,7 +45,6 @@
 
 {% else %}
 
-  {% set imagesTakenByName = (appointment | getImagesTakenByName) or (currentUser.id | getUsername) %}
   {% set handOverButtonText = "Hand over for imaging" if appointment.attribution.authorisedAt else "Authorise and hand over for imaging" %}
 
   <div class="nhsuk-button-group">
@@ -64,6 +62,5 @@
       }) }}
     {% endif %}
   </div>
-  <p>Taking images: <span class="nhsuk-u-font-weight-bold">{{ imagesTakenByName }}</span> ({{ link({ text: "change", href: imagesTakenByChangeHref } | openInModal) | trim | safe }})</p>
 
 {% endif %}

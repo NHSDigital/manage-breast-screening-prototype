@@ -10,7 +10,7 @@ const {
 } = require('../lib/utils/clinics')
 const {
   filterAppointmentsByStatus,
-  isInProgress,
+  isActive,
   isFinal,
   getCheckInTime,
   getCompletedTime
@@ -290,7 +290,7 @@ module.exports = (router) => {
     res.render('clinics/close', {
       unit,
       needsOutcomeCount: appointments.filter((a) => !isFinal(a)).length,
-      inProgressAppointments: appointments.filter((a) => isInProgress(a)),
+      activeAppointments: appointments.filter((a) => isActive(a)),
       checkedInAppointments: appointments.filter(
         (a) => a.status === 'checked_in'
       ),
@@ -568,7 +568,7 @@ module.exports = (router) => {
     'remaining',
     'scheduled',
     'checked-in',
-    'in-progress',
+    'active',
     'complete',
     'all'
   ]
@@ -640,7 +640,7 @@ module.exports = (router) => {
 
     // Optional column sort (NHS sortable table, server-side). The Remaining and
     // Checked in tabs sort by scheduled Time or by the check-in timestamp; the
-    // In progress, Complete and All tabs sort by Time, and Complete and All also
+    // Active, Complete and All tabs sort by Time, and Complete and All also
     // by Time completed. The Status column is not sortable. Rows with no value
     // for the active sort sink to the bottom, either direction.
     const columns = getClinicTableColumns(filter)

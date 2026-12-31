@@ -13,7 +13,7 @@ const { recordChange } = require('../shared-data')
 const { getAppointment } = require('./appointment-data.js')
 const { getClinic } = require('./clinics.js')
 const { formatMonthYear } = require('./dates.js')
-const { isActive } = require('./status.js')
+const { isFinal } = require('./status.js')
 const {
   withRealImageReads,
   withoutRealImageReads
@@ -77,6 +77,7 @@ const EPISODE_OUTCOME_TAGS = {
 const EPISODE_STAGE_BY_APPOINTMENT_STATUS = {
   scheduled: { stage: 'scheduled' },
   checked_in: { stage: 'mammograms' },
+  claimed: { stage: 'mammograms' },
   in_progress: { stage: 'mammograms' },
   paused: { stage: 'mammograms' },
   waiting: { stage: 'mammograms' },
@@ -553,7 +554,7 @@ const getNextAppointment = (data, participantId) => {
     .filter(
       (appointment) =>
         new Date(appointment.timing?.startTime) >= startOfToday &&
-        isActive(appointment.status)
+        !isFinal(appointment.status)
     )
     .sort((a, b) => new Date(a.timing.startTime) - new Date(b.timing.startTime))
 

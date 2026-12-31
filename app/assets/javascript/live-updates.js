@@ -62,15 +62,24 @@ let pendingRegions = new Set()
 let pendingBanner = false
 let timer = null
 
-// True if it added the banner
-const showBanner = () => {
-  if (!bannerTemplate || document.querySelector('[data-live-updates-shown]')) {
-    return false
+// True if it added or replaced the banner
+const showBanner = (overrideTemplate = null) => {
+  const template = overrideTemplate || bannerTemplate
+  if (!template) return false
+
+  const existing = document.querySelector('[data-live-updates-shown]')
+  if (existing) {
+    if (!overrideTemplate) return false
+    existing.replaceWith(template.content.cloneNode(true))
+  } else {
+    const main = document.querySelector('#maincontent')
+    if (!main) return false
+    main.prepend(template.content.cloneNode(true))
   }
-  const main = document.querySelector('#maincontent')
-  if (!main) return false
-  main.prepend(bannerTemplate.content.cloneNode(true))
-  announce([bannerAnnouncement])
+
+  const announcement =
+    overrideTemplate?.dataset.liveAnnouncement || bannerAnnouncement
+  announce([announcement])
   return true
 }
 
@@ -94,8 +103,8 @@ const refreshRegions = async (regions, options = {}) => {
     if (options.announce) {
       announce(announcements.length ? announcements : [defaultAnnouncement])
     }
-  } catch {
-    showBanner()
+  } catch (error) {
+    showBanner(error?.bannerOverride)
   }
 }
 

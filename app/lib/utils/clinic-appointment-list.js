@@ -8,8 +8,18 @@
 
 const { isSpecialAppointment } = require('./status')
 const { isFirstScreening, isLastScreening } = require('./episodes')
-const { getAppointmentMammographerIds } = require('./roles-and-permissions')
+const {
+  getAppointmentMammographerIds,
+  getAppointmentOwnerId
+} = require('./roles-and-permissions')
 const { formatUserName, sortUsersByName } = require('./users')
+
+// Who to match a row on in the mammographer filter. A claimed appointment
+// hasn't started, so nobody has worked on it yet, but it is its claimant's
+const getFilterMammographerIds = (appointment) =>
+  appointment?.status === 'claimed'
+    ? [getAppointmentOwnerId(appointment)].filter(Boolean)
+    : getAppointmentMammographerIds(appointment)
 
 /**
  * The filters offered on a clinic's appointment list.
@@ -29,7 +39,7 @@ const getClinicFilterGroups = (data = {}, appointments = []) => {
   }
 
   const mammographerIds = [
-    ...new Set(appointments.flatMap(getAppointmentMammographerIds))
+    ...new Set(appointments.flatMap(getFilterMammographerIds))
   ]
   const mammographers = sortUsersByName(
     mammographerIds
@@ -57,7 +67,7 @@ const getClinicFilterGroups = (data = {}, appointments = []) => {
         label: formatUserName(user)
       })),
       matches: (appointment, values) =>
-        getAppointmentMammographerIds(appointment).some((userId) =>
+        getFilterMammographerIds(appointment).some((userId) =>
           values.includes(userId)
         )
     }

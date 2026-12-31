@@ -27,7 +27,7 @@ const STATUS_GROUPS = {
     'attended_not_screened',
     'cancelled'
   ],
-  active: ['scheduled', 'checked_in', 'in_progress', 'paused', 'waiting'],
+  active: ['claimed', 'in_progress', 'paused', 'waiting'],
   eligible_for_reading: ['complete', 'partially_screened']
 }
 
@@ -80,16 +80,16 @@ const isCompleted = (input) => {
 }
 
 /**
- * Check if a status represents an in-progress appointment (includes paused
- * and waiting)
+ * Check if a status represents a claimed appointment: someone has chosen to
+ * see the participant but hasn't confirmed their identity, which starts it
  *
  * @param {string | object} input - Status string or appointment object
- * @returns {boolean} Whether the status is in progress, paused or waiting
+ * @returns {boolean} Whether the status is claimed
  */
-const isInProgress = (input) => {
+const isClaimed = (input) => {
   const status = getStatus(input)
   if (!status) return false
-  return ['in_progress', 'paused', 'waiting'].includes(status)
+  return status === 'claimed'
 }
 
 /**
@@ -143,10 +143,11 @@ const isFinal = (input) => {
 }
 
 /**
- * Check if a status represents an active appointment
+ * Check if a status represents an active appointment: claimed, in progress,
+ * paused or waiting
  *
  * @param {string | object} input - Status string or appointment object
- * @returns {boolean} Whether the status is active
+ * @returns {boolean} Whether the status is claimed, in progress, paused or waiting
  */
 const isActive = (input) => {
   const status = getStatus(input)
@@ -180,10 +181,12 @@ const isAppointmentWorkflow = function (appointment, currentUser) {
     typeof currentUser === 'string' ? currentUser : currentUser.id
   if (!currentUserId) return false
 
-  // Check if appointment is in progress (not paused) and owned by current user
-  const appointmentInProgressNotPaused = isInProgressNotPaused(appointment)
+  // The owner works on a claimed appointment too, though only its confirm
+  // identity step until that starts it
+  const isBeingWorkedOn =
+    isInProgressNotPaused(appointment) || isClaimed(appointment)
 
-  return appointmentInProgressNotPaused && ownerId === currentUserId
+  return isBeingWorkedOn && ownerId === currentUserId
 }
 
 const APPOINTMENT_WORKFLOW_STEPS = [
@@ -250,6 +253,7 @@ const STATUS_TAGS = {
   appointment: {
     scheduled: { label: 'Scheduled', colour: 'blue' },
     checked_in: { label: 'Checked in', colour: '' }, // no colour will get solid dark blue
+    claimed: { label: 'Claimed', colour: 'aqua-green' },
     in_progress: { label: 'In progress', colour: 'aqua-green' },
     paused: { label: 'Paused', colour: 'orange' },
     waiting: { label: 'Waiting', colour: 'purple' },
@@ -457,10 +461,10 @@ const describeReadingCaseStatus = (status) => {
 }
 
 /**
- * Filter appointments by status category; Remaining includes in-progress, paused and waiting appointments
+ * Filter appointments by status category; Active covers claimed, in-progress, paused and waiting appointments, and Remaining adds scheduled and checked-in ones
  *
  * @param {Array} appointments - Appointments to filter
- * @param {string} filter - Category: 'scheduled', 'checked-in', 'in-progress', 'complete', or 'remaining' (scheduled, checked-in, in-progress, paused and waiting appointments)
+ * @param {string} filter - Category: 'scheduled', 'checked-in', 'active', 'complete', or 'remaining' (scheduled, checked-in, claimed, in-progress, paused and waiting appointments)
  * @returns {Array} Filtered appointments
  */
 const filterAppointmentsByStatus = (appointments, filter) => {
@@ -473,13 +477,13 @@ const filterAppointmentsByStatus = (appointments, filter) => {
       return appointments.filter(
         (appointment) => appointment.status === 'checked_in'
       )
-    case 'in-progress':
-      return appointments.filter((appointment) => isInProgress(appointment))
+    case 'active':
+      return appointments.filter((appointment) => isActive(appointment))
     case 'complete':
       return appointments.filter((appointment) => isFinal(appointment))
     case 'remaining':
       return appointments.filter(
-        (appointment) => hasNotStarted(appointment) || isInProgress(appointment)
+        (appointment) => hasNotStarted(appointment) || isActive(appointment)
       )
     default:
       return appointments
@@ -689,9 +693,9 @@ const formatWaitingTime = (totalMinutes) => {
 module.exports = {
   hasNotStarted,
   isCompleted,
-  isInProgress,
   isPaused,
   isWaiting,
+  isClaimed,
   isInProgressNotPaused,
   getAppointmentWorkflowSteps,
   getAppointmentNextWorkflowStep,

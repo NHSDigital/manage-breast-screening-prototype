@@ -64,9 +64,10 @@
     ({{ link({ text: "change", href: imagesTakenByChangeHref } | openInModal) | trim | safe }})
   </p>
 
+  {% set latestStep = appointment | getAppointmentNextWorkflowStep %}
   {% if appointment.workflowStatus["take-images"] == 'completed' %}
     {{ button({
-      text: "Next section"
+      text: "Go to " + (latestStep.label | lower)
     }) }}
   {% endif %}
 
@@ -94,7 +95,7 @@
   <div class="nhsuk-grid-row">
     <div class="nhsuk-grid-column-two-thirds">
 
-      {% if hasMultipleImages %}
+      {% if hasMultipleImages and appointment.workflowStatus["take-images"] != 'completed' %}
         {% set repeatsInsetHtml %}
           <p>Repeat or extra image details captured on the next screen</p>
         {% endset %}
@@ -109,7 +110,7 @@
       {% include "_includes/additional-image-details.njk" %}
 
       {{ button({
-        text: "Complete imaging and continue" if appointment.workflowStatus["take-images"] != 'completed' else "Next section",
+        text: "Complete imaging and continue" if appointment.workflowStatus["take-images"] != 'completed' else "Go to " + (latestStep.label | lower),
         classes: "nhsuk-u-margin-bottom-1",
         attributes: {
           "aria-describedby": "imaging-completion-hint"

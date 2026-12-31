@@ -30,7 +30,8 @@
   }) }}
 
   {# Once imaging is authorised, pressing the button again doesn't change who authorised it #}
-  {% set continueButtonText = "Next section" if appointment.attribution.authorisedAt else "Complete all and authorise imaging" %}
+  {% set latestStep = appointment | getAppointmentNextWorkflowStep %}
+  {% set continueButtonText = ("Go to " + (latestStep.label | lower)) if appointment.attribution.authorisedAt else "Complete all and authorise imaging" %}
   {% include "_includes/continue-with-images-taken-by.njk" %}
 
   <hr class="nhsuk-section-break nhsuk-section-break--m nhsuk-section-break--visible">

@@ -215,6 +215,7 @@ const isCurrentUser = function (user) {
 
 // Log entries that make their user the appointment's owner
 const OWNERSHIP_ENTRY_TYPES = [
+  'claimed',
   'started',
   'resumed',
   'paused',
@@ -243,9 +244,9 @@ const getCurrentUserId = (context) => {
 }
 
 /**
- * Get the id of the user who owns an appointment now: whoever last started,
- * resumed, paused, picked up or took it over. Nobody owns it before it
- * starts, while it waits after a hand over, or once it ends.
+ * Get the id of the user who owns an appointment now: whoever last claimed,
+ * started, resumed, paused, picked up or took it over. Nobody owns it before
+ * it is claimed, while it waits after a hand over, or once it ends.
  *
  * @param {object} appointment - Appointment object
  * @returns {string | null} User id, or null if nobody owns it
@@ -287,8 +288,27 @@ const canHandOverAppointment = (appointment, userId) => {
 }
 
 /**
- * Check if a user can take over an appointment someone else is running or
- * has paused. Waiting appointments are picked up instead.
+ * Check if a user can release an appointment: only whoever has claimed it.
+ * They are also the only one who can carry on to confirm identity, which
+ * starts it.
+ *
+ * @param {object} appointment - Appointment object
+ * @param {string} userId - Id of the user
+ * @returns {boolean} Whether they hold the claim
+ * @example
+ * {% if appointment | canReleaseAppointment(currentUser.id) %}
+ */
+const canReleaseAppointment = (appointment, userId) => {
+  return Boolean(
+    userId &&
+    appointment?.status === 'claimed' &&
+    getAppointmentOwnerId(appointment) === userId
+  )
+}
+
+/**
+ * Check if a user can take over an appointment someone else has claimed, is
+ * running or has paused. Waiting appointments are picked up instead.
  *
  * @param {object} appointment - Appointment object
  * @param {string} userId - Id of the user
@@ -300,7 +320,7 @@ const canTakeOverAppointment = (appointment, userId) => {
   const ownerId = getAppointmentOwnerId(appointment)
   return Boolean(
     userId &&
-    ['in_progress', 'paused'].includes(appointment?.status) &&
+    ['claimed', 'in_progress', 'paused'].includes(appointment?.status) &&
     ownerId &&
     ownerId !== userId
   )
@@ -509,6 +529,7 @@ module.exports = {
   getAppointmentOwnerId,
   isOwnedByCurrentUser,
   canHandOverAppointment,
+  canReleaseAppointment,
   canTakeOverAppointment,
   getImagesTakenByName,
   getAppointmentMammographerIds,
